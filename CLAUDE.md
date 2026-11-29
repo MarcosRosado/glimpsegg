@@ -342,7 +342,7 @@ selo tem tooltip (`AWARD_HINT`) com o criterio — apelido sem criterio e enfeit
 
 **Limiar de tag envelhece em silencio.** O badge de farm da lista de partidas usava
 `goldPerMinute >= 750` e passou a disparar em **59%** das partidas (a mediana medida é 835). Os
-limiares em `MatchList.tsx` e `awardEngine.ts` carregam a taxa de disparo medida ao lado; alvo de
+limiares em `dashboard/matchTags.tsx` e `awardEngine.ts` carregam a taxa de disparo medida ao lado; alvo de
 5% a 15%. Refazer a medicao antes de mexer, nunca ajustar no olho.
 
 ## Motor de coaching (`src/utils/insights/`)

@@ -8,7 +8,8 @@ Os cards de perfil que as seções da 2.0 reaproveitam: Início, Partidas e Cont
 | Arquivo | Papel | Consumido por |
 | --- | --- | --- |
 | `ProfileHeader.tsx` | Avatar, medalha, MMR (com chip de estimativa), KPIs de carreira e o botão do espelho de heróis. Usa `getRankTierInfo`. Na seção Conta | `App.tsx` |
-| `MatchList.tsx` | Lista de partidas com filtros e badges de destaque (`getAccumulatedMatchTags`). **Concentra os limiares calibrados da dashboard** | `matches/MatchesSection.tsx` |
+| `MatchList.tsx` | Lista de partidas com filtros e as tags de destaque de `matchTags.tsx`, cortadas em `MATCH_LIST_MAX_TAGS` (4) | `matches/MatchesSection.tsx` |
+| `matchTags.tsx` | As tags de destaque de uma partida da lista: `getMatchTags` devolve **todas**, por prioridade, e cada tela corta. **Concentra os limiares calibrados da dashboard.** `HOME_TAG` (`Record<MatchTagKey, boolean>`) diz quais o Início mostra: fora o resultado padrão e as dinâmicas largas (uma delas sai em toda partida), as de nota (o `GlintBadge` está na linha) e as que repetem coluna (GPM, duração); `getHomeMatchTags` filtra **antes** de cortar em 2. Saiu do `MatchList.tsx` em 2026-11-29 | `MatchList.tsx`, `home/RecentMatchesCard` |
 | `MatchContextCell.tsx` | Célula compacta com bracket médio, tamanho do grupo e tipo de fila | `MatchList.tsx` |
 | `MatchSummaryCard.tsx` | O resumo de uma partida no hover (variante "B" dos wireframes, escolhida pelo dono em 2026-11-29): herói, resultado, duração e quando; K/D/A, GPM e Glint; itens com o neutro; "Replay não analisado" só com `isParsed === false`. Sem a explicação do Glint (ela fica só no `GlintBadge`). **Só com o que a lista traz** — monta no hover, e buscar a partida gastaria cota | `RecentFormCard`, `PerformanceTrendChart` |
 | `ItemStrip.tsx` | Seis slots (vazio tracejado, largura fixa) e o neutro redondo. O neutro é o de **fim de partida**; o encantamento não vem na lista (só no detalhe), então não aparece aqui | `MatchSummaryCard`, `home/RecentMatchesCard` |
@@ -39,7 +40,7 @@ de 0 a 100 (experimental até 2026-11-28).
   do gráfico de evolução e da linha de Glint do cartão de forma.
 - **Limiar de nota vem de `GLINT_THRESHOLDS`, convertido por quantil** (mesma taxa de disparo do
   limiar de IMP que substituiu). Somar 50 ao número antigo está errado: a escala foi comprimida.
-  As constantes `GLINT_*` do `MatchList.tsx` trazem a taxa medida em `utils/glint.ts`.
+  As constantes `GLINT_*` do `matchTags.tsx` trazem a taxa medida em `utils/glint.ts`.
 - **O que hoje não aparece, por falta de dado e não por bug:**
   - divisão por posição (o sunburst da 1.0, apagado com o `TrendsCard`; o anel do Início é por
     herói), filtro de posição e o "Pos N" da linha — `role` vem `'UNKNOWN'`. A
@@ -54,7 +55,7 @@ de 0 a 100 (experimental até 2026-11-28).
 
 ## Regras locais
 
-- **O limiar de tag envelhece em silêncio.** As constantes do topo do `MatchList.tsx`
+- **O limiar de tag envelhece em silêncio.** As constantes do topo do `matchTags.tsx`
   (`FARM_GPM`, `KILL_PARTICIPATION_PCT`, `DAMAGE_SHARE_PCT`, `CS_PER_MIN`, `TOWER_DAMAGE`,
   `HERO_HEALING`, `DENIES`, `MAX_LEVEL`, `MARATHON_MIN`, `UNSPENT_GOLD`) carregam **a taxa de disparo medida ao
   lado**, alvo de 5% a 15%. A calibração é de 2026-08-30, 100 partidas reais de bracket 6 (as
@@ -75,7 +76,7 @@ de 0 a 100 (experimental até 2026-11-28).
 
 - O badge `NEW` da lista de `heroes/HeroesSection.tsx` sai de `NEW_HERO_IDS` (`constants/heroes.ts`). Herói
   novo: trocar o id lá; esvaziar o conjunto quando ele deixar de ser novidade.
-- Reavaliar a taxa de disparo das tags do `MatchList.tsx` se a economia do jogo mudar — a
+- Reavaliar a taxa de disparo das tags do `matchTags.tsx` se a economia do jogo mudar — a
   inflação de GPM/patrimônio é exatamente o que matou o `750`.
 
 Ver também: [../CLAUDE.md](../CLAUDE.md) · [../../utils/CLAUDE.md](../../utils/CLAUDE.md) ·

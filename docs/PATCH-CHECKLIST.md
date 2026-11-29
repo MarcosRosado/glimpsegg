@@ -100,7 +100,7 @@ constante**. Alvo das tags de destaque: 5% a 15%. Foi exatamente assim que o ant
 
 | Arquivo | Símbolos | Amostra da calibração |
 | --- | --- | --- |
-| `src/components/dashboard/MatchList.tsx` | `FARM_GPM`, `KILL_PARTICIPATION_PCT`, `DAMAGE_SHARE_PCT`, `CS_PER_MIN`, `TOWER_DAMAGE`, `HERO_HEALING`, `DENIES`, `MAX_LEVEL`, `MARATHON_MIN`, `UNSPENT_GOLD` | 100 partidas, bracket 6, 2026-08-30 |
+| `src/components/dashboard/matchTags.tsx` | `FARM_GPM`, `KILL_PARTICIPATION_PCT`, `DAMAGE_SHARE_PCT`, `CS_PER_MIN`, `TOWER_DAMAGE`, `HERO_HEALING`, `DENIES`, `MAX_LEVEL`, `MARATHON_MIN`, `UNSPENT_GOLD` | 100 partidas, bracket 6, 2026-08-30 |
 | `src/utils/awardEngine.ts` | `SUPERLATIVES` (`margin`/`floor` por métrica), `ROUGH_GAME_MAX_IMP`, `ROUGH_GAME_MIN_LEAD` | 60 partidas reais |
 | `src/utils/glint.ts` | `GLINT_MODEL`, `GLINT_THRESHOLDS` | `scripts/fit-glint-experimental.cjs` (pares do gabarito) |
 | `src/utils/laneVerdict.ts` | `LANE_VERDICT_MODEL` (empate, atropelo) | `scripts/fit-lane-verdict.cjs` (pares do gabarito, taxa de disparo) |

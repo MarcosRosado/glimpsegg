@@ -89,7 +89,7 @@ npx vitest run -t "paridade dos dicionarios"         # por nome de describe/it
   à mão.
 - `utils/minimapCoords.test.ts` é quem confere a calibração do minimapa: trocar `public/minimap.png`
   invalida `MAP_IMAGE_INSET` e a calibração tem de ser refeita antes.
-- Limiar calibrado (`awardEngine`, tags do `MatchList`) envelhece **sem** teste vermelho — a taxa de
+- Limiar calibrado (`awardEngine`, tags do `matchTags.tsx`) envelhece **sem** teste vermelho — a taxa de
   disparo mora no comentário ao lado da constante, não numa asserção. Ver a checklist.
 - `npm test` é gate de release: teste vermelho bloqueia a publicação, de propósito.
 

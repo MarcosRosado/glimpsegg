@@ -8,6 +8,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { cn } from '../../utils/cn';
 import { GlintBadge } from '../ui/GlintBadge';
 import { ItemStrip } from '../dashboard/ItemStrip';
+import { getHomeMatchTags } from '../dashboard/matchTags';
 
 /** Quantas linhas o Início mostra. O resto, com filtros, está em Partidas. */
 // 18: com a atividade embaixo, é o que alinha o fim das duas colunas em 1440 px.
@@ -16,7 +17,9 @@ const ROWS = 18;
 /**
  * As partidas mais recentes no Início, numa linha cada: a coluna principal da 1.0 era a lista
  * de partidas, e o dono quis a disposição de volta. Aqui só o que se lê de relance (herói,
- * resultado, KDA, GPM, Glint, itens com o neutro, quando); tags, filtros e "carregar mais" ficam em Partidas.
+ * resultado, KDA, GPM, Glint, itens com o neutro, quando), mais até duas tags de destaque
+ * (`getHomeMatchTags`: só as que não repetem uma coluna). A lista completa de tags, os filtros e
+ * "carregar mais" ficam em Partidas.
  *
  * A primeira partida da lista já está no cartão de cima, então a lista começa da segunda.
  */
@@ -60,8 +63,23 @@ export const RecentMatchesCard: React.FC<{
                 <img src={hero.avatarUrl} alt="" className="w-14 aspect-[16/9] rounded object-cover shrink-0" onError={handleHeroImageError} />
                 <span className="min-w-[7rem] flex-1">
                   <span className="block text-sm font-bold text-slate-100 truncate">{hero.displayName}</span>
-                  <span className={cn('block text-[11px] font-semibold', m.isVictory ? 'text-emerald-400' : 'text-rose-400')}>
-                    {m.isVictory ? t('win') : t('loss')}
+                  {/* Resultado e tags numa linha de altura fixa (1.5em = a linha de antes): tag que
+                      não cabe desce para uma segunda linha que o `overflow-hidden` esconde. Some
+                      inteira, nunca cortada ao meio, e a altura das 18 linhas não muda — é ela que
+                      alinha o fim das duas colunas. */}
+                  <span className="flex flex-wrap content-start items-center gap-x-1.5 h-[1.5em] overflow-hidden text-[11px]">
+                    <span className={cn('font-semibold', m.isVictory ? 'text-emerald-400' : 'text-rose-400')}>
+                      {m.isVictory ? t('win') : t('loss')}
+                    </span>
+                    {getHomeMatchTags(m, t, language).map((tag) => (
+                      <span
+                        key={tag.key}
+                        className={cn('inline-flex items-center gap-1 h-[15px] px-1 rounded border text-[10px] leading-none whitespace-nowrap', tag.className)}
+                      >
+                        {tag.icon}
+                        {tag.label}
+                      </span>
+                    ))}
                   </span>
                 </span>
                 <span className="font-mono text-xs text-slate-200 w-16 shrink-0 tabular-nums">
