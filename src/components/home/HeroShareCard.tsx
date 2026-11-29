@@ -8,6 +8,7 @@ import { cn } from '../../utils/cn';
 import { formatGlint } from '../../utils/glint';
 import { summarizeHeroShare, winRateTilt, HERO_SHARE_MIN_SAMPLE, type HeroShareSlice } from '../../utils/heroShare';
 import { useGlintHint } from '../ui/GlintBadge';
+import { HoverCard, useHoverTarget } from '../ui/HoverCard';
 
 /**
  * Escala divergente do winrate: dois polos e um cinza no meio (nunca um matiz no centro).
@@ -84,6 +85,7 @@ export const HeroShareCard: React.FC<{
   const glintHint = useGlintHint();
   const [rangeChoice, setRangeChoice] = useState<Range>(25);
   const [focus, setFocus] = useState<number | null>(null);
+  const hover = useHoverTarget<number>();
   // "100" só com 100 carregadas: pedida e ainda não chegou (ou falhou), fica nas 25 — nunca
   // desenha 40 sob o rótulo de 100.
   const range: Range = rangeChoice === 100 && matches.length >= 100 ? 100 : 25;
@@ -106,10 +108,79 @@ export const HeroShareCard: React.FC<{
 
   const sliceLabel = (s: HeroShareSlice) =>
     s.heroId === null ? t('heroShareOther', { n: s.heroCount }) : getHero(s.heroId).displayName;
-  const sliceHint = (s: HeroShareSlice) =>
-    `${sliceLabel(s)} · ${t('heroShareSliceHint', { count: s.count, wins: s.wins, losses: s.count - s.wins })}`;
   const open = (s: HeroShareSlice) => {
     if (s.heroId !== null) onOpenHeroMatches(s.heroId);
+  };
+
+  /** Sequência da fatia, da mais recente: as partidas da janela daquele herói (ou dos "outros"). */
+  const keptHeroes = new Set(share.slices.map((x) => x.heroId).filter((id): id is number => id !== null));
+  const sliceMatches = (s: HeroShareSlice) =>
+    windowMatches.filter((m) => (s.heroId === null ? !keptHeroes.has(m.heroId) : m.heroId === s.heroId));
+
+  const renderSlice = (s: HeroShareSlice) => {
+    const hero = s.heroId !== null ? getHero(s.heroId) : null;
+    const avgGlint = s.glintCount > 0 ? s.glintSum / s.glintCount : null;
+    const seq = sliceMatches(s).slice(0, 10);
+    return (
+      <div className="space-y-2 w-60 max-w-full">
+        <div className="flex items-center gap-2.5">
+          {hero && <img src={hero.avatarUrl} alt="" className="w-16 aspect-[16/9] rounded object-cover shrink-0" onError={handleHeroImageError} />}
+          <div className="min-w-0">
+            <div className="text-sm font-bold text-slate-100 truncate">{sliceLabel(s)}</div>
+            <div className="text-[11px] text-slate-400">{t('heroShareSliceHint', { count: s.count, wins: s.wins, losses: s.count - s.wins })}</div>
+          </div>
+        </div>
+        <div className="flex items-start gap-4 border-t border-slate-800 pt-2">
+          <div>
+            <div className="text-[9px] uppercase tracking-wider text-slate-500">{t('heroesColWinRate')}</div>
+            <div
+              className={cn(
+                'font-mono text-sm font-bold',
+                s.count < HERO_SHARE_MIN_SAMPLE ? 'text-slate-400' : s.wins * 2 >= s.count ? 'text-emerald-400' : 'text-rose-400',
+              )}
+            >
+              {pct(s.wins, s.count)}%
+            </div>
+          </div>
+          <div>
+            <div className="text-[9px] uppercase tracking-wider text-slate-500">{t('kda')}</div>
+            <div className="font-mono text-sm font-bold text-teal-300">
+              {((s.kills + s.assists) / Math.max(1, s.deaths)).toLocaleString(language, { maximumFractionDigits: 1 })}
+            </div>
+          </div>
+          {avgGlint !== null && (
+            <div>
+              <div className="text-[9px] uppercase tracking-wider text-slate-500">{t('avgGlint')}</div>
+              <div className="font-mono text-sm font-bold text-amber-300">{formatGlint(avgGlint)}</div>
+            </div>
+          )}
+        </div>
+        {seq.length > 0 && (
+          <div>
+            <div className="text-[9px] uppercase tracking-wider text-slate-500 mb-1">{t('popLastResults')}</div>
+            <div className="flex flex-wrap gap-1">
+              {seq.map((m) => (
+                <span
+                  key={m.matchId}
+                  className={cn(
+                    'text-[10px] font-black px-1.5 rounded',
+                    m.isVictory ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300',
+                  )}
+                >
+                  {m.isVictory ? t('wins') : t('losses')}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+        {avgGlint !== null && (
+          <>
+            <div className="text-[10px] text-slate-400">{t('glintSampled', { count: s.glintCount })}</div>
+            <p className="text-[10px] leading-snug text-slate-500">{glintHint}</p>
+          </>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -159,12 +230,16 @@ export const HeroShareCard: React.FC<{
               strokeWidth={2}
               opacity={focus === null || focus === a.index ? 1 : 0.35}
               className={cn('transition-opacity', a.slice.heroId !== null && 'cursor-pointer')}
-              onMouseEnter={() => setFocus(a.index)}
-              onMouseLeave={() => setFocus(null)}
+              onMouseEnter={(e) => {
+                setFocus(a.index);
+                hover.bind(a.index, (el) => el.closest('svg')).onMouseEnter(e);
+              }}
+              onMouseLeave={() => {
+                setFocus(null);
+                hover.bind(a.index).onMouseLeave();
+              }}
               onClick={() => open(a.slice)}
-            >
-              <title>{sliceHint(a.slice)}</title>
-            </path>
+            />
           ))}
           {arcs
             .filter((a) => a.slice.heroId !== null && a.end - a.start >= MIN_PORTRAIT_DEG)
@@ -221,6 +296,13 @@ export const HeroShareCard: React.FC<{
           )}
         </div>
       </div>
+
+      {/* O cartão da fatia: era um `<title>` de uma linha. Ancorado no anel inteiro (abre
+          embaixo dele), porque o centro do anel já mostra o herói em foco e um cartão sobre a
+          fatia o cobria. Só no mouse; no teclado, a legenda troca o centro pelos números. */}
+      <HoverCard anchor={hover.anchor} id={hover.id} onClose={hover.close}>
+        {hover.active !== null && share.slices[hover.active] && renderSlice(share.slices[hover.active])}
+      </HoverCard>
 
       {/* Legenda em lista: o número exato de cada fatia (o anel só dá a proporção). */}
       <div className="mt-4 flex items-center gap-2.5 px-2 pb-1 text-[9px] uppercase tracking-wider text-slate-500" aria-hidden>

@@ -14,6 +14,7 @@ import { TrendingUp, Zap, Trophy, Coins, Activity } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { GLINT_THRESHOLDS, formatGlint, getGlintColor } from '../../utils/glint';
 import { useGlintHint } from '../ui/GlintBadge';
+import { MatchSummaryCard } from './MatchSummaryCard';
 
 interface PerformanceTrendChartProps {
   matches: PlayerMatchSummary[];
@@ -78,6 +79,7 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({ ma
         goldPerMinute: m.goldPerMinute,
         experiencePerMinute: m.experiencePerMinute,
         kda: m.kda,
+        match: m,
       };
     });
   }, [matches, matchCountRange]);
@@ -193,7 +195,18 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({ ma
       {/* Chart Canvas */}
       <div className={`${compact ? 'h-40' : 'h-56'} w-full pt-2`}>
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={trendData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+          <AreaChart
+            data={trendData}
+            margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+            onClick={(state) => {
+              // O índice vem como número ou texto conforme a versão do recharts: normaliza e
+              // descarta o que não for posição válida da janela.
+              const i = Number(state?.activeTooltipIndex);
+              const d = Number.isInteger(i) ? trendData[i] : undefined;
+              if (d && onSelectMatch) onSelectMatch(d.matchId);
+            }}
+            style={onSelectMatch ? { cursor: 'pointer' } : undefined}
+          >
             <defs>
               {/* Glint Gradient */}
               <linearGradient id="glintGrad" x1="0" y1="0" x2="0" y2="1">
@@ -223,36 +236,35 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({ ma
             {metric === 'GLINT' && <ReferenceLine y={GLINT_THRESHOLDS.neutral} stroke="#64748b" strokeDasharray="2 2" />}
             {metric === 'WINRATE' && <ReferenceLine y={50} stroke="#64748b" strokeDasharray="2 2" />}
 
+            {/* O resumo da partida (`MatchSummaryCard`, o mesmo da linha de Glint do Início) e,
+                embaixo, a linha da métrica em tela. Antes era `#12` sem herói nenhum. */}
             <Tooltip
+              wrapperStyle={{ pointerEvents: 'none', zIndex: 30 }}
+              // O cartão é mais alto que o gráfico compacto da Conta: preso na área do
+              // gráfico ele cobriria a própria linha. Escapa na vertical.
+              allowEscapeViewBox={{ x: false, y: true }}
               content={({ active, payload }) => {
-                if (active && payload && payload.length) {
-                  const d = payload[0].payload;
-                  return (
-                    <div className="bg-[#0f172a] border border-slate-700 px-3 py-2 rounded-xl shadow-2xl text-xs font-mono space-y-1">
-                      <div className="flex items-center justify-between gap-4 font-sans font-bold">
-                        <span className="text-slate-200">#{d.index}</span>
-                        <span className={d.isVictory ? 'text-emerald-400' : 'text-rose-400'}>
-                          {d.isVictory ? t('win') : t('loss')}
-                        </span>
-                      </div>
-                      {/* Partida sem nota: as duas linhas somem, em vez de mostrar 0. */}
-                      {d.glint !== null && (
-                        <div className="text-slate-300">
-                          {t('glint')}: <strong className={getGlintColor(d.glint)}>{formatGlint(d.glint)}</strong>
-                        </div>
-                      )}
-                      {d.rollingAvgGlint !== null && (
-                        <div className="text-slate-400 text-[10px]">
-                          {t('rollingAvg')}: <strong className="text-slate-200">{formatGlint(d.rollingAvgGlint)}</strong>
-                        </div>
-                      )}
-                      <div className="text-slate-400 text-[10px]">
-                        {t('gpmXpm')}: {d.goldPerMinute} / {d.experiencePerMinute}
-                      </div>
+                if (!active || !payload || payload.length === 0) return null;
+                const d = payload[0].payload as (typeof trendData)[number];
+                const extra =
+                  metric === 'GLINT' && d.rollingAvgGlint !== null ? (
+                    <div className="text-[10px] text-slate-400 font-mono">
+                      {t('rollingAvg')}: <strong className={getGlintColor(d.rollingAvgGlint)}>{formatGlint(d.rollingAvgGlint)}</strong>
                     </div>
-                  );
-                }
-                return null;
+                  ) : metric === 'WINRATE' ? (
+                    <div className="text-[10px] text-slate-400 font-mono">
+                      {t('trendCumulativeWr')}: <strong className="text-emerald-300">{d.cumulativeWinRate}%</strong>
+                    </div>
+                  ) : metric === 'GPM' ? (
+                    <div className="text-[10px] text-slate-400 font-mono">
+                      {t('gpmXpm')}: {d.match.goldPerMinute} / {d.match.experiencePerMinute}
+                    </div>
+                  ) : null;
+                return (
+                  <div className="rounded-xl border border-slate-700 bg-[#0d1320] px-3 py-2.5 shadow-2xl shadow-black/60 text-xs">
+                    <MatchSummaryCard match={d.match} extra={extra} />
+                  </div>
+                );
               }}
             />
 

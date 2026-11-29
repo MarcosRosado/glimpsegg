@@ -110,7 +110,7 @@ export const HomeSection: React.FC<{
         <RecentMatchesCard matches={p.recentMatches} onOpenMatch={onOpenMatch} onSeeAll={onSeeAllMatches} />
         {/* A atividade é um gráfico largo de 30 barras: cabe melhor aqui que na lateral, e a
             principal terminava ~800 px antes da lateral (medido em 1440 px, 2026-11-20). */}
-        {p.activityDays && p.activityDays.length > 0 && <ActivityHeatmap activityDays={p.activityDays} />}
+        {p.activityDays && p.activityDays.length > 0 && <ActivityHeatmap activityDays={p.activityDays} matches={p.recentMatches} />}
       </div>
 
       <div className="lg:col-span-5 xl:col-span-4 space-y-6 min-w-0">

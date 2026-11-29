@@ -3,6 +3,8 @@ import { Users } from 'lucide-react';
 import { PeerTeammate } from '../../types/dota';
 import { handleAvatarError } from '../../utils/imageFallback';
 import { useLanguage } from '../../context/LanguageContext';
+import { timeAgoText } from '../../utils/dotaFormatters';
+import { HoverCard, useHoverTarget } from '../ui/HoverCard';
 
 interface TeammatesCardProps {
   peers?: PeerTeammate[];
@@ -15,10 +17,50 @@ interface TeammatesCardProps {
 
 export const TeammatesCard: React.FC<TeammatesCardProps> = ({ peers = [], onOpenPeer }) => {
   const { t, language } = useLanguage();
+  const hover = useHoverTarget<number>();
 
   if (peers.length === 0) {
     return null;
   }
+
+  const pct = (wins: number, games: number) =>
+    games > 0 ? `${((wins / games) * 100).toLocaleString(language, { maximumFractionDigits: 1 })}%` : null;
+
+  const renderPeer = (peer: PeerTeammate | undefined) => {
+    if (!peer) return null;
+    const withPct = pct(peer.withWin, peer.withGames);
+    const againstPct = pct(peer.againstWin, peer.againstGames);
+    return (
+      <div className="space-y-2 w-56 max-w-full">
+        <div className="flex items-center gap-2">
+          <img src={peer.avatar} alt="" className="w-7 h-7 rounded-lg object-cover shrink-0" onError={handleAvatarError} />
+          <span className="font-bold text-slate-100 truncate">{peer.name}</span>
+        </div>
+        <div className="flex items-start gap-5 border-t border-slate-800 pt-2">
+          <div>
+            <div className="text-[9px] uppercase tracking-wider text-slate-500">{t('peerWith')}</div>
+            <div className="font-mono text-sm font-bold text-slate-100">
+              {peer.withGames.toLocaleString(language)}
+              {withPct && <span className={peer.withWin * 2 >= peer.withGames ? ' text-emerald-400' : ' text-rose-400'}> · {withPct}</span>}
+            </div>
+          </div>
+          <div>
+            <div className="text-[9px] uppercase tracking-wider text-slate-500">{t('peerAgainst')}</div>
+            <div className="font-mono text-sm font-bold text-slate-100">
+              {peer.againstGames.toLocaleString(language)}
+              {againstPct && <span className={peer.againstWin * 2 >= peer.againstGames ? ' text-emerald-400' : ' text-rose-400'}> · {againstPct}</span>}
+            </div>
+          </div>
+        </div>
+        {/* `last_played` da OpenDota conta partida com ou contra: por isso "em comum", não "juntos". */}
+        {peer.lastPlayed ? (
+          <div className="text-[11px] text-slate-400">
+            {t('peerLastTogether')} · {timeAgoText(peer.lastPlayed, t)}
+          </div>
+        ) : null}
+      </div>
+    );
+  };
 
   // Display top 6 peers like in the screenshot
   const displayPeers = peers.slice(0, 6);
@@ -53,7 +95,8 @@ export const TeammatesCard: React.FC<TeammatesCardProps> = ({ peers = [], onOpen
               key={peer.accountId}
               onClick={() => onOpenPeer?.(String(peer.accountId))}
               disabled={!onOpenPeer}
-              title={t('openPeerAccount', { name: peer.name })}
+              {...hover.bind(peer.accountId)}
+              aria-label={t('openPeerAccount', { name: peer.name })}
               className="w-full text-left flex items-center gap-3 text-xs font-mono group hover:bg-slate-900/40 p-1.5 rounded-xl transition disabled:cursor-default"
             >
               {/* Duas linhas ao lado do avatar: o card mora na coluna lateral do Início (~370px), e
@@ -69,7 +112,7 @@ export const TeammatesCard: React.FC<TeammatesCardProps> = ({ peers = [], onOpen
                   <span className="font-bold text-slate-200 truncate group-hover:text-amber-400 transition font-sans text-xs">
                     {peer.name}
                   </span>
-                  <span className="text-[11px] text-slate-400 shrink-0" title={t('matches')}>
+                  <span className="text-[11px] text-slate-400 shrink-0">
                     {peer.withGames.toLocaleString(language)} {t('matches').toLowerCase()}
                   </span>
                 </div>
@@ -89,6 +132,11 @@ export const TeammatesCard: React.FC<TeammatesCardProps> = ({ peers = [], onOpen
           );
         })}
       </div>
+      {/* O cartão do companheiro traz o que a linha não mostra: as partidas CONTRA ele e a
+          última juntos. Era um `title` com "abrir a conta de X". */}
+      <HoverCard anchor={hover.anchor} id={hover.id} onClose={hover.close}>
+        {hover.active !== null && renderPeer(displayPeers.find((p) => p.accountId === hover.active))}
+      </HoverCard>
     </div>
   );
 };

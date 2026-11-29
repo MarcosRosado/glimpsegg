@@ -2,12 +2,12 @@ import React from 'react';
 import { ListOrdered, ArrowRight } from 'lucide-react';
 import type { PlayerMatchSummary } from '../../types/dota';
 import { getHero } from '../../constants/heroes';
-import { getItem } from '../../constants/items';
-import { handleHeroImageError, handleItemImageError } from '../../utils/imageFallback';
+import { handleHeroImageError } from '../../utils/imageFallback';
 import { formatDuration, timeAgoText } from '../../utils/dotaFormatters';
 import { useLanguage } from '../../context/LanguageContext';
 import { cn } from '../../utils/cn';
 import { GlintBadge } from '../ui/GlintBadge';
+import { ItemStrip } from '../dashboard/ItemStrip';
 
 /** Quantas linhas o Início mostra. O resto, com filtros, está em Partidas. */
 // 18: com a atividade embaixo, é o que alinha o fim das duas colunas em 1440 px.
@@ -16,7 +16,7 @@ const ROWS = 18;
 /**
  * As partidas mais recentes no Início, numa linha cada: a coluna principal da 1.0 era a lista
  * de partidas, e o dono quis a disposição de volta. Aqui só o que se lê de relance (herói,
- * resultado, KDA, GPM, Glint, itens, quando); tags, filtros e "carregar mais" ficam em Partidas.
+ * resultado, KDA, GPM, Glint, itens com o neutro, quando); tags, filtros e "carregar mais" ficam em Partidas.
  *
  * A primeira partida da lista já está no cartão de cima, então a lista começa da segunda.
  */
@@ -49,7 +49,6 @@ export const RecentMatchesCard: React.FC<{
       <ul className="divide-y divide-slate-800/70">
         {rows.map((m) => {
           const hero = getHero(m.heroId);
-          const items = (m.items ?? []).filter((id) => id > 0).slice(0, 6);
           return (
             <li key={m.matchId}>
               <button
@@ -74,22 +73,10 @@ export const RecentMatchesCard: React.FC<{
                 <span className="w-12 shrink-0">
                   <GlintBadge glint={m.glint} size="sm" />
                 </span>
-                {/* Largura fixa de 6 slots: com largura variável, as colunas da esquerda dançavam linha a linha. */}
-                <span className="hidden xl:flex items-center gap-0.5 shrink-0 w-[154px]">
-                  {items.map((id, i) => {
-                    const item = getItem(id);
-                    return (
-                      <img
-                        key={`${id}-${i}`}
-                        src={item.imageUrl}
-                        alt={item.displayName}
-                        title={item.displayName}
-                        className="w-6 h-[18px] rounded-sm object-cover border border-slate-800"
-                        onError={handleItemImageError}
-                      />
-                    );
-                  })}
-                </span>
+                {/* Seis slots e o neutro (o item com que a partida terminou), largura fixa: com
+                    largura variável, as colunas da esquerda dançavam linha a linha. O
+                    encantamento do neutro não vem na lista da OpenDota; está no placar. */}
+                <ItemStrip items={m.items ?? []} neutralItem={m.neutralItem} className="hidden xl:flex" />
                 <span className="w-14 text-right text-[11px] text-slate-400 shrink-0">
                   <span className="block font-mono">{formatDuration(m.durationSeconds)}</span>
                   <span className="block text-slate-500">{timeAgoText(m.startDateTime, t)}</span>

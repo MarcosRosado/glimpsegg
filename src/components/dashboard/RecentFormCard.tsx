@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Activity, TrendingUp, Zap, Coins, Swords } from 'lucide-react';
 import { PlayerMatchSummary } from '../../types/dota';
 import { getHero } from '../../constants/heroes';
@@ -7,6 +7,8 @@ import { useLanguage } from '../../context/LanguageContext';
 import { computeRecentFormStats } from '../../utils/recentFormStats';
 import { formatGlint, getGlintColor, GLINT_THRESHOLDS } from '../../utils/glint';
 import { useGlintHint } from '../ui/GlintBadge';
+import { HoverCard, useHoverTarget } from '../ui/HoverCard';
+import { MatchSummaryCard } from './MatchSummaryCard';
 
 interface RecentFormCardProps {
   recentMatches: PlayerMatchSummary[];
@@ -37,6 +39,11 @@ const SPARK_H = 56;
  * neutro (`GLINT_THRESHOLDS.neutral`). Substitui, no Início, o painel de largura inteira, que
  * ocupava meia tela para uma linha só — o gráfico completo, com winrate e farm, foi para a Conta.
  * Partida sem nota fica fora da linha (nunca vira 0); sem nenhuma, a linha some.
+ *
+ * Hover (ou foco) num ponto abre o resumo da partida (`MatchSummaryCard`); o clique abre a
+ * partida. Um cartão só para a linha inteira, ancorado no ponto ativo. O SVG é UMA parada de
+ * Tab: as setas trocam de ponto e Enter abre — 25 paradas de Tab seriam um muro para o teclado.
+ * Antes era um `<title>` por ponto (herói · resultado · nota), que só o mouse via.
  */
 const GlintSparkline: React.FC<{ matches: PlayerMatchSummary[]; onSelectMatch: (matchId: string) => void }> = ({
   matches,
@@ -44,6 +51,8 @@ const GlintSparkline: React.FC<{ matches: PlayerMatchSummary[]; onSelectMatch: (
 }) => {
   const { t } = useLanguage();
   const glintHint = useGlintHint();
+  const hover = useHoverTarget<number>();
+  const pointRefs = useRef<(SVGGElement | null)[]>([]);
   const rated = matches
     .slice(0, SPARK_WINDOW)
     .filter((m): m is PlayerMatchSummary & { glint: number } => typeof m.glint === 'number' && Number.isFinite(m.glint))
@@ -55,6 +64,22 @@ const GlintSparkline: React.FC<{ matches: PlayerMatchSummary[]; onSelectMatch: (
   const y = (g: number) => SPARK_H - 4 - (Math.max(0, Math.min(100, g)) / 100) * (SPARK_H - 8);
   const line = rated.map((m, i) => `${i ? 'L' : 'M'} ${x(i).toFixed(1)} ${y(m.glint).toFixed(1)}`).join(' ');
   const neutralY = y(GLINT_THRESHOLDS.neutral);
+  const active = hover.active !== null && hover.active < rated.length ? hover.active : null;
+  const showPoint = (i: number) => hover.show(i, pointRefs.current[i] ?? null);
+
+  const onKeyDown = (e: React.KeyboardEvent<SVGSVGElement>) => {
+    const last = rated.length - 1;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      const from = active ?? last;
+      const next =
+        e.key === 'Home' ? 0 : e.key === 'End' ? last : Math.max(0, Math.min(last, from + (e.key === 'ArrowLeft' ? -1 : 1)));
+      showPoint(next);
+    } else if ((e.key === 'Enter' || e.key === ' ') && active !== null) {
+      e.preventDefault();
+      onSelectMatch(rated[active].matchId);
+    }
+  };
 
   return (
     <div className="mt-3 pt-3 border-t border-slate-800/80">
@@ -64,18 +89,51 @@ const GlintSparkline: React.FC<{ matches: PlayerMatchSummary[]; onSelectMatch: (
         </span>
         <span className="text-[10px] text-slate-500">{t('formGlintSparkAxis')}</span>
       </div>
-      <svg viewBox={`0 0 ${W} ${SPARK_H}`} preserveAspectRatio="none" className="w-full" style={{ height: SPARK_H }} role="img" aria-label={t('formGlintSparkTitle', { n: rated.length })}>
+      <svg
+        viewBox={`0 0 ${W} ${SPARK_H}`}
+        preserveAspectRatio="none"
+        className="w-full rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60"
+        style={{ height: SPARK_H }}
+        tabIndex={0}
+        aria-label={`${t('formGlintSparkTitle', { n: rated.length })}. ${t('popSparkKeys')}`}
+        aria-describedby={active !== null ? hover.id : undefined}
+        onFocus={() => showPoint(active ?? rated.length - 1)}
+        onBlur={hover.close}
+        onKeyDown={onKeyDown}
+      >
         <line x1={0} x2={W} y1={neutralY} y2={neutralY} stroke="#334155" strokeDasharray="3 3" strokeWidth={1} vectorEffect="non-scaling-stroke" />
         <path d={line} fill="none" stroke="#f59e0b" strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-        {rated.map((m, i) => (
-          <g key={m.matchId} className="cursor-pointer" onClick={() => onSelectMatch(m.matchId)}>
-            <title>{`${getHero(m.heroId).displayName} · ${m.isVictory ? t('win') : t('loss')} · ${t('glint')} ${formatGlint(m.glint)}`}</title>
-            {/* Alvo maior que a marca: o ponto é pequeno, o clique não precisa ser. */}
-            <rect x={x(i) - W / rated.length / 2} y={0} width={W / rated.length} height={SPARK_H} fill="transparent" />
-            <circle cx={x(i)} cy={y(m.glint)} r={2.5} fill={m.isVictory ? '#10b981' : '#f43f5e'} vectorEffect="non-scaling-stroke" />
-          </g>
-        ))}
+        {rated.map((m, i) => {
+          const { onMouseEnter, onMouseLeave } = hover.bind(i);
+          return (
+            <g
+              key={m.matchId}
+              ref={(el) => {
+                pointRefs.current[i] = el;
+              }}
+              className="cursor-pointer"
+              onClick={() => onSelectMatch(m.matchId)}
+              onMouseEnter={onMouseEnter}
+              onMouseLeave={onMouseLeave}
+            >
+              {/* Alvo maior que a marca: o ponto é pequeno, o clique não precisa ser. */}
+              <rect x={x(i) - W / rated.length / 2} y={0} width={W / rated.length} height={SPARK_H} fill="transparent" />
+              <circle
+                cx={x(i)}
+                cy={y(m.glint)}
+                r={active === i ? 4 : 2.5}
+                fill={m.isVictory ? '#10b981' : '#f43f5e'}
+                stroke={active === i ? '#e2e8f0' : 'none'}
+                strokeWidth={1.5}
+                vectorEffect="non-scaling-stroke"
+              />
+            </g>
+          );
+        })}
       </svg>
+      <HoverCard anchor={hover.anchor} id={hover.id} onClose={hover.close}>
+        {active !== null && <MatchSummaryCard match={rated[active]} />}
+      </HoverCard>
     </div>
   );
 };
@@ -85,6 +143,7 @@ export const RecentFormCard: React.FC<RecentFormCardProps> = ({ recentMatches, o
   const matches10 = recentMatches.slice(0, 10);
   // Mesmos agregados que a stat rail do topbar consome.
   const glintHint = useGlintHint();
+  const tiles = useHoverTarget<number>();
   const stats = computeRecentFormStats(recentMatches);
   const { wins, losses, winRate: winrate, avgGlint, glintCount } = stats;
 
@@ -103,24 +162,28 @@ export const RecentFormCard: React.FC<RecentFormCardProps> = ({ recentMatches, o
         </div>
       </div>
 
-      {/* Form Sequence Dots / Hero Avatars */}
+      {/* Sequência dos últimos jogos. Hover ou foco abre o resumo da partida (um cartão só,
+          ancorado na peça ativa); o clique abre a partida. Eram `div`s com `onClick`, fora do
+          Tab, e um `title` de uma linha. */}
       <div className="grid grid-cols-5 sm:grid-cols-10 gap-2 mb-4">
         {matches10.map((match, idx) => {
           const hero = getHero(match.heroId);
           return (
-            <div
+            <button
+              type="button"
               key={match.matchId || idx}
               onClick={() => onSelectMatch(match.matchId)}
-              className={`cursor-pointer group relative rounded-xl p-1 border transition-all duration-200 ${
+              {...tiles.bind(idx)}
+              aria-label={`${hero.displayName}, ${match.isVictory ? t('win') : t('loss')}`}
+              className={`group relative rounded-xl p-1 border transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 ${
                 match.isVictory
                   ? 'border-emerald-500/40 bg-emerald-950/20 hover:border-emerald-400 hover:scale-105'
                   : 'border-rose-500/40 bg-rose-950/20 hover:border-rose-400 hover:scale-105'
               }`}
-              title={`${hero.displayName} - ${match.isVictory ? t('win') : t('loss')} (${match.kills}/${match.deaths}/${match.assists})`}
             >
               <img
                 src={hero.avatarUrl}
-                alt={hero.displayName}
+                alt=""
                 className="w-full aspect-[16/9] object-cover rounded-lg"
                 onError={handleHeroImageError}
               />
@@ -131,10 +194,13 @@ export const RecentFormCard: React.FC<RecentFormCardProps> = ({ recentMatches, o
               >
                 {match.isVictory ? t('wins') : t('losses')}
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
+      <HoverCard anchor={tiles.anchor} id={tiles.id} onClose={tiles.close}>
+        {tiles.active !== null && matches10[tiles.active] && <MatchSummaryCard match={matches10[tiles.active]} />}
+      </HoverCard>
 
       {/* Rodapé de KPIs. KDA e GPM vieram da antiga faixa do topo (`StatRail`), que a 2.0
           tirou da moldura; o tooltip de cada um diz de quantos jogos é a média. Rótulo em cima

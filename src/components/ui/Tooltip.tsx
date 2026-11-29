@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useLayoutEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { placePopover } from '../../utils/popoverPlacement';
 
 /**
- * Tooltip posicionado. A primeira do projeto — o resto do app usa o `title` nativo.
+ * Tooltip posicionado. A primeira do projeto; o cartão de resumo das listas é o `HoverCard`,
+ * que divide com ele a regra de posição (`utils/popoverPlacement.ts`).
  *
  * ## Por que PORTAL, e nao um popover absoluto dentro do ancora
  *
@@ -25,11 +27,7 @@ import { createPortal } from 'react-dom';
  */
 
 /** Atraso do hover. Curto o bastante para nao parecer travado, longo para nao piscar ao passar reto. */
-const OPEN_DELAY_MS = 120;
-/** Folga da borda da viewport, para o popover nunca encostar. */
-const VIEWPORT_MARGIN = 8;
-/** Distancia entre o ancora e o popover. */
-const ANCHOR_GAP = 8;
+export const OPEN_DELAY_MS = 120;
 
 interface TooltipProps {
   /** O conteudo do balao. Ausente ou `null` desliga o tooltip e o ancora vira um elemento comum. */
@@ -92,22 +90,9 @@ export const Tooltip: React.FC<TooltipProps> = ({ content, children, className }
 
     const a = anchor.getBoundingClientRect();
     const b = bubble.getBoundingClientRect();
-
-    // Abaixo por padrao; acima quando nao cabe embaixo e cabe em cima.
-    const below = a.bottom + ANCHOR_GAP;
-    const above = a.top - b.height - ANCHOR_GAP;
-    const fitsBelow = below + b.height + VIEWPORT_MARGIN <= window.innerHeight;
-    const preferred = fitsBelow || above < VIEWPORT_MARGIN ? below : above;
-    // Com o ancora perto (ou fora) da borda, nenhum dos dois lados cabe inteiro — ai o
-    // balao é PRESO na viewport em vez de vazar. Sem este clamp ele saia pela borda de
-    // baixo justamente no caso que o motivou: tile abaixo da dobra, alcancado por Tab.
-    const maxTop = window.innerHeight - b.height - VIEWPORT_MARGIN;
-    const top = Math.max(VIEWPORT_MARGIN, Math.min(preferred, Math.max(VIEWPORT_MARGIN, maxTop)));
-
-    // Centralizado no ancora, preso dentro da viewport.
-    const centered = a.left + a.width / 2 - b.width / 2;
-    const maxLeft = window.innerWidth - b.width - VIEWPORT_MARGIN;
-    const left = Math.max(VIEWPORT_MARGIN, Math.min(centered, Math.max(VIEWPORT_MARGIN, maxLeft)));
+    // A regra (abaixo, acima, preso na viewport) mora em `utils/popoverPlacement.ts`, com
+    // teste: o cartão de resumo (`HoverCard`) usa a mesma.
+    const { top, left } = placePopover(a, b, { width: window.innerWidth, height: window.innerHeight });
 
     setCoords((prev) =>
       prev && prev.top === top && prev.left === left ? prev : { top, left },

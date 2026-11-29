@@ -343,6 +343,15 @@ export function mapOpenDotaPeers(peers: unknown): PeerTeammate[] {
 }
 
 /** Atividade dos ultimos 30 dias, sobre as partidas recentes carregadas. */
+/**
+ * O dia (UTC, `AAAA-MM-DD`) de uma partida na atividade de 30 dias. Exportado porque o cartão
+ * da atividade agrupa as partidas do dia com a MESMA chave: dia local de um lado e UTC do
+ * outro poriam a partida das 22h no dia seguinte.
+ */
+export function activityDayKey(startSec: number): string {
+  return new Date(startSec * 1000).toISOString().slice(0, 10);
+}
+
 function buildActivityDays(matches: PlayerMatchSummary[], now: Date): ActivityDay[] {
   const days: Record<string, ActivityDay> = {};
   for (let i = 29; i >= 0; i--) {
@@ -350,7 +359,7 @@ function buildActivityDays(matches: PlayerMatchSummary[], now: Date): ActivityDa
     days[key] = { date: key, count: 0, wins: 0, losses: 0 };
   }
   for (const m of matches) {
-    const day = days[new Date(m.startDateTime * 1000).toISOString().slice(0, 10)];
+    const day = days[activityDayKey(m.startDateTime)];
     if (!day) continue;
     day.count++;
     if (m.isVictory) day.wins++;
