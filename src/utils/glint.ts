@@ -214,6 +214,14 @@ export interface GlintModelShape {
   heroPositionShare?: Readonly<Record<number, readonly number[]>>;
   /** Pontos somados aos pesos sem papel (heroi sem fatia), para essa perna centrar em 50. */
   anyOffset?: number;
+  /**
+   * v5.2 (candidato, 2026-11-29): transformacao monotona por posicao sobre a nota antes do corte
+   * (soma do papel + deslocamento). Duas retas que se encontram em `center` (a mediana da
+   * posicao, levada a 50): `below` multiplica a distancia abaixo dela, `above` a de cima. Iguala
+   * as caudas entre posicoes. Ausente, a nota é a mesma de antes. Sai de
+   * `scripts/fit-glint-experimental.cjs --scale`.
+   */
+  positionScale?: Readonly<Record<number, { center: number; below: number; above: number }>>;
 }
 
 /**
@@ -251,17 +259,23 @@ export function computeGlint(
     return model.duration ? sum + minutes * model.duration[set] : sum;
   };
   const offset = (pos: number): number => model.positionOffset?.[pos] ?? 0;
+  /** A escala por posicao da v5.2; sem ela (ou sem posicao), a nota passa intacta. */
+  const scaled = (pos: number | null, v: number): number => {
+    const s = pos ? model.positionScale?.[pos] : undefined;
+    if (!s) return v;
+    return 50 + (v - s.center) * (v < s.center ? s.below : s.above);
+  };
   let sum: number;
   if (role) {
     const pos = typeof position === 'number' && position >= 1 && position <= 5 ? position : null;
-    sum = raw(role) + (pos ? offset(pos) : 0);
+    sum = scaled(pos, raw(role) + (pos ? offset(pos) : 0));
   } else {
     const dist = heroId != null ? model.heroPositionShare?.[heroId] : undefined;
     const share = heroId != null ? model.heroCoreShare?.[heroId] : undefined;
     if (dist) {
       // O detalhe esperado pelas cinco posicoes: o papel e o deslocamento de cada uma.
       sum = 0;
-      for (let i = 0; i < 5; i++) sum += (dist[i] ?? 0) * (raw(i < 3 ? 'core' : 'support') + offset(i + 1));
+      for (let i = 0; i < 5; i++) sum += (dist[i] ?? 0) * scaled(i + 1, raw(i < 3 ? 'core' : 'support') + offset(i + 1));
     } else if (share !== undefined) {
       sum = share * raw('core') + (1 - share) * raw('support');
     } else {

@@ -373,5 +373,11 @@ Ressalvas:
   mesmo dia veio o quarto congelamento (`.gabarito/glint-seen-2026-11-28.json`) e o cursor voltou
   ao topo; a seção "janela nova" da rotina mede o que vier, a partir de 500 partidas.
 - **Posição 4 da lista a 1 ponto do piso** (45, faixa 44–54): o defeito do suporte de herói misto.
+- **Caudas desiguais por posição** (leitura de 2026-11-29, só relatada desde então no fim do
+  `measure-glint.cjs`): no detalhe da 7.42a, o mid cai em ≤ 15 em 4,9% e sobe a ≥ 81 em 3,3%; o
+  suporte nunca cai em ≤ 15. A v5.2 (escala por posição, `fit-glint-experimental.cjs --scale`)
+  igualou o detalhe mas falhou na própria regra de trava: R5 −0,013 nas duas pernas e a posição 4
+  da lista pior (5,3% / 1,8%). Parte da assimetria é o alvo: a referência concorda menos quando o
+  suporte ganha cauda de baixo.
 - **R6 caiu de 97,3% para 95,9%** ao longo dos quatro logs, com o KDA caindo junto (95,7% →
   93,4%): é a amostra mudando, não o modelo, e o R6 não tem piso.

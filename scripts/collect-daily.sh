@@ -100,6 +100,9 @@ node scripts/measure-glint.cjs --patch 7.42a --seen .gabarito/glint-seen-2026-11
 # eram TODAS de uma tarde (14h-19h UTC de 25/11): a trilha desce a partir do topo em que abriu, ~1h
 # de jogo por dia de coleta. No mesmo dia veio o quarto congelamento e o cursor voltou ao topo;
 # esta secao mede so o que entrou depois, em outra janela. A partir de 500 partidas.
-echo "--- Glint no ar (v5.1) em 7.42a, janela nova (depois do quarto congelamento) ---"
-node scripts/measure-glint.cjs --patch 7.42a --seen .gabarito/glint-seen-2026-11-21.json,.gabarito/glint-seen-2026-11-22.json,.gabarito/glint-seen-2026-11-24.json,.gabarito/glint-seen-2026-11-28.json
+# Desde 2026-11-29 com o QUINTO congelamento tambem (o da v5.2, mesmas partidas do quarto: a
+# coleta ficou parada entre os dois). A rotina voltou a rodar em 2026-11-30; o fim do log traz
+# as caudas por posicao (% de caveira / % de estrela), que é o que a v5.2 tentou igualar.
+echo "--- Glint no ar (v5.1) em 7.42a, janela nova (depois do quarto e do quinto congelamento) ---"
+node scripts/measure-glint.cjs --patch 7.42a --seen .gabarito/glint-seen-2026-11-21.json,.gabarito/glint-seen-2026-11-22.json,.gabarito/glint-seen-2026-11-24.json,.gabarito/glint-seen-2026-11-28.json,.gabarito/glint-seen-2026-11-29.json
 echo "=== $(date '+%F %T %z') — fim ==="

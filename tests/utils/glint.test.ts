@@ -217,6 +217,35 @@ describe('computeGlint', () => {
     expect(getGlintBadgeStyle(t.extremeLow).bg).toMatch(/fuchsia/);
   });
 
+  it('escala por posicao (v5.2): opcional, monotona, mediana da posicao em 50', () => {
+    expect(GLINT_MODEL).not.toHaveProperty('positionScale');
+    const pct = allAt(0.6);
+    // Identidade (centro 50, inclinacao 1) nao muda nada, no detalhe nem na lista.
+    const identity = { ...GLINT_MODEL, positionScale: Object.fromEntries([1, 2, 3, 4, 5].map((p) => [p, { center: 50, below: 1, above: 1 }])) };
+    for (const pos of [1, 2, 3, 4, 5]) {
+      const role = pos <= 3 ? 'core' : 'support';
+      expect(computeGlint(pct, role, 2400, identity, 1, pos)).toBe(computeGlint(pct, role, 2400, GLINT_MODEL, 1, pos));
+    }
+    expect(computeGlint(pct, null, 2400, identity, 1)).toBe(computeGlint(pct, null, 2400, GLINT_MODEL, 1));
+    // A mediana da posicao vai a 50; acima e abaixo, cada lado com a sua inclinacao.
+    const before = computeGlint(pct, 'core', 2400, GLINT_MODEL, 1, 2) as number;
+    const at = (center: number, below: number, above: number) =>
+      computeGlint(pct, 'core', 2400, { ...GLINT_MODEL, positionScale: { 2: { center, below, above } } }, 1, 2);
+    // `before` ja vem arredondado (a soma crua esta a ate 0,5 dele), dai a folga de 2 pontos.
+    const near = (got: number | null, want: number) => expect(Math.abs((got as number) - want)).toBeLessThanOrEqual(2);
+    near(at(before, 2, 3), 50);
+    near(at(before - 10, 1, 1.5), 65);
+    near(at(before + 10, 0.5, 1), 45);
+    // Monotona: mais percentil, nota maior ou igual, com a escala ligada.
+    const scaled = { ...GLINT_MODEL, positionScale: { 4: { center: 48.6, below: 1.6, above: 1.08 } } };
+    let prev = -1;
+    for (let v = 0; v <= 1.0001; v += 0.05) {
+      const g = computeGlint(allAt(v), 'support', 2400, scaled, 1, 4) as number;
+      expect(g).toBeGreaterThanOrEqual(prev);
+      prev = g;
+    }
+  });
+
   it('papel sai da posicao; sem posicao, null', () => {
     expect(glintRoleOf('POSITION_2')).toBe('core');
     expect(glintRoleOf('POSITION_5')).toBe('support');

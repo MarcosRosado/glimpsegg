@@ -331,4 +331,20 @@ function bootCI(teams, diff) {
   // composicao, e fica de fora — leitura declarada na proposta, feita depois de ver o R3.
   const neg = Object.entries(MODEL.weights).flatMap(([role, w]) => w.slice(1).flatMap((v, i) => (v < 0 ? [`${role}:${G.GLINT_METRICS[i]} ${v}`] : [])));
   console.log(`R9 pesos nao negativos (desejavel): ${neg.length ? 'FALHA — ' + neg.join(', ') : 'PASSA'}`);
+
+  // CAUDAS POR POSICAO (so relatado, desde 2026-11-29). R1-R9 nao medem se a estrela e a caveira
+  // saem com a mesma frequencia em toda posicao, que foi o que levou a v5.2 (escala por posicao).
+  // Limiares do modelo medido: os do bloco (`--model`) ou, sem ele, os do app.
+  const TH = MODEL.thresholds && typeof MODEL.thresholds.extremeLow === 'number' ? MODEL.thresholds : G.GLINT_THRESHOLDS;
+  console.log(`\nCAUDAS POR POSICAO (so relatado): % <= ${TH.extremeLow} / % >= ${TH.extremeHigh}`);
+  for (const key of ['glint', 'glint-any']) {
+    const all = matches.flatMap((m) => m.rows).filter((r) => typeof r.scores[key] === 'number' && r.pos);
+    if (all.length < 500) { console.log(`  ${key.padEnd(10)} sem amostra (${all.length} linhas)`); continue; }
+    const cell = (rs) => {
+      const v = rs.map((r) => r.scores[key]);
+      const p = (f) => ((100 * v.filter(f).length) / v.length).toFixed(1);
+      return `${p((x) => x <= TH.extremeLow)}/${p((x) => x >= TH.extremeHigh)}`;
+    };
+    console.log(`  ${key.padEnd(10)} todas ${cell(all)} | ${[1, 2, 3, 4, 5].map((p) => `pos ${p} ${cell(all.filter((r) => r.pos === p))}`).join(' | ')}`);
+  }
 })();

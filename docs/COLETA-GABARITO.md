@@ -100,6 +100,12 @@ parado).
 
 ## Agendamento (a rotina sozinha, todo dia das 17h00 às 20h57)
 
+> **Religado em 2026-11-29** (decisão do dono): `systemctl --user enable --now
+> glimpsegg-gabarito.timer`, depois das 17h, então o primeiro disparo é em 30/11 às 17h00 (sem
+> coleta à mão no dia 29). Mesmas unidades, mesmo `GABARITO_UNTIL=2026-12-03`. O log passa a
+> trazer as caudas por posição no fim de cada medida do Glint, e a seção "janela nova" lê as cinco
+> listas congeladas.
+>
 > **Desligado em 2026-11-28** (decisão do dono, depois do Glint sair do experimental):
 > `systemctl --user disable --now glimpsegg-gabarito.timer`. As unidades continuam em
 > `~/.config/systemd/user/` e nada em `.gabarito/` foi apagado; religar é

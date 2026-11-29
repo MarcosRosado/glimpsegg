@@ -229,9 +229,14 @@ do KDA, R2 em 98% de 121 heróis, lista × detalhe r 0,974, correlação com a d
 o dono tirou o rótulo de experimental/beta (2026-11-28).** Ressalva registrada: as 9.724 partidas
 são de uma tarde só (14h–19h UTC de 25/11 — a trilha desce a partir do topo em que abriu); no mesmo
 dia veio o quarto congelamento (`.gabarito/glint-seen-2026-11-28.json`), o cursor voltou ao topo e
-a rotina mede a janela nova à parte (`docs/COLETA-GABARITO.md`, "Trilha 7.42a") — mas a rotina
-diária foi **desligada** na mesma noite, por decisão do dono, então essa medida está parada. Sem o rótulo,
-o que segura a nota é isto:
+a rotina mede a janela nova à parte (`docs/COLETA-GABARITO.md`, "Trilha 7.42a"). A rotina ficou
+desligada de 28/11 a 29/11 e foi **religada** em 29/11, por decisão do dono, para colher a partir
+de 30/11. **Tentativa de v5.2 (2026-11-29, `--scale`):** escala por posição para igualar a
+estrela e a caveira entre posições (o mid caía em ≤ 15 uma vez e meia mais do que subia a ≥ 81;
+o suporte quase não tinha cauda). Passou nas caudas do detalhe, mas **não travou**: na lista a
+posição 4 piorou (5,3% de caveira para 1,8% de estrela) e o R5 caiu 0,013 nas duas pernas (teto
+0,005) — parte da assimetria por posição é o alvo, não defeito da escala. Voltou ao dono, sem
+bloco; a v5.1 segue no ar. Sem o rótulo, o que segura a nota é isto:
 
 - **A procedência mora no badge.** O `GlintBadge` (`components/ui/`) carrega o tooltip com a
   medida oficial (`GLINT_MODEL.check`, em partidas que o ajuste não viu). Desde 2026-11-29, por
@@ -259,10 +264,11 @@ o que segura a nota é isto:
   `GLINT_THRESHOLDS` traz ao lado a taxa medida de cada um (alvos de 1% nos extremos a 50% no
   neutro).
 - **Peso e limiar saem de `scripts/fit-glint-experimental.cjs`** (`--target contrib` para um
-  reajuste, `--refine` para o ajuste fino sobre um candidato travado), nunca do olho.
+  reajuste, `--refine` para o ajuste fino sobre um candidato travado, `--scale` para a escala por
+  posição da tentativa de v5.2), nunca do olho.
   Modelo novo só entra depois de passar na régua em partidas nunca vistas — congelar a lista de
-  partidas já olhadas **antes** de olhar (são quatro listas; um reajuste agora mede depois de um
-  quinto congelamento). Reajuste que mude a nota de forma visível depois da saída do beta pede
+  partidas já olhadas **antes** de olhar (são cinco listas; o quinto congelamento,
+  `glint-seen-2026-11-29.json`, é o da tentativa de v5.2, com as mesmas partidas do quarto). Reajuste que mude a nota de forma visível depois da saída do beta pede
   nota de versão: quem usa já não espera que ela mude. O modelo antigo, ajustado ao IMP (r 0,81 contra o IMP
   em 469 partidas de 7.42), está em `.gabarito/glint-imp-fit-2026-11-19.json` e a rotina ainda o
   mede, para o registro. O roteiro está no plano, seção "Glint: o que fazer quando as partidas
