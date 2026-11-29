@@ -51,18 +51,27 @@ describe('computeGlint', () => {
     for (const w of Object.values(GLINT_MODEL.weights)) for (const x of w.slice(1)) expect(x).toBeGreaterThanOrEqual(0);
   });
 
+  /** A escala por posicao da v5.3, feita a mao. */
+  const scaledByHand = (pos: 1 | 2 | 3 | 4 | 5, v: number) => {
+    const s = GLINT_MODEL.positionScale[pos];
+    return 50 + (v - s.center) * (v < s.center ? s.below : s.above);
+  };
+
   it('sem posicao, heroi da tabela é o detalhe esperado pelas cinco posicoes medidas', () => {
     const [id, dist] = Object.entries(GLINT_MODEL.heroPositionShare)[0];
     const off = GLINT_MODEL.positionOffset;
-    const expected = dist.reduce((s, f, i) => s + f * (byHand(i < 3 ? 'core' : 'support', 0.5, 35) + off[(i + 1) as 1 | 2 | 3 | 4 | 5]), 0);
+    const expected = dist.reduce((s, f, i) => {
+      const pos = (i + 1) as 1 | 2 | 3 | 4 | 5;
+      return s + f * scaledByHand(pos, byHand(i < 3 ? 'core' : 'support', 0.5, 35) + off[pos]);
+    }, 0);
     expect(computeGlint(allAt(0.5), null, 35 * 60, undefined, Number(id))).toBe(Math.round(expected));
   });
 
-  it('com posicao, o modelo no ar soma o deslocamento dela (v5.1)', () => {
+  it('com posicao, o modelo no ar soma o deslocamento dela e aplica a escala da posicao (v5.3)', () => {
     for (const pos of [1, 2, 3, 4, 5] as const) {
       const role = pos <= 3 ? 'core' : 'support';
       expect(computeGlint(allAt(0.5), role, 35 * 60, undefined, null, pos)).toBe(
-        Math.round(byHand(role, 0.5, 35) + GLINT_MODEL.positionOffset[pos]),
+        Math.round(scaledByHand(pos, byHand(role, 0.5, 35) + GLINT_MODEL.positionOffset[pos])),
       );
     }
   });
@@ -218,26 +227,27 @@ describe('computeGlint', () => {
   });
 
   it('escala por posicao (v5.2): opcional, monotona, mediana da posicao em 50', () => {
-    expect(GLINT_MODEL).not.toHaveProperty('positionScale');
+    // A v5.1 é a v5.3 sem os dois campos novos: é a volta, se a medida oficial falhar.
+    const { positionScale: _s, laneGivenPosition: _l, ...v51 } = GLINT_MODEL;
     const pct = allAt(0.6);
     // Identidade (centro 50, inclinacao 1) nao muda nada, no detalhe nem na lista.
-    const identity = { ...GLINT_MODEL, positionScale: Object.fromEntries([1, 2, 3, 4, 5].map((p) => [p, { center: 50, below: 1, above: 1 }])) };
+    const identity = { ...v51, positionScale: Object.fromEntries([1, 2, 3, 4, 5].map((p) => [p, { center: 50, below: 1, above: 1 }])) };
     for (const pos of [1, 2, 3, 4, 5]) {
       const role = pos <= 3 ? 'core' : 'support';
-      expect(computeGlint(pct, role, 2400, identity, 1, pos)).toBe(computeGlint(pct, role, 2400, GLINT_MODEL, 1, pos));
+      expect(computeGlint(pct, role, 2400, identity, 1, pos)).toBe(computeGlint(pct, role, 2400, v51, 1, pos));
     }
-    expect(computeGlint(pct, null, 2400, identity, 1)).toBe(computeGlint(pct, null, 2400, GLINT_MODEL, 1));
+    expect(computeGlint(pct, null, 2400, identity, 1)).toBe(computeGlint(pct, null, 2400, v51, 1));
     // A mediana da posicao vai a 50; acima e abaixo, cada lado com a sua inclinacao.
-    const before = computeGlint(pct, 'core', 2400, GLINT_MODEL, 1, 2) as number;
+    const before = computeGlint(pct, 'core', 2400, v51, 1, 2) as number;
     const at = (center: number, below: number, above: number) =>
-      computeGlint(pct, 'core', 2400, { ...GLINT_MODEL, positionScale: { 2: { center, below, above } } }, 1, 2);
+      computeGlint(pct, 'core', 2400, { ...v51, positionScale: { 2: { center, below, above } } }, 1, 2);
     // `before` ja vem arredondado (a soma crua esta a ate 0,5 dele), dai a folga de 2 pontos.
     const near = (got: number | null, want: number) => expect(Math.abs((got as number) - want)).toBeLessThanOrEqual(2);
     near(at(before, 2, 3), 50);
     near(at(before - 10, 1, 1.5), 65);
     near(at(before + 10, 0.5, 1), 45);
     // Monotona: mais percentil, nota maior ou igual, com a escala ligada.
-    const scaled = { ...GLINT_MODEL, positionScale: { 4: { center: 48.6, below: 1.6, above: 1.08 } } };
+    const scaled = GLINT_MODEL;
     let prev = -1;
     for (let v = 0; v <= 1.0001; v += 0.05) {
       const g = computeGlint(allAt(v), 'support', 2400, scaled, 1, 4) as number;
@@ -249,8 +259,9 @@ describe('computeGlint', () => {
   it('rota na lista (v5.3): so pesa com tabela, e puxa a nota para a posicao da rota', () => {
     const pct = allAt(0.6);
     const hero = Number(Object.keys(GLINT_MODEL.heroPositionShare)[0]);
-    // Sem `laneGivenPosition` (a v5.1 no ar), a rota nao muda nada.
-    expect(computeGlint(pct, null, 2400, GLINT_MODEL, hero, undefined, 2)).toBe(computeGlint(pct, null, 2400, GLINT_MODEL, hero));
+    // Sem `laneGivenPosition` (a v5.1, a volta), a rota nao muda nada.
+    const { laneGivenPosition: _l, ...v51 } = GLINT_MODEL;
+    expect(computeGlint(pct, null, 2400, v51, hero, undefined, 2)).toBe(computeGlint(pct, null, 2400, v51, hero));
     // Com uma tabela que so admite a rota 2 na posicao 2, a lista vira a nota do detalhe na pos 2.
     const lanes = Object.fromEntries([1, 2, 3, 4, 5].map((p) => [p, { 1: p === 2 ? 0 : 0.5, 2: p === 2 ? 1 : 0, 3: p === 2 ? 0 : 0.5, 4: 0 }]));
     const withLanes = { ...GLINT_MODEL, laneGivenPosition: lanes, heroPositionShare: { [hero]: [0.2, 0.2, 0.2, 0.2, 0.2] } };

@@ -17,7 +17,7 @@ o jogo e quanto você pesou no resultado. Todo número na tela diz de onde veio.
 O app é pequeno de propósito. Não há backend, conta nem token: é um cliente desktop que lê a
 OpenDota, que é pública, e a arte da Valve. O que a OpenDota não sustenta fica escondido, nunca
 estimado. Os números próprios do app, a nota de impacto **Glint** e o veredito de lane, seguem
-regras publicadas e foram medidos em partidas que o ajuste não viu. A fórmula do Glint está mais
+regras publicadas e são medidos em partidas que o ajuste não viu. A fórmula do Glint está mais
 abaixo, em [Como o Glint é calculado](#como-o-glint-é-calculado).
 
 ## Recursos
@@ -81,14 +81,18 @@ suporte nas 4–5:
 
 ```
 raw(r) = w0(r) + Σ wi(r) · pi  +  d · min(T, 60)        i = 1..8
-Glint  = round( clamp( raw(r) + o(k), 0, 100 ) )
+x      = raw(r) + o(k)
+S_k(x) = 50 + (x − c(k)) · b(k)   se x < c(k)
+         50 + (x − c(k)) · u(k)   senão
+Glint  = round( clamp( S_k(x), 0, 100 ) )
 ```
 
 `T` é a duração da partida em minutos e `d = −0,438` ponto por minuto. O percentil compara o
 jogador com o mesmo herói em qualquer duração, e partida longa infla estatística por minuto; o
 termo de duração tira esse viés.
 
-Pesos do modelo atual (v5.1, ajustado em 2026-11-24):
+Pesos do modelo atual (v5.3, 2026-11-29; os pesos, o termo de duração e os deslocamentos são os da
+v5.1, ajustada em 2026-11-24):
 
 | Pesos | w0 | GPM | XPM | Abates | Mortes | Assistências | Last hits | Denies | Dano em herói |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -99,6 +103,19 @@ Pesos do modelo atual (v5.1, ajustado em 2026-11-24):
 Deslocamento por posição `o(k)`: pos 1 −0,98 · pos 2 −3,29 · pos 3 +1,65 · pos 4 +0,32 ·
 pos 5 −0,05. Ele dá à nota a mesma média em toda posição.
 
+Escala por posição `S_k` (nova na v5.3): a mediana `c(k)` de cada posição vai a 50, e a distância
+abaixo e acima dela é esticada por `b(k)` e `u(k)`, para que os 2,5% de cima e de baixo de toda
+posição caiam no mesmo lugar da tela. Antes dela, o mid caía na faixa de baixo uma vez e meia mais
+do que chegava à de cima, e o suporte quase nunca caía nela.
+
+| Posição | c(k) | b(k) abaixo | u(k) acima |
+| --- | --- | --- | --- |
+| 1 | 51,58 | 0,8932 | 1,0171 |
+| 2 | 51,65 | 0,8656 | 1,0342 |
+| 3 | 50,94 | 0,9525 | 0,9456 |
+| 4 | 48,58 | 1,6053 | 1,0844 |
+| 5 | 48,39 | 1,6258 | 1,0689 |
+
 Os pesos já trazem a escala da tela: a mediana cai em 50 e a faixa do percentil 10 ao 90 ocupa 48
 pontos. Nenhum peso é negativo, então cada estatística só soma.
 
@@ -106,12 +123,15 @@ pontos. Nenhum peso é negativo, então cada estatística só soma.
 partida teria, em média, nas posições em que o herói é jogado:
 
 ```
-Glint = round( clamp( Σ s(h,k) · ( raw(r(k)) + o(k) ), 0, 100 ) )        k = 1..5
+Glint = round( clamp( Σ s(h,k) · S_k( raw(r(k)) + o(k) ), 0, 100 ) )        k = 1..5
 ```
 
 `s(h,k)` é a fatia das linhas de treino do herói `h` na posição `k` (`heroPositionShare` em
-[`src/utils/glint.ts`](src/utils/glint.ts), 127 heróis). Herói fora dessa tabela usa
-`raw(sem papel) − 0,03`.
+[`src/utils/glint.ts`](src/utils/glint.ts), 127 heróis). Quando a partida foi analisada, a lista
+também traz a lane dela (`lane_role`: safe, mid, off), e `s(h,k)` é multiplicada pela frequência
+com que a posição `k` joga naquela lane (`laneGivenPosition`) e normalizada. Assim a posição
+exata sai certa em cerca de 92% das linhas, contra 67% da fatia do herói sozinha. Herói fora
+dessa tabela usa `raw(sem papel) − 0,03`.
 
 A lista de partidas não traz percentis, então o app os calcula a partir dos totais do jogador e da
 tabela pública `GET /benchmarks?hero_id=`, por interpolação linear, com as mortes invertidas do
@@ -131,7 +151,12 @@ ele mesmo ganhou. A referência desconta a média da posição. Detalhes em
 [`scripts/lib/impact.cjs`](scripts/lib/impact.cjs) e
 [`docs/PROPOSTA-REGUA-GLINT.md`](docs/PROPOSTA-REGUA-GLINT.md).
 
-**Como foi conferido.** Em 9.724 partidas do patch 7.42a que o ajuste nunca viu:
+**Como foi conferido.** A v5.3 entrou no ar em 2026-11-29 por decisão do mantenedor, antes da
+medida dela em partidas novas, que roda todo dia a partir de 2026-11-30 (a regra que ela precisa
+passar está em [`docs/PROPOSTA-REGUA-GLINT.md`](docs/PROPOSTA-REGUA-GLINT.md), "v5.3: regra para
+ficar"). A conferência interna dela, em 3.386 partidas separadas do ajuste das partes novas: ρ
+0,510 na partida, 0,483 na lista, 0,376 do KDA; lista contra partida r 0,989. A medida oficial
+abaixo é a da v5.1, em 9.724 partidas do patch 7.42a que o ajuste nunca viu:
 
 | | Glint (partida) | Glint (lista de partidas) | KDA |
 | --- | --- | --- | --- |
@@ -142,8 +167,9 @@ entre 48 e 52 na partida e entre 45 e 53 na lista. Calibrado em 98% dos 121 her�
 suficientes.
 
 **Limites.** O percentil é por herói, não por posição nem por rank: 50 é o meio de todo mundo que
-jogou aquele herói, não "o esperado no seu rank". Na lista de partidas, o suporte de um herói que
-também é jogado como core sai uns 3 pontos abaixo da partida. O tooltip não divide a nota por
+jogou aquele herói, não "o esperado no seu rank". Na lista de partidas, uma partida não analisada
+não tem lane, e o suporte de um herói que também é jogado como core ainda pode sair abaixo da
+partida. O tooltip não divide a nota por
 estatística: as oito andam juntas, e "puxada pelo farm" seria causa inventada.
 
 ## Telas

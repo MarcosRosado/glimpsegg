@@ -241,16 +241,23 @@ escala da v5.2, com a queda do R5 aceita por ele, mais a **rota** da partida par
 (`lane_role`) afinando a posição esperada no histórico. Também **não travou**, por um critério:
 pos 4 da lista com 4,44% de caveira para 2,19% de estrela (2,03 vezes; teto 2,0), com todo o resto
 passando e o R5 da lista **subindo** com a rota (0,459 → 0,483). A rota não separa pos 3 de pos 4
-nem pos 1 de pos 5. Voltou ao dono; a v5.1 segue no ar, e o `computeGlint` já aceita a escala e a
-rota (campos opcionais, ausentes na v5.1). Sem o rótulo, o que segura a nota é isto:
+nem pos 1 de pos 5. **O dono a pôs no app assim mesmo** ("Pode subir a 5.3 para o app", release
+2.0.8), com a estrela em 80 em vez dos 81 do script. A exceção fica no bloco
+(`.gabarito/glint-candidate-2026-11-29-v5.3.json`, `ownerDecision`), não numa regra reescrita;
+o que decide se ela **fica** é a medida em partidas novas, com a regra escrita antes da coleta
+(`docs/PROPOSTA-REGUA-GLINT.md`, "v5.3: regra para ficar"). Falhou, volta a v5.1 — o mesmo
+`GLINT_MODEL` sem `positionScale` e `laneGivenPosition`. Sem o rótulo, o que segura a nota é isto:
 
 - **A procedência mora no badge.** O `GlintBadge` (`components/ui/`) carrega o tooltip com a
-  medida oficial (`GLINT_MODEL.check`, em partidas que o ajuste não viu). Desde 2026-11-29, por
+  medida de `GLINT_MODEL.check`: a oficial, em partidas que o ajuste não viu, ou — com
+  `kind: 'internal'`, como na v5.3 até a medida dela sair — a conferência interna, com texto
+  próprio (`glintHintInternal`) que não diz "que o ajuste não viu". Desde 2026-11-29, por
   decisão do dono, **só ele** carrega o texto: repetido em cartão de hover, média, coluna e
   rótulo, enchia a tela à toa. Não recolocar `useGlintHint()` fora do badge. O selo "beta" saiu;
   a procedência no badge, não. O badge tem cinco faixas por taxa de disparo (pedido do dono,
   2026-11-29): raio no meio com 75% das notas; estrela e caveira nos extremos, 2% a 3% de cada
-  lado (≥ 81 e ≤ 15, magenta); setas duplas no resto, ~10% de cada lado (72–80 e 16–28).
+  lado (≥ 80 e ≤ 16 na v5.3, magenta; a estrela em 80 é decisão do dono e dispara em ~3,5%);
+  setas duplas no resto, ~10% de cada lado (72–79 e 17–25).
 - **Centro é 50 por construção, mas não é "esperado para herói e posição".** A escala de tela leva
   a mediana a 50 e o p10–p90 a 48 pontos; o percentil é por herói, não por posição nem por ranque,
   e a mediana por posição fica entre 45 e 53 na lista e entre 48 e 52 no detalhe (medida na
@@ -427,7 +434,7 @@ afrouxadas** — com `strict: false` são praticamente a única rede de tipos di
   nas duas locales, e nenhuma chave órfã em `src/`. O guard de órfã varre `collectSources('src')`, e
   desde que a suíte saiu para `tests/` os próprios testes ficaram **fora** desse escopo: antes, chave
   citada só num teste passava no guard; agora não passa mais. A mudança de pasta apertou o gate de
-  graça — hoje são zero órfãs entre as 963 chaves.
+  graça — hoje são zero órfãs entre as 964 chaves.
 
 ## Ícones e marca
 

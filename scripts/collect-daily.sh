@@ -90,19 +90,26 @@ node scripts/measure-glint.cjs --model .gabarito/glint-candidate-2026-11-22-v5.j
 # TERCEIRO congelamento. Sem --model de proposito: mede o GLINT_MODEL do app, que é a v5.1 colada
 # (paridade com o candidato conferida na troca). Esta é a medida que decide se ela fica.
 # Trocou o modelo do app? Novo congelamento antes, e esta linha muda junto.
-echo "--- Glint no ar (v5.1, travado em 2026-11-24) ---"
-node scripts/measure-glint.cjs --seen .gabarito/glint-seen-2026-11-21.json,.gabarito/glint-seen-2026-11-22.json,.gabarito/glint-seen-2026-11-24.json
+# Desde 2026-11-29 (v5.3 no app) esta e a seguinte medem a v5.1 pelo bloco travado (`--model`):
+# sem ele mediriam o GLINT_MODEL do app, que agora é outro modelo, sob o rotulo da v5.1.
+echo "--- v5.1 (no ar de 2026-11-24 a 2026-11-29) ---"
+node scripts/measure-glint.cjs --model .gabarito/glint-candidate-2026-11-24-v5.1.json --seen .gabarito/glint-seen-2026-11-21.json,.gabarito/glint-seen-2026-11-22.json,.gabarito/glint-seen-2026-11-24.json
 # A mesma v5.1 so em 7.42a: a medida acima ja passou (2026-11-24, partidas de 19/11), e esta diz
 # se ela segue valendo depois do balanceamento. A partir de 500 partidas, como a oficial.
-echo "--- Glint no ar (v5.1) so em 7.42a ---"
-node scripts/measure-glint.cjs --patch 7.42a --seen .gabarito/glint-seen-2026-11-21.json,.gabarito/glint-seen-2026-11-22.json,.gabarito/glint-seen-2026-11-24.json
+echo "--- v5.1 so em 7.42a ---"
+node scripts/measure-glint.cjs --model .gabarito/glint-candidate-2026-11-24-v5.1.json --patch 7.42a --seen .gabarito/glint-seen-2026-11-21.json,.gabarito/glint-seen-2026-11-22.json,.gabarito/glint-seen-2026-11-24.json
 # A medida acima passou e o Glint saiu do experimental (2026-11-28), mas as 9.724 partidas dela
 # eram TODAS de uma tarde (14h-19h UTC de 25/11): a trilha desce a partir do topo em que abriu, ~1h
 # de jogo por dia de coleta. No mesmo dia veio o quarto congelamento e o cursor voltou ao topo;
 # esta secao mede so o que entrou depois, em outra janela. A partir de 500 partidas.
-# Desde 2026-11-29 com o QUINTO congelamento tambem (o da v5.2, mesmas partidas do quarto: a
-# coleta ficou parada entre os dois). A rotina voltou a rodar em 2026-11-30; o fim do log traz
-# as caudas por posicao (% de caveira / % de estrela), que é o que a v5.2 tentou igualar.
-echo "--- Glint no ar (v5.1) em 7.42a, janela nova (depois do quarto e do quinto congelamento) ---"
+# Desde 2026-11-29 a v5.3 é o GLINT_MODEL do app (decisao do dono, ANTES da medida; a v5.3 nao
+# travou na regra dela por 2,03 contra 2,0 na pos 4 da lista). As duas secoes abaixo leem as
+# MESMAS partidas — 7.42a depois do quinto congelamento, colhidas a partir de 30/11 — e a regra
+# para a v5.3 FICAR compara uma com a outra (docs/PROPOSTA-REGUA-GLINT.md, "v5.3: regra para
+# ficar"). O fim de cada uma traz as caudas por posicao (% de caveira / % de estrela).
+# Trocou o modelo do app? Novo congelamento antes, e estas linhas mudam junto.
+echo "--- Glint no ar (v5.3) em 7.42a, depois do quinto congelamento ---"
 node scripts/measure-glint.cjs --patch 7.42a --seen .gabarito/glint-seen-2026-11-21.json,.gabarito/glint-seen-2026-11-22.json,.gabarito/glint-seen-2026-11-24.json,.gabarito/glint-seen-2026-11-28.json,.gabarito/glint-seen-2026-11-29.json
+echo "--- v5.1 (a volta, se a v5.3 falhar) nas mesmas partidas ---"
+node scripts/measure-glint.cjs --model .gabarito/glint-candidate-2026-11-24-v5.1.json --patch 7.42a --seen .gabarito/glint-seen-2026-11-21.json,.gabarito/glint-seen-2026-11-22.json,.gabarito/glint-seen-2026-11-24.json,.gabarito/glint-seen-2026-11-28.json,.gabarito/glint-seen-2026-11-29.json
 echo "=== $(date '+%F %T %z') — fim ==="

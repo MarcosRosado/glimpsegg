@@ -869,6 +869,14 @@ function fitRefine() {
  * separa pos 3 de pos 4 (as duas na off: 99% e 95%) nem pos 1 de pos 5 (safe: 99,6% e 97,5%):
  * dentro da rota quem decide é a fatia do heroi, e é ai que sobra o resto do defeito da pos 4.
  * Voltou ao dono, sem bloco.
+ *
+ * DECISAO DO DONO (2026-11-29, depois do resultado acima): "Pode subir a 5.3 para o app". A
+ * exceção fica registrada no bloco (`ownerDecision`), gerado com `--aceito-pelo-dono`, que so
+ * vale para este modo e nao mexe em numero nenhum: a regra de trava continua FALHA no bloco. O
+ * mesmo pedido fixou a estrela em 80 (o script da 81 pela taxa-alvo de 2,5%); a taxa medida de 80
+ * vai ao lado de `extremeHigh` em `glint.ts`. Para a v5.3 FICAR, a regra da medida oficial foi
+ * escrita no mesmo dia, antes da coleta de 30/11 (docs/PROPOSTA-REGUA-GLINT.md, "v5.3: regra
+ * para ficar").
  */
 async function fitScale() {
   const LANE = process.argv.includes('--lane');
@@ -948,6 +956,8 @@ async function fitScale() {
     return clampRound(s);
   };
   const v51Detail = (r) => clampRound(preAt(r, r.pos));
+  /** Linha de base do tooltip: media dos percentis de abate, morte e assistencia, como no measure-glint. */
+  const kda3 = (r) => (100 * (r.x[2] + r.x[3] + r.x[4])) / 3;
   const v51List = listOf(null);
 
   const thresholdsOf = (vals) => {
@@ -991,6 +1001,7 @@ async function fitScale() {
   }
   const R8new = r8(hold, legs[`v${VER} detalhe`], legs[`v${VER} lista`]);
   const R8old = r8(hold, v51Detail, v51List);
+  const R5kda = withinTeam(hold, kda3);
   const vd = val[`v${VER} detalhe`], vl = val[`v${VER} lista`];
   const detTails = Object.values(vd.tails);
   const listTails = Object.values(vl.tails);
@@ -1038,7 +1049,7 @@ async function fitScale() {
     ]),
     median: g[g.length >> 1],
     p10p90: [quant(g, 0.1), quant(g, 0.9)],
-    validation: { holdoutMatches: hold.length, fitPartScale: P, fitPartLanes: LGp, fitPartThresholds: tP, legs: val, R8: { [`v${VER}`]: R8new, 'v5.1': R8old }, lock },
+    validation: { holdoutMatches: hold.length, fitPartScale: P, fitPartLanes: LGp, fitPartThresholds: tP, legs: val, R5kda3: R5kda, R8: { [`v${VER}`]: R8new, 'v5.1': R8old }, lock },
   };
 
   // PARIDADE: o `computeGlint` do app com o bloco tem de dar as mesmas notas que o script.
@@ -1064,6 +1075,15 @@ async function fitScale() {
   block.validation.parity = { rows: parityRows, differ: parityDiff, maxDiff: parityMax };
 
   if (process.argv.includes('--json')) {
+    if (!lock.pass && LANE && process.argv.includes('--aceito-pelo-dono')) {
+      block.ownerDecision = {
+        at: '2026-11-29',
+        said: 'Pode subir a 5.3 para o app',
+        failed: Object.entries(lock).filter(([k, v]) => k !== 'pass' && !v).map(([k]) => k),
+        why: 'pos 4 da lista com rota 2,03 vezes (teto 2,0); o resto da regra passou. A regra para ficar é a da medida oficial em partidas novas.',
+      };
+      return console.log(JSON.stringify(block, null, 2));
+    }
     if (!lock.pass) { console.error('regra de trava FALHOU: sem bloco. Rode sem --json para ver os numeros.'); process.exit(1); }
     return console.log(JSON.stringify(block, null, 2));
   }
@@ -1077,7 +1097,7 @@ async function fitScale() {
     console.log(`  ${k.padEnd(13)} R1 ${v.R1.pass ? 'PASSA' : 'FALHA'}${v.R1.margin ? ' com margem' : ''} ${v.R1.medians.join(' ')} | faixa ${v.R1.band.join('-')} | R3 r ${v.R3.toFixed(3)} | R5 ${v.R5.rho.toFixed(3)} (melhor ${v.R5.bestPct}%)`);
     console.log(`  ${''.padEnd(13)} caudas (% baixo/% alto) ${fmtT(v.tails)}`);
   }
-  console.log(`  R8 lista x detalhe: v${VER} ${R8new} | v5.1 ${R8old}`);
+  console.log(`  R8 lista x detalhe: v${VER} ${R8new} | v5.1 ${R8old} | R5 do kda3 (linha de base): ${R5kda.rho.toFixed(3)}`);
   console.log(`  paridade com o app: ${parityRows} notas, ${parityDiff} diferentes, maior diferenca ${parityMax}`);
   const S = (b) => (b ? 'PASSA' : 'FALHA');
   console.log(`\nREGRA DE TRAVA: caudas detalhe ${S(lock.tailsDetail)} | caudas lista ${S(lock.tailsList)} | R1 com margem ${S(lock.R1margin)} | R3 ${S(lock.R3)} | R8 ${S(lock.R8)} | ${LANE ? 'R5 lista com rota >= sem rota - 0,005' : 'R5 >= v5.1 - 0,005'} ${S(lock.R5)} | paridade ${S(lock.parity)} => ${lock.pass ? 'TRAVA' : 'VOLTA AO DONO'}`);

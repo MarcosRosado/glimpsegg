@@ -103,8 +103,11 @@ parado).
 > **Religado em 2026-11-29** (decisão do dono): `systemctl --user enable --now
 > glimpsegg-gabarito.timer`, depois das 17h, então o primeiro disparo é em 30/11 às 17h00 (sem
 > coleta à mão no dia 29). Mesmas unidades, mesmo `GABARITO_UNTIL=2026-12-03`. O log passa a
-> trazer as caudas por posição no fim de cada medida do Glint, e a seção "janela nova" lê as cinco
-> listas congeladas.
+> trazer as caudas por posição no fim de cada medida do Glint. No mesmo dia a v5.3 foi para o app:
+> as seções do log passaram a ser "Glint no ar (v5.3) em 7.42a, depois do quinto congelamento" e
+> "v5.1 (a volta, se a v5.3 falhar) nas mesmas partidas", que decidem se a v5.3 fica
+> (`docs/PROPOSTA-REGUA-GLINT.md`, "v5.3: regra para ficar"); as seções antigas da v5.1 medem pelo
+> bloco travado (`--model`).
 >
 > **Desligado em 2026-11-28** (decisão do dono, depois do Glint sair do experimental):
 > `systemctl --user disable --now glimpsegg-gabarito.timer`. As unidades continuam em

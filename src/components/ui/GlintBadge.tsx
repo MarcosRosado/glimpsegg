@@ -37,11 +37,15 @@ const ICONS: Record<GlintIconKind, typeof Zap> = {
  * LISTA (nota sem posicao), o mais fraco dos dois — o mesmo criterio conservador de antes, que
  * citava o "sem papel". Desde 2026-11-28 é a MEDIDA OFICIAL, em partidas que o ajuste nao viu
  * (`GLINT_MODEL.check`); antes era a conferencia interna, e o texto dizia "ainda em ajuste".
+ * Desde a v5.3 (2026-11-29, no ar por decisao do dono antes da medida) volta a ser a conferencia
+ * interna, com o texto proprio (`glintHintInternal`), ate a medida em partidas novas passar.
  */
 function useGlintHint(): string {
   const { t, language } = useLanguage();
   const fmt = (n: number) => n.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return t('glintHint', {
+  // Conferencia interna (v5.3, ate a medida oficial sair) nao pode dizer "partidas que o ajuste
+  // nao viu": as do holdout entraram no bloco final.
+  return t(GLINT_MODEL.check.kind === 'internal' ? 'glintHintInternal' : 'glintHint', {
     rho: fmt(GLINT_MODEL.check.teamRhoList),
     kda: fmt(GLINT_MODEL.check.teamRhoKda),
     matches: GLINT_MODEL.check.matches.toLocaleString(language),

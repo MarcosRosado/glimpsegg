@@ -60,29 +60,57 @@ export type GlintMetric = (typeof GLINT_METRICS)[number];
 export type GlintRole = 'core' | 'support';
 
 /**
- * Colado de `.gabarito/glint-candidate-2026-11-24-v5.1.json` (travado em 2026-11-24, ajuste fino
- * sobre a v5: `weights` e `duration` sao os dela).
+ * Colado de `.gabarito/glint-candidate-2026-11-29-v5.3.json` (2026-11-29). A v5.3 é a v5.1 —
+ * `weights`, `duration`, `positionOffset`, `anyOffset` e `heroPositionShare` sao os dela, sem
+ * reajuste — mais a escala por posicao (`positionScale`) e a rota na lista
+ * (`laneGivenPosition`). NAO travou na regra dela (pos 4 da lista 2,03 vezes, teto 2,0) e entrou
+ * por DECISAO DO DONO ("Pode subir a 5.3 para o app"; `ownerDecision` no bloco). A regra para
+ * FICAR é a da medida oficial em partidas novas (docs/PROPOSTA-REGUA-GLINT.md, "v5.3: regra para
+ * ficar"); se falhar, volta a v5.1 (`.gabarito/glint-candidate-2026-11-24-v5.1.json`, a mesma
+ * sem os dois campos novos).
  * `weights`: [intercepto, ...um peso por metrica, na ordem de GLINT_METRICS]; percentil em 0..1.
  */
 export const GLINT_MODEL = {
-  version: 5.1,
-  fittedAt: '2026-11-24',
+  version: 5.3,
+  fittedAt: '2026-11-29',
   target: 'contrib',
-  trainMatches: 5199,
+  trainMatches: 17333,
   /**
-   * Medida oficial (ver o cabecalho), em partidas que o ajuste nao viu. `teamRho*`: Spearman
-   * dentro do time contra a referencia. Ate 2026-11-28 era a conferencia interna (2.555 partidas
-   * que o ajuste fino viu: 0,529 | 0,479 | 0,390).
+   * O que o tooltip cita. `kind: 'internal'`: a CONFERENCIA INTERNA da v5.3 — 3,386 partidas
+   * (id % 5 === 0) fora da parte em que os nos, a tabela de rota e os limiares foram tirados, mas
+   * dentro do bloco final; o tooltip diz isso. Vira `'official'` quando a medida em partidas novas
+   * passar. `teamRho*`: Spearman dentro do time contra a referencia. A medida oficial da v5.1
+   * (2026-11-28, 9.724 partidas de 7.42a) dava 0,533 | 0,478 | 0,389.
    */
   check: {
-    matches: 9724,
-    patch: '7.42a',
-    measuredAt: '2026-11-28',
-    teamRhoDetail: 0.533,
-    teamRhoList: 0.478,
-    teamRhoKda: 0.389,
-    listVsDetailR: 0.974,
-    durationR: 0,
+    kind: 'internal' as 'internal' | 'official',
+    matches: 3386,
+    patch: '7.41 + 7.42 + 7.42a',
+    measuredAt: '2026-11-29',
+    teamRhoDetail: 0.51,
+    teamRhoList: 0.483,
+    teamRhoKda: 0.376,
+    listVsDetailR: 0.989,
+    durationR: -0.024,
+  },
+  /**
+   * Escala por posicao (v5.3): a mediana da posicao vai a 50; abaixo dela a distancia é
+   * multiplicada por `below`, acima por `above`. Iguala estrela e caveira entre posicoes.
+   */
+  positionScale: {
+    1: { center: 51.58, below: 0.8932, above: 1.0171 },
+    2: { center: 51.65, below: 0.8656, above: 1.0342 },
+    3: { center: 50.94, below: 0.9525, above: 0.9456 },
+    4: { center: 48.58, below: 1.6053, above: 1.0844 },
+    5: { center: 48.39, below: 1.6258, above: 1.0689 },
+  },
+  /** P(rota | posicao), `lane_role` 1 safe, 2 mid, 3 off, 4 selva. So pesa na lista, com rota. */
+  laneGivenPosition: {
+    1: { 1: 0.996, 2: 0.0003, 3: 0.0031, 4: 0.0005 },
+    2: { 1: 0.0041, 2: 0.99, 3: 0.0055, 4: 0.0004 },
+    3: { 1: 0.0061, 2: 0.0007, 3: 0.9921, 4: 0.001 },
+    4: { 1: 0.0093, 2: 0.035, 3: 0.9549, 4: 0.0007 },
+    5: { 1: 0.9752, 2: 0.0057, 3: 0.0183, 4: 0.0008 },
   },
   weights: {
     core: [17.79, 27.71, 22.03, 9.69, 22.97, 4.16, 0, 0, 3.49],
@@ -146,42 +174,38 @@ export const GLINT_MEDIAN = 50;
  */
 export const GLINT_THRESHOLDS = {
   /**
-   * 2,8% ficam acima (alvo 2,5%) — a estrela. Era 84 (1%) até 2026-11-29, quando o dono pediu
-   * os extremos entre 2% e 3%; na 7.42a dispara em 2,9% no detalhe e 2,6% na lista.
+   * 3,5% (alvo do script 2,5%, que da 81) — a estrela. 80 por DECISAO DO DONO (2026-11-29, junto
+   * com a v5.3); 81 dispararia em 2,8%. Na 7.42a: 3,6% no detalhe, 3,5% na lista.
    */
-  extremeHigh: 81,
-  /** 5,1% (alvo 5%). */
+  extremeHigh: 80,
+  /** 5,2% (alvo 5%). */
   elite: 78,
-  /** 8,2% (alvo 8%) — o criterio de atropelo da lista. */
+  /** 8,4% (alvo 8%) — o criterio de atropelo da lista. */
   stomp: 75,
   /**
-   * 12,1% (alvo 12%) — o badge "muito alto"; mesmo corte do `strong`. Com o `veryLow`, deixa o
-   * raio do meio com 75% das notas (pedido do dono, 2026-11-29). Na 7.42a: 12,4% no detalhe,
-   * 11,6% na lista.
+   * 12,3% (alvo 12%) — o badge "muito alto"; mesmo corte do `strong`. Com o `veryLow`, deixa o
+   * raio do meio com ~75% das notas. Na 7.42a: 12,6% no detalhe, 12,3% na lista.
    */
   veryHigh: 72,
-  /** 12,1% (alvo 12%). */
+  /** 12,3% (alvo 12%). */
   strong: 72,
-  /** 23,2% (alvo 22%). */
+  /** 23,3% (alvo 22%). */
   good: 65,
   /** 35,8% (alvo 35%) — o piso de "impacto alto" da lista. */
   impact: 58,
-  /** 51% ficam acima (alvo 50%): a mediana. */
+  /** 50,9% ficam acima ou igual (alvo 50%): a mediana. */
   neutral: 50,
-  /** 41,3% ficam abaixo ou igual (alvo 40%). */
-  poor: 45,
-  /** 20,8% (alvo 20%). */
-  weak: 34,
+  /** 40,9% ficam abaixo ou igual (alvo 40%). Era 45 na v5.1. */
+  poor: 44,
+  /** 20,7% (alvo 20%). Era 34 na v5.1. */
+  weak: 31,
   /**
-   * 12,3% (alvo 12%) — o badge "muito baixo", espelho do `veryHigh`. Na 7.42a: 12,6% no
-   * detalhe, 14,5% na lista.
+   * 12,5% (alvo 12%) — o badge "muito baixo", espelho do `veryHigh`. Na 7.42a: 12,5% no
+   * detalhe, 12,9% na lista. Era 28 na v5.1.
    */
-  veryLow: 28,
-  /**
-   * 2,6% (alvo 2,5%) — a caveira. Era 11 (1%) até 2026-11-29; na 7.42a, 2,4% no detalhe e 2,5%
-   * na lista.
-   */
-  extremeLow: 15,
+  veryLow: 25,
+  /** 3,1% (alvo 2,5%) — a caveira. Na 7.42a: 3,0% no detalhe, 3,2% na lista. Era 15 na v5.1. */
+  extremeLow: 16,
 } as const;
 
 /**

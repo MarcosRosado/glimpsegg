@@ -64,9 +64,11 @@ const argAfter = (flag) => { const i = process.argv.indexOf(flag); return i > 0 
 // Padrao: as TRES listas. Desde que a v5.1 é o GLINT_MODEL do app (2026-11-24), o conjunto oficial
 // dela é o 7.42 de depois do terceiro congelamento; sem a terceira lista, o oficial incluiria as
 // partidas em que o ajuste fino foi feito.
+// Desde 2026-11-29 (v5.3 no app, ajustada sobre o quinto congelamento) o padrao sao as CINCO
+// listas: sem elas o oficial incluiria as partidas em que a escala e a rota foram ajustadas.
 const SEEN_FILES = argAfter('--seen')
   ? argAfter('--seen').split(',').map((f) => path.resolve(f))
-  : ['glint-seen-2026-11-21.json', 'glint-seen-2026-11-22.json', 'glint-seen-2026-11-24.json'].map((f) => path.join(ROOT, f));
+  : ['glint-seen-2026-11-21.json', 'glint-seen-2026-11-22.json', 'glint-seen-2026-11-24.json', 'glint-seen-2026-11-28.json', 'glint-seen-2026-11-29.json'].map((f) => path.join(ROOT, f));
 const SEEN_FILE = SEEN_FILES[SEEN_FILES.length - 1];
 const MODEL_ARG = argAfter('--model');
 // `--patch 7.42a` restringe o conjunto oficial ao patch de letra. A OpenDota da `patch` 61 a 7.42 e
@@ -207,7 +209,11 @@ function bootCI(teams, diff) {
             glint: G.computeGlint(pct, pos ? G.glintRoleOf(`POSITION_${pos}`) : null, od.duration, MODEL, o.hero_id, pos),
             // A nota sem posicao, como a lista de partidas mostra (com `heroCoreShare`, se o
             // modelo tiver, a mistura core/suporte pela fatia do heroi).
-            'glint-any': G.computeGlint(pct, null, od.duration, MODEL, o.hero_id),
+            // Com a rota da partida (`lane_role`), como a lista do app faz desde a v5.3; o modelo
+            // sem `laneGivenPosition` a ignora.
+            'glint-any': G.computeGlint(pct, null, od.duration, MODEL, o.hero_id, undefined, o.lane_role),
+            // A lista sem rota: partida nao parseada no app. Relatada, nao decide.
+            'glint-norota': G.computeGlint(pct, null, od.duration, MODEL, o.hero_id),
             kda3: (100 * (x[2] + x[3] + x[4])) / 3,
             media8: (100 * x.reduce((a, b) => a + b, 0)) / 8,
             imp: s && typeof s.imp === 'number' ? s.imp + 50 : null,
@@ -232,7 +238,7 @@ function bootCI(teams, diff) {
     process.exit(0);
   }
 
-  const KEYS = ['glint', 'glint-any', 'kda3', 'media8', 'imp'];
+  const KEYS = ['glint', 'glint-any', 'glint-norota', 'kda3', 'media8', 'imp'];
   const res = {};
   for (const key of KEYS) {
     const ms = matches.filter((m) => m.rows.every((r) => r.scores[key] !== null));
@@ -335,9 +341,14 @@ function bootCI(teams, diff) {
   // CAUDAS POR POSICAO (so relatado, desde 2026-11-29). R1-R9 nao medem se a estrela e a caveira
   // saem com a mesma frequencia em toda posicao, que foi o que levou a v5.2 (escala por posicao).
   // Limiares do modelo medido: os do bloco (`--model`) ou, sem ele, os do app.
-  const TH = MODEL.thresholds && typeof MODEL.thresholds.extremeLow === 'number' ? MODEL.thresholds : G.GLINT_THRESHOLDS;
-  console.log(`\nCAUDAS POR POSICAO (so relatado): % <= ${TH.extremeLow} / % >= ${TH.extremeHigh}`);
-  for (const key of ['glint', 'glint-any']) {
+  // Dois cortes quando o modelo medido traz os dele e eles diferem dos do app: a regra para a v5.3
+  // ficar compara a v5.1 com ela NOS CORTES DO APP (docs/PROPOSTA-REGUA-GLINT.md).
+  const own = MODEL.thresholds && typeof MODEL.thresholds.extremeLow === 'number' ? MODEL.thresholds : null;
+  const cuts = [own || G.GLINT_THRESHOLDS];
+  if (own && (own.extremeLow !== G.GLINT_THRESHOLDS.extremeLow || own.extremeHigh !== G.GLINT_THRESHOLDS.extremeHigh)) cuts.push(G.GLINT_THRESHOLDS);
+  for (const TH of cuts) {
+  console.log(`\nCAUDAS POR POSICAO (so relatado): % <= ${TH.extremeLow} / % >= ${TH.extremeHigh}${TH === G.GLINT_THRESHOLDS && own ? ' (cortes do app)' : ''}`);
+  for (const key of ['glint', 'glint-any', 'glint-norota']) {
     const all = matches.flatMap((m) => m.rows).filter((r) => typeof r.scores[key] === 'number' && r.pos);
     if (all.length < 500) { console.log(`  ${key.padEnd(10)} sem amostra (${all.length} linhas)`); continue; }
     const cell = (rs) => {
@@ -346,5 +357,6 @@ function bootCI(teams, diff) {
       return `${p((x) => x <= TH.extremeLow)}/${p((x) => x >= TH.extremeHigh)}`;
     };
     console.log(`  ${key.padEnd(10)} todas ${cell(all)} | ${[1, 2, 3, 4, 5].map((p) => `pos ${p} ${cell(all.filter((r) => r.pos === p))}`).join(' | ')}`);
+  }
   }
 })();

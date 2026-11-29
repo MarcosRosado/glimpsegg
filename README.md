@@ -18,7 +18,7 @@ on the result. Every number on screen says where it came from.
 The app is deliberately small. There is no backend, no account and no token: it is a desktop
 client that reads OpenDota, which is public, and Valve's art. What OpenDota cannot back is hidden,
 never estimated. The app's own numbers, the **Glint** impact score and the lane verdict, follow
-published rules and were measured on matches the fit never saw. The Glint formula is below, in
+published rules and are measured on matches the fit never saw. The Glint formula is below, in
 [How Glint is calculated](#how-glint-is-calculated).
 
 ## Features
@@ -82,14 +82,18 @@ and support for 4–5:
 
 ```
 raw(r) = w0(r) + Σ wi(r) · pi  +  d · min(T, 60)        i = 1..8
-Glint  = round( clamp( raw(r) + o(k), 0, 100 ) )
+x      = raw(r) + o(k)
+S_k(x) = 50 + (x − c(k)) · b(k)   if x < c(k)
+         50 + (x − c(k)) · u(k)   otherwise
+Glint  = round( clamp( S_k(x), 0, 100 ) )
 ```
 
 `T` is the match duration in minutes and `d = −0.438` points per minute. The percentile compares
 the player with the same hero at any duration, and a long match inflates per-minute stats; the
 duration term removes that bias.
 
-Weights of the current model (v5.1, fitted on 2026-11-24):
+Weights of the current model (v5.3, 2026-11-29; the weights, the duration term and the offsets
+are v5.1's, fitted on 2026-11-24):
 
 | Weights | w0 | GPM | XPM | Kills | Deaths | Assists | Last hits | Denies | Hero damage |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -100,6 +104,19 @@ Weights of the current model (v5.1, fitted on 2026-11-24):
 Position offset `o(k)`: pos 1 −0.98 · pos 2 −3.29 · pos 3 +1.65 · pos 4 +0.32 · pos 5 −0.05. It
 gives the score the same average in every position.
 
+Position scale `S_k` (new in v5.3): each position's median `c(k)` goes to 50, and the distance
+below and above it is stretched by `b(k)` and `u(k)`, so the top and bottom 2.5% of every position
+land at the same place on the screen. Before it, a mid fell into the bottom tier one and a half
+times as often as it reached the top one, and a support almost never fell into it.
+
+| Position | c(k) | b(k) below | u(k) above |
+| --- | --- | --- | --- |
+| 1 | 51.58 | 0.8932 | 1.0171 |
+| 2 | 51.65 | 0.8656 | 1.0342 |
+| 3 | 50.94 | 0.9525 | 0.9456 |
+| 4 | 48.58 | 1.6053 | 1.0844 |
+| 5 | 48.39 | 1.6258 | 1.0689 |
+
 The weights already carry the screen scale: the median lands at 50 and the range from the 10th to
 the 90th percentile spans 48 points. No weight is negative, so every stat can only add.
 
@@ -107,11 +124,14 @@ the 90th percentile spans 48 points. No weight is negative, so every stat can on
 would be expected to get across the positions the hero is played in:
 
 ```
-Glint = round( clamp( Σ s(h,k) · ( raw(r(k)) + o(k) ), 0, 100 ) )        k = 1..5
+Glint = round( clamp( Σ s(h,k) · S_k( raw(r(k)) + o(k) ), 0, 100 ) )        k = 1..5
 ```
 
 `s(h,k)` is the share of hero `h`'s training rows in position `k` (`heroPositionShare` in
-[`src/utils/glint.ts`](src/utils/glint.ts), 127 heroes). A hero outside that table uses
+[`src/utils/glint.ts`](src/utils/glint.ts), 127 heroes). When the match was analyzed, the list
+also has its lane (`lane_role`: safe, mid, off), and `s(h,k)` is multiplied by how often position
+`k` plays that lane (`laneGivenPosition`) and normalized. That gets the exact position right in
+about 92% of the rows, against 67% for the hero share alone. A hero outside that table uses
 `raw(any) − 0.03`.
 
 The match list has no percentiles, so the app computes them from the player's totals and the
@@ -132,7 +152,12 @@ and XP they earned. The reference subtracts the position average. Details in
 [`scripts/lib/impact.cjs`](scripts/lib/impact.cjs) and
 [`docs/PROPOSTA-REGUA-GLINT.md`](docs/PROPOSTA-REGUA-GLINT.md) (pt-BR).
 
-**How it was checked.** On 9,724 matches from patch 7.42a that the fit never saw:
+**How it was checked.** v5.3 went live on 2026-11-29 by the maintainer's decision, before its own
+measurement on new matches, which runs daily from 2026-11-30 (the rule it has to pass is in
+[`docs/PROPOSTA-REGUA-GLINT.md`](docs/PROPOSTA-REGUA-GLINT.md), "v5.3: regra para ficar"). Its
+internal check, on 3,386 matches held out of the fit of the new parts: ρ 0.510 in the match,
+0.483 in the list, 0.376 for KDA; list against match r 0.989. The official measure below is
+v5.1's, on 9,724 matches from patch 7.42a that the fit never saw:
 
 | | Glint (match) | Glint (match list) | KDA |
 | --- | --- | --- | --- |
@@ -143,8 +168,9 @@ between 48 and 52 in the match and between 45 and 53 in the list. Calibrated on 
 heroes with enough matches.
 
 **Limits.** The percentile is per hero, not per position or rank: 50 is the middle of everyone
-who played that hero, not "expected for your rank". In the match list, a support on a hero that is
-also played as core comes out about 3 points below the match. The tooltip does not break the
+who played that hero, not "expected for your rank". In the match list, a match that was not
+analyzed has no lane, and a support on a hero that is also played as core can still come out
+below the match. The tooltip does not break the
 score down by stat: the eight move together, and "pulled up by farm" would be an invented cause.
 
 ## Screens

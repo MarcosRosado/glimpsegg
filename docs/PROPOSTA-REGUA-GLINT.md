@@ -383,3 +383,34 @@ Ressalvas:
   (4,44% / 2,19%), teto 2,0; o R5 da lista subiu com a rota (0,459 → 0,483).
 - **R6 caiu de 97,3% para 95,9%** ao longo dos quatro logs, com o KDA caindo junto (95,7% →
   93,4%): é a amostra mudando, não o modelo, e o R6 não tem piso.
+
+
+## v5.3: regra para ficar (escrita em 2026-11-29, antes da coleta de 30/11)
+
+A v5.3 (escala por posição da v5.2 + rota da partida parseada no histórico) **não travou** na
+regra dela: pos 4 do histórico com 4,44% de caveira para 2,19% de estrela, 2,03 vezes, teto 2,0.
+O dono a pôs no app assim mesmo ("Pode subir a 5.3 para o app"), com a estrela em 80 em vez dos 81
+do script, e aceitou de antemão a queda do R5 que a v5.2 mostrou (~0,013). A exceção está no
+bloco (`.gabarito/glint-candidate-2026-11-29-v5.3.json`, `ownerDecision`); a regra do bloco não
+foi reescrita.
+
+O que decide se ela **fica** é a medida em partidas novas: 7.42a colhida depois do quinto
+congelamento, a partir de 500 partidas, nas duas seções do log diário ("Glint no ar (v5.3)" e
+"v5.1 nas mesmas partidas"). Escrita antes de qualquer dessas partidas existir:
+
+1. **Régua de sempre:** R1–R5, R8 e R9 passam nos dois caminhos (`glint` e `glint-any`, este com
+   a rota), como na medida da v5.1.
+2. **Caudas no detalhe:** em toda posição, caveira (≤ `extremeLow`) e estrela (≥ `extremeHigh`)
+   entre 1,5% e 4,5% (a estrela em 80 sobe a taxa de ~2,8% para ~3,5%).
+3. **Caudas no histórico com rota:** posições 1, 2, 3 e 5 com a maior das duas no máximo o dobro
+   da menor; posição 4 no máximo **2,5 vezes** e **menor que a da v5.1** nas mesmas partidas.
+   A rota não separa pos 3 de pos 4 nem pos 1 de pos 5, e é esse o limite que sobra. As caudas
+   das duas são lidas **nos cortes do app** (caveira ≤ 16, estrela ≥ 80): a seção da v5.1 imprime
+   também esses, marcados "(cortes do app)", além dos do bloco dela (≤ 11 / ≥ 84).
+4. **R5 contra a v5.1, nas mesmas partidas:** histórico (`glint-any`) no máximo 0,005 abaixo —
+   a rota deve compensar a escala —; detalhe no máximo **0,02** abaixo (a queda aceita, com folga
+   de ruído). As duas pernas continuam acima do `kda3` pelo IC95 (o R5 da régua).
+
+Passou: a v5.3 fica, `GLINT_MODEL.check` vira a medida oficial (`kind: 'official'`, e o tooltip
+volta ao texto "partidas que o ajuste não viu"). Falhou qualquer item: volta a v5.1 (o mesmo
+`GLINT_MODEL` sem `positionScale` e `laneGivenPosition`, e os limiares dela), com nota de versão.
