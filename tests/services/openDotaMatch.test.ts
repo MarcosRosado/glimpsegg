@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isOpenDotaMatchParsed, isOpenDotaMatchUsable, mapOpenDotaMatch } from '../../src/services/openDotaMatch';
+import { isOpenDotaMatchParsed, isOpenDotaMatchUsable, mapNeutralHistory, mapOpenDotaMatch } from '../../src/services/openDotaMatch';
 import fixture from '../../src/services/__fixtures__/match-parsed-opendota.json';
 import unevenFixture from '../../src/services/__fixtures__/match-uneven-lane-opendota.json';
 import { cumulativeLast, sumAll, sumDeltas } from '../../src/utils/insights/timeSeries';
@@ -529,5 +529,59 @@ describe('isOpenDotaMatchUsable — esboço de partida recém-terminada não é 
     expect(isOpenDotaMatchUsable({ error: 'Not Found' })).toBe(false);
     expect(isOpenDotaMatchUsable(null)).toBe(false);
     expect(isOpenDotaMatchUsable({ ...raw, players: [] })).toBe(false);
+  });
+});
+
+describe('mapOpenDotaMatch — item neutro e encantamento', () => {
+  const sources = [
+    { name: 'partida parseada', raw: fixture as any },
+    { name: 'rota desigual', raw: unevenFixture as any },
+  ];
+
+  for (const { name, raw: r } of sources) {
+    const match = mapOpenDotaMatch(r)!;
+    const bySlot = new Map<number, any>(r.players.map((p: any) => [p.player_slot, p]));
+
+    it(`${name}: neutro e encantamento são os do fim da partida, crus`, () => {
+      for (const p of match.players) {
+        const cru = bySlot.get(p.playerSlot);
+        expect(p.neutralItem).toBe(cru.item_neutral);
+        expect(p.neutralEnhancement).toBe(cru.item_neutral2);
+      }
+    });
+
+    it(`${name}: o histórico reconhece todo nome e termina no par final`, () => {
+      for (const p of match.players) {
+        const cru = bySlot.get(p.playerSlot);
+        const history = p.neutralHistory!;
+        expect(history).toHaveLength(cru.neutral_item_history.length);
+        // Nenhum nome do histórico real fica fora do catálogo.
+        cru.neutral_item_history.forEach((e: any, i: number) => {
+          expect(history[i].time).toBe(e.time);
+          if (e.item_neutral) expect(history[i].itemId).not.toBeNull();
+          else expect(history[i].itemId).toBeNull();
+          if (e.item_neutral_enhancement) expect(history[i].enhancementId).not.toBeNull();
+        });
+        // O último item e o último encantamento do histórico são os do fim (o que o placar mostra).
+        const lastItem = [...history].reverse().find((h) => h.itemId !== null)?.itemId;
+        const lastEnh = [...history].reverse().find((h) => h.enhancementId !== null)?.enhancementId;
+        expect(lastItem).toBe(p.neutralItem);
+        expect(lastEnh).toBe(p.neutralEnhancement);
+      }
+    });
+  }
+
+  it('linha só com encantamento não herda o item da anterior', () => {
+    const h = mapNeutralHistory([
+      { item_neutral: 'kobold_cup', time: 544, item_neutral_enhancement: 'enhancement_brawny' },
+      { time: 1074, item_neutral_enhancement: 'enhancement_greedy' },
+    ]);
+    expect(h[1].itemId).toBeNull();
+    expect(h[1].enhancementId).not.toBeNull();
+  });
+
+  it('sem histórico (replay não analisado) ou com lixo: lista vazia', () => {
+    expect(mapNeutralHistory(undefined)).toEqual([]);
+    expect(mapNeutralHistory([{ time: 10 }, { item_neutral: 'nao_existe', time: 20 }])).toEqual([]);
   });
 });

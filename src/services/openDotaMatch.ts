@@ -12,6 +12,7 @@ import {
   MatchObjectiveKind,
   MatchPlayer,
   MatchTeamfight,
+  NeutralPick,
   PlayerLaneAdvantage,
   PlayerLaneResult,
   PlayerTimeSeries,
@@ -108,6 +109,24 @@ function itemIdFromKey(key: unknown): number | undefined {
 }
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+
+/**
+ * `neutral_item_history` -> `NeutralPick[]`. Os nomes vêm sem o prefixo `item_`
+ * (`duelist_gloves`, `enhancement_quickened`), como no `purchase_log`. Linha só com encantamento
+ * fica com `itemId: null` (ver `NeutralPick`); nome fora do catálogo também vira `null`, e linha
+ * sem nada reconhecível sai.
+ */
+export function mapNeutralHistory(raw: unknown): NeutralPick[] {
+  if (!Array.isArray(raw)) return [];
+  const out: NeutralPick[] = [];
+  for (const e of raw) {
+    const itemId = itemIdFromKey(e?.item_neutral) ?? null;
+    const enhancementId = itemIdFromKey(e?.item_neutral_enhancement) ?? null;
+    if (itemId === null && enhancementId === null) continue;
+    out.push({ time: num(e?.time), itemId, enhancementId });
+  }
+  return out;
+}
 const numOrNull = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v) ? v : null;
 
@@ -624,6 +643,8 @@ export function mapOpenDotaMatch(m: any): MatchDetails {
       items: [p.item_0, p.item_1, p.item_2, p.item_3, p.item_4, p.item_5].map(num),
       backpack: [p.backpack_0, p.backpack_1, p.backpack_2].map(num),
       neutralItem: num(p.item_neutral),
+      neutralEnhancement: num(p.item_neutral2),
+      neutralHistory: mapNeutralHistory(p.neutral_item_history),
       position: position === 'UNKNOWN' ? undefined : position,
       variant: numOrNull(p.hero_variant),
       level: numOrNull(p.level),

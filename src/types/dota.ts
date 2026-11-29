@@ -513,6 +513,18 @@ export interface ItemUseCount {
   uses: number;
 }
 
+/**
+ * Uma linha do `neutral_item_history` da OpenDota. A linha pode trazer só o encantamento (o
+ * jogador trocou o encantamento e ficou com o item): nesse caso `itemId` é `null` — o item NÃO
+ * é carregado da linha anterior, porque a linha não afirma isso.
+ */
+export interface NeutralPick {
+  /** Segundos de jogo. */
+  time: number;
+  itemId: number | null;
+  enhancementId: number | null;
+}
+
 export interface MatchPlayer {
   steamAccountId: string;
   name: string;
@@ -543,7 +555,15 @@ export interface MatchPlayer {
   award?: string;
   items: number[];
   backpack: number[];
+  /** O neutro com que o jogador TERMINOU a partida (`item_neutral`). 0 = nenhum. */
   neutralItem?: number;
+  /**
+   * O encantamento do neutro no fim da partida (`item_neutral2`, um `item_enhancement_*`).
+   * 0 = nenhum. Só o detalhe da partida traz: a lista de partidas da OpenDota ignora o campo.
+   */
+  neutralEnhancement?: number;
+  /** Cada escolha de neutro na partida, na ordem (`neutral_item_history`). Vazio sem replay. */
+  neutralHistory?: NeutralPick[];
   /** Enum `position` cru da STRATZ, distinto do `role` derivado. */
   position?: Role;
   /** Facet do heroi. */

@@ -33,6 +33,7 @@ import { EstimateChip } from '../ui/EstimateChip';
 import { laneEfficiency } from '../../utils/matchMetrics/laneEfficiency';
 import { ItemUsageList } from './ItemUsageList';
 import { DeathCostCard } from './DeathCostCard';
+import { NeutralItemSlot } from '../match/NeutralItemSlot';
 
 interface PlayerPerformanceTabProps {
   player: MatchPlayer;
@@ -353,25 +354,8 @@ export const PlayerPerformanceTab: React.FC<PlayerPerformanceTabProps> = ({ play
                 );
               })}
 
-              {/* Neutral Item slot */}
-              {player.neutralItem ? (
-                (() => {
-                  const nItem = getItem(player.neutralItem);
-                  return (
-                    <div
-                      className="w-9 h-6 rounded-full overflow-hidden border-2 border-teal-500/60 bg-slate-950 shadow-md ml-1"
-                      title={t('neutralItem', { name: nItem.displayName })}
-                    >
-                      <img
-                        src={nItem.imageUrl}
-                        alt={nItem.displayName}
-                        className="w-full h-full object-cover"
-                        onError={handleItemImageError}
-                      />
-                    </div>
-                  );
-                })()
-              ) : null}
+              {/* Neutro com o encantamento no canto e as trocas da partida no hover. */}
+              <NeutralItemSlot player={player} size="md" className="ml-1" />
             </div>
           </div>
 

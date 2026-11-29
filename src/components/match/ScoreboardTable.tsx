@@ -25,6 +25,7 @@ import { GlintBadge, useGlintHint } from '../ui/GlintBadge';
 import { formatGlint, getGlintColor } from '../../utils/glint';
 import { handleHeroImageError, handleItemImageError } from '../../utils/imageFallback';
 import { useLanguage } from '../../context/LanguageContext';
+import { NeutralItemSlot } from './NeutralItemSlot';
 
 interface ScoreboardTableProps {
   players: MatchPlayer[];
@@ -315,20 +316,7 @@ export const ScoreboardTable: React.FC<ScoreboardTableProps> = ({
                               </div>
                             );
                           })}
-                          {/* Neutral item */}
-                          {player.neutralItem ? (
-                            <div
-                              className="w-5 h-4.5 rounded-full border border-amber-500/60 overflow-hidden shrink-0 ml-1 bg-slate-950"
-                              title={getItem(player.neutralItem).displayName}
-                            >
-                              <img
-                                src={getItem(player.neutralItem).imageUrl}
-                                alt={t('neutralItemAlt')}
-                                className="w-full h-full object-cover"
-                                onError={handleItemImageError}
-                              />
-                            </div>
-                          ) : null}
+                          <NeutralItemSlot player={player} className="ml-1" />
                         </div>
                       </td>
 
@@ -584,3 +572,4 @@ export const ScoreboardTable: React.FC<ScoreboardTableProps> = ({
     </div>
   );
 };
+
