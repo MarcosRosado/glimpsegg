@@ -238,7 +238,7 @@ o que segura a nota é isto:
   decisão do dono, **só ele** carrega o texto: repetido em cartão de hover, média, coluna e
   rótulo, enchia a tela à toa. Não recolocar `useGlintHint()` fora do badge. O selo "beta" saiu;
   a procedência no badge, não. O badge tem seis faixas por taxa de disparo: estrela e caveira nos
-  extremos de 1% (magenta), setas duplas nos 5% (`elite` 78 e `veryLow` 20, verde e vermelho
+  extremos de 1% (magenta), setas duplas nos 10% (`veryHigh` 73 e `veryLow` 26, verde e vermelho
   fortes), raio no resto.
 - **Centro é 50 por construção, mas não é "esperado para herói e posição".** A escala de tela leva
   a mediana a 50 e o p10–p90 a 48 pontos; o percentil é por herói, não por posição nem por ranque,

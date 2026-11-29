@@ -38,7 +38,7 @@ const ICONS: Record<GlintIconKind, typeof Zap> = {
  * citava o "sem papel". Desde 2026-11-28 é a MEDIDA OFICIAL, em partidas que o ajuste nao viu
  * (`GLINT_MODEL.check`); antes era a conferencia interna, e o texto dizia "ainda em ajuste".
  */
-export function useGlintHint(): string {
+function useGlintHint(): string {
   const { t, language } = useLanguage();
   const fmt = (n: number) => n.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return t('glintHint', {
@@ -111,7 +111,7 @@ export const GlintBadge: React.FC<{
     strokeWidth: isSkull || isChevrons ? 2.5 : undefined,
     'aria-hidden': true,
   };
-  // O anel magenta é so dos extremos de 1%; as faixas de 5% ficam na escala verde/vermelho.
+  // O anel magenta é so dos extremos de 1%; as faixas de 10% ficam na escala verde/vermelho.
   const ring = kind === 'STAR' || isSkull ? 'ring-1 ring-fuchsia-400/40' : '';
 
   // O popup do app, no lugar do `title` nativo (uma linha cinza crua, depois de um segundo): a

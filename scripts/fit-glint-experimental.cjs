@@ -237,14 +237,15 @@ function evaluate(matches, pred) {
  *    500+ partidas de 7.42 colhidas depois do terceiro congelamento. Nao passou: volta ao dono.
  */
 /**
- * `veryLow` (5%) entrou em 2026-11-29 para o badge "muito baixo", espelho do `elite` do lado de
- * cima. So acrescenta um quantil: rodar o `--refine` sobre a lista de 2026-11-24 reproduz os dez
- * limiares travados da v5.1 e da `veryLow` 20 (5,4%). Os blocos travados em `.gabarito/` nao a
- * tem, e nao precisam: nao mudou peso nem deslocamento.
+ * `veryHigh` e `veryLow` (10% cada) entraram em 2026-11-29 para os badges "muito alto" e "muito
+ * baixo". So acrescentam quantis: rodar o `--refine` sobre a lista de 2026-11-24 reproduz os dez
+ * limiares travados da v5.1 e da `veryHigh` 73 (10,7%) e `veryLow` 26 (10,1%). Os blocos travados
+ * em `.gabarito/` nao as tem, e nao precisam: nao mudou peso nem deslocamento. A primeira versao
+ * usava 5% (78 e 20): o dono achou a faixa estreita demais — o raio ficava com 90% das notas.
  */
 const TARGET_RATES = {
-  high: { extremeHigh: 0.01, elite: 0.05, stomp: 0.08, strong: 0.12, good: 0.22, impact: 0.35, neutral: 0.5 },
-  low: { poor: 0.4, weak: 0.2, veryLow: 0.05, extremeLow: 0.01 },
+  high: { extremeHigh: 0.01, elite: 0.05, veryHigh: 0.1, stomp: 0.08, strong: 0.12, good: 0.22, impact: 0.35, neutral: 0.5 },
+  low: { poor: 0.4, weak: 0.2, veryLow: 0.1, extremeLow: 0.01 },
 };
 const SCALE_CENTER = 50;
 /** Teto do minuto no termo de duracao; `null` = sem teto. Ver a v2 no cabecalho. */

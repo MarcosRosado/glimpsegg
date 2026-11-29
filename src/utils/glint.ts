@@ -147,10 +147,16 @@ export const GLINT_MEDIAN = 50;
 export const GLINT_THRESHOLDS = {
   /** 1,2% ficam acima (alvo 1%). */
   extremeHigh: 84,
-  /** 5,1% (alvo 5%) — o badge "muito alto". */
+  /** 5,1% (alvo 5%). */
   elite: 78,
   /** 8,2% (alvo 8%) — o criterio de atropelo da lista. */
   stomp: 75,
+  /**
+   * 10,7% (alvo 10%) — o badge "muito alto". Medido em 2026-11-29 com o `--refine` sobre a lista
+   * de 2026-11-24, que reproduz os outros limiares da v5.1. Na 7.42a (97 mil linhas) dispara em
+   * ~10% no detalhe e na lista.
+   */
+  veryHigh: 73,
   /** 12,1% (alvo 12%). */
   strong: 72,
   /** 23,2% (alvo 22%). */
@@ -164,10 +170,10 @@ export const GLINT_THRESHOLDS = {
   /** 20,8% (alvo 20%). */
   weak: 34,
   /**
-   * 5,4% (alvo 5%) — o badge "muito baixo", espelho do `elite`. Medido em 2026-11-29 com o
-   * `--refine` sobre a lista de 2026-11-24, que reproduz os outros dez limiares da v5.1.
+   * 10,1% (alvo 10%) — o badge "muito baixo", espelho do `veryHigh`. Mesma medida; na 7.42a
+   * dispara em ~9% no detalhe e ~12% na lista.
    */
-  veryLow: 20,
+  veryLow: 26,
   /** 1,0% (alvo 1%). */
   extremeLow: 11,
 } as const;
@@ -363,14 +369,14 @@ export function glintPercentilesFromRaw(
 
 /**
  * Seis faixas no badge, simetricas por taxa de disparo: STAR/SKULL nos extremos de 1%,
- * VERY_HIGH/VERY_LOW nos 5% (`elite`/`veryLow`, menos o extremo: ~4% cada), ZAP no resto.
+ * VERY_HIGH/VERY_LOW nos 10% (`veryHigh`/`veryLow`, menos o extremo: ~9% cada), ZAP no resto.
  */
 export type GlintIconKind = 'STAR' | 'VERY_HIGH' | 'ZAP' | 'VERY_LOW' | 'SKULL';
 
 export function getGlintIconKind(glint: number): GlintIconKind {
   if (glint >= GLINT_THRESHOLDS.extremeHigh) return 'STAR';
   if (glint <= GLINT_THRESHOLDS.extremeLow) return 'SKULL';
-  if (glint >= GLINT_THRESHOLDS.elite) return 'VERY_HIGH';
+  if (glint >= GLINT_THRESHOLDS.veryHigh) return 'VERY_HIGH';
   if (glint <= GLINT_THRESHOLDS.veryLow) return 'VERY_LOW';
   return 'ZAP';
 }
@@ -400,9 +406,10 @@ export function getGlintBadgeStyle(glint: number): { bg: string; text: string; b
   }
   // "Muito alto"/"muito baixo": o verde e o vermelho no tom mais forte, sem sair da escala — o
   // magenta continua exclusivo dos extremos de 1%.
-  if (glint >= GLINT_THRESHOLDS.elite) return { bg: 'bg-emerald-500/25', text: 'text-emerald-100', border: 'border-emerald-400/60' };
+  if (glint >= GLINT_THRESHOLDS.veryHigh) return { bg: 'bg-emerald-500/25', text: 'text-emerald-100', border: 'border-emerald-400/60' };
   if (glint <= GLINT_THRESHOLDS.veryLow) return { bg: 'bg-rose-500/25', text: 'text-rose-100', border: 'border-rose-400/60' };
-  if (glint >= GLINT_THRESHOLDS.strong) return { bg: 'bg-emerald-500/15', text: 'text-emerald-300', border: 'border-emerald-500/30' };
+  // O degrau do `strong` (72) saiu do badge: com o "muito alto" em 73 ele seria uma faixa de um
+  // ponto. Continua no `getGlintColor`, que nao tem as faixas de 10%.
   if (glint >= GLINT_THRESHOLDS.neutral) return { bg: 'bg-emerald-500/10', text: 'text-emerald-400', border: 'border-emerald-500/20' };
   if (glint > GLINT_THRESHOLDS.weak) return { bg: 'bg-amber-500/10', text: 'text-amber-400', border: 'border-amber-500/20' };
   return { bg: 'bg-rose-500/15', text: 'text-rose-300', border: 'border-rose-500/30' };
