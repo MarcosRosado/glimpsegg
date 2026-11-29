@@ -246,6 +246,20 @@ describe('computeGlint', () => {
     }
   });
 
+  it('rota na lista (v5.3): so pesa com tabela, e puxa a nota para a posicao da rota', () => {
+    const pct = allAt(0.6);
+    const hero = Number(Object.keys(GLINT_MODEL.heroPositionShare)[0]);
+    // Sem `laneGivenPosition` (a v5.1 no ar), a rota nao muda nada.
+    expect(computeGlint(pct, null, 2400, GLINT_MODEL, hero, undefined, 2)).toBe(computeGlint(pct, null, 2400, GLINT_MODEL, hero));
+    // Com uma tabela que so admite a rota 2 na posicao 2, a lista vira a nota do detalhe na pos 2.
+    const lanes = Object.fromEntries([1, 2, 3, 4, 5].map((p) => [p, { 1: p === 2 ? 0 : 0.5, 2: p === 2 ? 1 : 0, 3: p === 2 ? 0 : 0.5, 4: 0 }]));
+    const withLanes = { ...GLINT_MODEL, laneGivenPosition: lanes, heroPositionShare: { [hero]: [0.2, 0.2, 0.2, 0.2, 0.2] } };
+    expect(computeGlint(pct, null, 2400, withLanes, hero, undefined, 2)).toBe(computeGlint(pct, 'core', 2400, withLanes, hero, 2));
+    // Rota fora de 1..4, ou ausente: a fatia sozinha.
+    expect(computeGlint(pct, null, 2400, withLanes, hero, undefined, 0)).toBe(computeGlint(pct, null, 2400, withLanes, hero));
+    expect(computeGlint(pct, null, 2400, withLanes, hero, undefined, null)).toBe(computeGlint(pct, null, 2400, withLanes, hero));
+  });
+
   it('papel sai da posicao; sem posicao, null', () => {
     expect(glintRoleOf('POSITION_2')).toBe('core');
     expect(glintRoleOf('POSITION_5')).toBe('support');

@@ -236,7 +236,13 @@ estrela e a caveira entre posições (o mid caía em ≤ 15 uma vez e meia mais 
 o suporte quase não tinha cauda). Passou nas caudas do detalhe, mas **não travou**: na lista a
 posição 4 piorou (5,3% de caveira para 1,8% de estrela) e o R5 caiu 0,013 nas duas pernas (teto
 0,005) — parte da assimetria por posição é o alvo, não defeito da escala. Voltou ao dono, sem
-bloco; a v5.1 segue no ar. Sem o rótulo, o que segura a nota é isto:
+bloco. O dono preferiu a distribuição dela e pediu a **v5.3** (mesmo dia, `--scale --lane`): a
+escala da v5.2, com a queda do R5 aceita por ele, mais a **rota** da partida parseada
+(`lane_role`) afinando a posição esperada no histórico. Também **não travou**, por um critério:
+pos 4 da lista com 4,44% de caveira para 2,19% de estrela (2,03 vezes; teto 2,0), com todo o resto
+passando e o R5 da lista **subindo** com a rota (0,459 → 0,483). A rota não separa pos 3 de pos 4
+nem pos 1 de pos 5. Voltou ao dono; a v5.1 segue no ar, e o `computeGlint` já aceita a escala e a
+rota (campos opcionais, ausentes na v5.1). Sem o rótulo, o que segura a nota é isto:
 
 - **A procedência mora no badge.** O `GlintBadge` (`components/ui/`) carrega o tooltip com a
   medida oficial (`GLINT_MODEL.check`, em partidas que o ajuste não viu). Desde 2026-11-29, por

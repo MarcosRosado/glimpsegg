@@ -378,6 +378,8 @@ Ressalvas:
   suporte nunca cai em ≤ 15. A v5.2 (escala por posição, `fit-glint-experimental.cjs --scale`)
   igualou o detalhe mas falhou na própria regra de trava: R5 −0,013 nas duas pernas e a posição 4
   da lista pior (5,3% / 1,8%). Parte da assimetria é o alvo: a referência concorda menos quando o
-  suporte ganha cauda de baixo.
+  suporte ganha cauda de baixo. A v5.3 (a mesma escala, com a queda do R5 aceita pelo dono, mais a
+  rota da partida parseada na lista) também não travou, por pouco: pos 4 da lista 2,03 vezes
+  (4,44% / 2,19%), teto 2,0; o R5 da lista subiu com a rota (0,459 → 0,483).
 - **R6 caiu de 97,3% para 95,9%** ao longo dos quatro logs, com o KDA caindo junto (95,7% →
   93,4%): é a amostra mudando, não o modelo, e o R6 não tem piso.

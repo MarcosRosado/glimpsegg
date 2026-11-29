@@ -390,7 +390,7 @@ function loadContribMatches(defaultSeen) {
         if (!pos || x.some((v) => typeof v !== 'number') || !Number.isFinite(contrib[i])) break;
         const minutes = od.duration / 60;
         const dur = DURATION_CAP_MIN ? Math.min(DURATION_CAP_MIN, minutes) : minutes;
-        rows.push({ id, hero: o.hero_id, x, y: contrib[i] - model.positionMean[pos], core: pos <= 3, pos, radiant: !!o.isRadiant, patch: od.patch, minutes, dur });
+        rows.push({ id, hero: o.hero_id, x, y: contrib[i] - model.positionMean[pos], core: pos <= 3, pos, radiant: !!o.isRadiant, patch: od.patch, minutes, dur, lr: o.lane_role >= 1 && o.lane_role <= 4 ? o.lane_role : null });
       }
       if (rows.length === 10) matches.push(rows);
     }
@@ -829,8 +829,50 @@ function fitRefine() {
  *    assimetria por posicao é o alvo, nao defeito da escala.
  * Pela regra, voltou ao dono sem bloco; nada foi retocado. O `positionScale` de `glint.ts`
  * ficou (opcional, ausente na v5.1) para medir uma variante sem copiar a formula.
+ *
+ * V5.3 — ESCALA POR POSICAO + ROTA NA LISTA (`--scale --lane`, 2026-11-29). Escrito ANTES da
+ * primeira execucao deste modo.
+ * O dono preferiu a distribuicao da v5.2 ("é muito desmotivante para um jogador abrir o glint e so
+ * ver numeros muito baixos") e mandou seguir com ela como v5.3, ACEITANDO a queda do R5 que a
+ * travou (~0,013 nas duas pernas): por decisao dele, o R5 da v5.3 nao é comparado com o da v5.1.
+ * O que faltava era a posicao 4 da lista. Leitura exploratoria sobre o mesmo quinto congelamento
+ * (nada entrou depois dele): a fatia do heroi acerta a posicao exata em 67% das linhas e a pos 4
+ * em 49%; com o `lane_role` da partida (1 safe, 2 mid, 3 off, 4 selva — so em partida parseada,
+ * e a lista ja o pede), 92% e 86%. Inferir pelas estatisticas da partida foi DESCARTADO: um core
+ * que foi mal parece suporte, e a caveira do core caia de 3,4% para 0,4% — a nota se
+ * corrigindo sozinha.
+ *  - O QUE MUDA sobre a v5.2: so a LISTA. Com rota, a fatia de posicoes do heroi é multiplicada
+ *    por P(rota | posicao) e normalizada antes da media; sem rota (partida nao parseada), a fatia
+ *    sozinha, como na v5.2. P(rota | posicao) sai das linhas com rota, uma tabela 5 x 4 com +1
+ *    em cada celula (`laneGivenPosition`). Escala, nos, limiares e o detalhe sao os da v5.2,
+ *    recalculados do mesmo jeito.
+ *  - DADOS: o quinto congelamento, como a v5.2. Validacao interna em id % 5 === 0, com a tabela,
+ *    os nos e os limiares tirados SO do resto.
+ *  - REGRA DE TRAVA (escrita antes de ver numero). No holdout, com os limiares da parte do ajuste:
+ *    (1) caudas no detalhe como na v5.2 (toda posicao entre 1,5% e 3,5%, as duas);
+ *    (2) caudas na lista COM ROTA: em toda posicao, a maior no maximo o dobro da menor, as duas
+ *        pelo menos 0,5%;
+ *    (3) R1 com margem no detalhe e na lista com rota; (4) R3 |r| <= 0,10 nas duas;
+ *    (5) R8 r >= 0,95 entre detalhe e lista com rota;
+ *    (6) a rota nao piora a lista: R5 da lista com rota >= R5 da lista sem rota - 0,005;
+ *    (7) paridade com o `computeGlint` do app (detalhe, lista com rota e lista sem rota).
+ *    A lista SEM rota (partida nao parseada) é relatada, nao decide: ela é a v5.2, ja conhecida.
+ *    UMA execucao; falhou, volta ao dono. Passou: travado como
+ *    .gabarito/glint-candidate-2026-11-29-v5.3.json e medido pela rotina em 7.42a depois do
+ *    quinto congelamento (a partir de 500 partidas), com as caudas por posicao.
+ *
+ * RESULTADO (2026-11-29, a unica execucao): NAO TRAVOU, por um criterio e por pouco. Caudas da
+ * lista com rota: posicao 4 com 4,44% de caveira e 2,19% de estrela, 2,03 vezes (teto 2,0; a
+ * v5.2 sem rota dava 2,9 e a v5.1, 3,9). Passou o resto: caudas do detalhe, R1 com margem, R3,
+ * R8 0,989 (v5.1 0,974), paridade (519.990 notas, nenhuma diferente) e o R5 da lista, que a rota
+ * SUBIU de 0,459 para 0,483 (acima dos 0,471 da v5.1). A rota separa bem mid, safe e off, mas nao
+ * separa pos 3 de pos 4 (as duas na off: 99% e 95%) nem pos 1 de pos 5 (safe: 99,6% e 97,5%):
+ * dentro da rota quem decide é a fatia do heroi, e é ai que sobra o resto do defeito da pos 4.
+ * Voltou ao dono, sem bloco.
  */
 async function fitScale() {
+  const LANE = process.argv.includes('--lane');
+  const VER = LANE ? '5.3' : '5.2';
   const ROOT = path.join(process.cwd(), '.gabarito');
   if (process.argv.indexOf('--seen') < 0) {
     console.log('--scale exige --seen <lista congelada>.');
@@ -878,8 +920,28 @@ async function fitScale() {
     return SCALE_CENTER + (v - s.center) * (v < s.center ? s.below : s.above);
   };
   const detailOf = (S) => (r) => clampRound(T(S, r.pos, preAt(r, r.pos)));
-  const listOf = (S) => (r) => {
+  /** P(rota | posicao) das linhas com rota, +1 em cada celula (rota 1 a 4). */
+  const laneFit = (ms) => {
+    const out = {};
+    const flat = ms.flat().filter((r) => r.lr);
+    for (let p = 1; p <= 5; p++) {
+      const c = [1, 1, 1, 1];
+      for (const r of flat) if (r.pos === p) c[r.lr - 1]++;
+      const n = c.reduce((a, b) => a + b, 0);
+      out[p] = Object.fromEntries(c.map((v, i) => [i + 1, r4(v / n)]));
+    }
+    return out;
+  };
+  /** A fatia do heroi, atualizada pela rota quando ha rota e tabela (igual ao `computeGlint`). */
+  const shareOf = (r, LG) => {
     const d = SHARE[r.hero];
+    if (!d || !LG || !r.lr) return d;
+    const w = d.map((v, i) => v * (LG[i + 1]?.[r.lr] ?? 0));
+    const t = w.reduce((a, b) => a + b, 0);
+    return t > 0 ? w.map((v) => v / t) : d;
+  };
+  const listOf = (S, LG = null) => (r) => {
+    const d = shareOf(r, LG);
     if (!d) return clampRound(rawPredict(W.any, r) + base.anyOffset);
     let s = 0;
     for (let i = 0; i < 5; i++) s += d[i] * (S ? T(S, i + 1, preAt(r, i + 1)) : preAt(r, i + 1));
@@ -919,26 +981,34 @@ async function fitScale() {
   const P = fitScaleParams(fitPart);
   const tP = thresholdsOf(fitPart.flat().map(detailOf(P)));
   const t51 = thresholdsOf(fitPart.flat().map(v51Detail));
-  const legs = { 'v5.2 detalhe': detailOf(P), 'v5.2 lista': listOf(P), 'v5.1 detalhe': v51Detail, 'v5.1 lista': v51List };
+  const LGp = LANE ? laneFit(fitPart) : null;
+  const legs = LANE
+    ? { 'v5.3 detalhe': detailOf(P), 'v5.3 lista': listOf(P, LGp), 'v5.3 sem rota': listOf(P), 'v5.1 detalhe': v51Detail, 'v5.1 lista': v51List }
+    : { 'v5.2 detalhe': detailOf(P), 'v5.2 lista': listOf(P), 'v5.1 detalhe': v51Detail, 'v5.1 lista': v51List };
   const val = {};
   for (const [k, f] of Object.entries(legs)) {
-    val[k] = { R1: r1(hold, f), R3: r3(hold, f), R5: withinTeam(hold, f), tails: tails(hold, f, k.startsWith('v5.2') ? tP : t51) };
+    val[k] = { R1: r1(hold, f), R3: r3(hold, f), R5: withinTeam(hold, f), tails: tails(hold, f, k.startsWith('v5.1') ? t51 : tP) };
   }
-  const R8new = r8(hold, legs['v5.2 detalhe'], legs['v5.2 lista']);
+  const R8new = r8(hold, legs[`v${VER} detalhe`], legs[`v${VER} lista`]);
   const R8old = r8(hold, v51Detail, v51List);
-  const detTails = Object.values(val['v5.2 detalhe'].tails);
-  const listTails = Object.values(val['v5.2 lista'].tails);
+  const vd = val[`v${VER} detalhe`], vl = val[`v${VER} lista`];
+  const detTails = Object.values(vd.tails);
+  const listTails = Object.values(vl.tails);
   const lock = {
     tailsDetail: detTails.every(([lo, hi]) => lo >= 1.5 && lo <= 3.5 && hi >= 1.5 && hi <= 3.5),
     tailsList: listTails.every(([lo, hi]) => Math.min(lo, hi) >= 0.5 && Math.max(lo, hi) <= 2 * Math.min(lo, hi)),
-    R1margin: val['v5.2 detalhe'].R1.margin && val['v5.2 lista'].R1.margin,
-    R3: Math.abs(val['v5.2 detalhe'].R3) <= 0.1 && Math.abs(val['v5.2 lista'].R3) <= 0.1,
+    R1margin: vd.R1.margin && vl.R1.margin,
+    R3: Math.abs(vd.R3) <= 0.1 && Math.abs(vl.R3) <= 0.1,
     R8: R8new >= 0.95,
-    R5: val['v5.2 detalhe'].R5.rho >= val['v5.1 detalhe'].R5.rho - 0.005 && val['v5.2 lista'].R5.rho >= val['v5.1 lista'].R5.rho - 0.005,
+    // v5.2: contra a v5.1. v5.3: o dono aceitou a queda da v5.2; so a rota nao pode piorar a lista.
+    R5: LANE
+      ? vl.R5.rho >= val['v5.3 sem rota'].R5.rho - 0.005
+      : vd.R5.rho >= val['v5.1 detalhe'].R5.rho - 0.005 && vl.R5.rho >= val['v5.1 lista'].R5.rho - 0.005,
   };
 
   // O bloco final: nos e alvos de todas as partidas; limiares por taxa-alvo no detalhe.
   const F = fitScaleParams(matches);
+  const LG = LANE ? laneFit(matches) : null;
   const flat = matches.flat();
   const g = flat.map(detailOf(F)).sort((a, b) => a - b);
   const thresholds = thresholdsOf(g);
@@ -946,7 +1016,7 @@ async function fitScale() {
   const block = {
     fittedAt: new Date().toISOString().slice(0, 10),
     target: 'contrib',
-    version: '5.2',
+    version: VER,
     base: path.basename(baseFile),
     seenFile: path.basename(seenFile),
     trainMatches: matches.length,
@@ -960,6 +1030,7 @@ async function fitScale() {
     anyOffset: base.anyOffset,
     scaleTargets: { low: F.L, center: SCALE_CENTER, high: F.H },
     positionScale: F.positionScale,
+    ...(LANE ? { laneGivenPosition: LG } : {}),
     thresholds,
     thresholdRates: Object.fromEntries([
       ...Object.keys(TARGET_RATES.high).map((k) => [k, fired(thresholds[k], true)]),
@@ -967,19 +1038,21 @@ async function fitScale() {
     ]),
     median: g[g.length >> 1],
     p10p90: [quant(g, 0.1), quant(g, 0.9)],
-    validation: { holdoutMatches: hold.length, fitPartScale: P, fitPartThresholds: tP, legs: val, R8: { 'v5.2': R8new, 'v5.1': R8old }, lock },
+    validation: { holdoutMatches: hold.length, fitPartScale: P, fitPartLanes: LGp, fitPartThresholds: tP, legs: val, R8: { [`v${VER}`]: R8new, 'v5.1': R8old }, lock },
   };
 
   // PARIDADE: o `computeGlint` do app com o bloco tem de dar as mesmas notas que o script.
   const vite = await import(require('url').pathToFileURL(require.resolve('vite', { paths: [process.cwd()] })).href);
   const { module: G } = await vite.runnerImport(path.resolve('src/utils/glint.ts'), { configFile: false, logLevel: 'error' });
   let parityRows = 0, parityDiff = 0, parityMax = 0;
-  const detF = detailOf(F), listF = listOf(F);
+  const detF = detailOf(F), listF = listOf(F, LG), listNoLane = listOf(F);
   for (const r of flat) {
     const pct = Object.fromEntries(METRICS.map((m, i) => [m, r.x[i]]));
     const a = G.computeGlint(pct, roleOfPos(r.pos), r.minutes * 60, block, r.hero, r.pos);
-    const b = G.computeGlint(pct, null, r.minutes * 60, block, r.hero);
-    for (const [app, mine] of [[a, detF(r)], [b, listF(r)]]) {
+    const b = G.computeGlint(pct, null, r.minutes * 60, block, r.hero, undefined, LANE ? r.lr : undefined);
+    const pairs = [[a, detF(r)], [b, listF(r)]];
+    if (LANE) pairs.push([G.computeGlint(pct, null, r.minutes * 60, block, r.hero), listNoLane(r)]);
+    for (const [app, mine] of pairs) {
       parityRows++;
       const d = typeof app === 'number' ? Math.abs(app - mine) : Infinity;
       if (d > 0) parityDiff++;
@@ -995,18 +1068,19 @@ async function fitScale() {
     return console.log(JSON.stringify(block, null, 2));
   }
   const fmtT = (t) => [1, 2, 3, 4, 5].map((p) => `pos ${p} ${t[p][0]}/${t[p][1]}`).join(' | ');
-  console.log('GLINT v5.2 — ESCALA POR POSICAO (transformacao monotona por posicao sobre a v5.1)');
+  console.log(LANE ? 'GLINT v5.3 — ESCALA POR POSICAO + ROTA NA LISTA' : 'GLINT v5.2 — ESCALA POR POSICAO (transformacao monotona por posicao sobre a v5.1)');
+  if (LANE) console.log(`linhas com rota: ${(100 * flat.filter((r) => r.lr).length / flat.length).toFixed(1)}% | P(rota|posicao) do bloco: ${[1, 2, 3, 4, 5].map((p) => `pos ${p} ${Object.values(LG[p]).join('/')}`).join(' | ')}`);
   console.log(`base ${block.base} | lista ${block.seenFile} | partidas ${matches.length} (7.41 ${block.trainByPatch['7.41']}, 7.42+7.42a ${block.trainByPatch['7.42']}) | fora da lista: ${skippedUnseen} arquivos`);
   console.log(`\nVALIDACAO INTERNA (${hold.length} partidas com id % 5 === 0; ja lidas: conferencia, nao medida)`);
-  console.log(`parte do ajuste: L ${P.L} H ${P.H} | limiares v5.2 <=${tP.extremeLow} >=${tP.extremeHigh} | v5.1 <=${t51.extremeLow} >=${t51.extremeHigh}`);
+  console.log(`parte do ajuste: L ${P.L} H ${P.H} | limiares v${VER} <=${tP.extremeLow} >=${tP.extremeHigh} | v5.1 <=${t51.extremeLow} >=${t51.extremeHigh}`);
   for (const [k, v] of Object.entries(val)) {
     console.log(`  ${k.padEnd(13)} R1 ${v.R1.pass ? 'PASSA' : 'FALHA'}${v.R1.margin ? ' com margem' : ''} ${v.R1.medians.join(' ')} | faixa ${v.R1.band.join('-')} | R3 r ${v.R3.toFixed(3)} | R5 ${v.R5.rho.toFixed(3)} (melhor ${v.R5.bestPct}%)`);
     console.log(`  ${''.padEnd(13)} caudas (% baixo/% alto) ${fmtT(v.tails)}`);
   }
-  console.log(`  R8 lista x detalhe: v5.2 ${R8new} | v5.1 ${R8old}`);
+  console.log(`  R8 lista x detalhe: v${VER} ${R8new} | v5.1 ${R8old}`);
   console.log(`  paridade com o app: ${parityRows} notas, ${parityDiff} diferentes, maior diferenca ${parityMax}`);
   const S = (b) => (b ? 'PASSA' : 'FALHA');
-  console.log(`\nREGRA DE TRAVA: caudas detalhe ${S(lock.tailsDetail)} | caudas lista ${S(lock.tailsList)} | R1 com margem ${S(lock.R1margin)} | R3 ${S(lock.R3)} | R8 ${S(lock.R8)} | R5 >= v5.1 - 0,005 ${S(lock.R5)} | paridade ${S(lock.parity)} => ${lock.pass ? 'TRAVA' : 'VOLTA AO DONO'}`);
+  console.log(`\nREGRA DE TRAVA: caudas detalhe ${S(lock.tailsDetail)} | caudas lista ${S(lock.tailsList)} | R1 com margem ${S(lock.R1margin)} | R3 ${S(lock.R3)} | R8 ${S(lock.R8)} | ${LANE ? 'R5 lista com rota >= sem rota - 0,005' : 'R5 >= v5.1 - 0,005'} ${S(lock.R5)} | paridade ${S(lock.parity)} => ${lock.pass ? 'TRAVA' : 'VOLTA AO DONO'}`);
   console.log(`\nBLOCO FINAL (todas as partidas): L ${F.L} H ${F.H} | ${[1, 2, 3, 4, 5].map((p) => `pos ${p} ${F.positionScale[p].center} x${F.positionScale[p].below}/x${F.positionScale[p].above}`).join(' | ')}`);
   console.log(`mediana ${block.median} | p10-p90 ${block.p10p90.join('-')} | LIMIARES: ${Object.entries(thresholds).map(([k, v]) => `${k} ${v} (${block.thresholdRates[k]}%)`).join(', ')}`);
 }

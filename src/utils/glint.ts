@@ -222,6 +222,14 @@ export interface GlintModelShape {
    * `scripts/fit-glint-experimental.cjs --scale`.
    */
   positionScale?: Readonly<Record<number, { center: number; below: number; above: number }>>;
+  /**
+   * v5.3 (candidato, 2026-11-29): P(rota | posicao), com a rota no codigo da OpenDota
+   * (`lane_role`: 1 safe, 2 mid, 3 off, 4 selva). Sem posicao mas com a rota (lista de partidas,
+   * partida parseada), a fatia de posicoes do heroi é atualizada por ela antes da media: acerta a
+   * posicao exata em ~92% das linhas, contra ~67% da fatia sozinha. Nunca pelas estatisticas da
+   * propria partida: um core que foi mal parece suporte e seria medido com os pesos de suporte.
+   */
+  laneGivenPosition?: Readonly<Record<number, Readonly<Record<number, number>>>>;
 }
 
 /**
@@ -239,6 +247,8 @@ export function computeGlint(
   model: GlintModelShape = GLINT_MODEL,
   heroId?: number | null,
   position?: number | null,
+  /** `lane_role` da OpenDota (1 a 4), so no caminho sem posicao; ver `laneGivenPosition`. */
+  laneRole?: number | null,
 ): number | null {
   if (!pct) return null;
   for (const m of GLINT_METRICS) {
@@ -270,7 +280,13 @@ export function computeGlint(
     const pos = typeof position === 'number' && position >= 1 && position <= 5 ? position : null;
     sum = scaled(pos, raw(role) + (pos ? offset(pos) : 0));
   } else {
-    const dist = heroId != null ? model.heroPositionShare?.[heroId] : undefined;
+    let dist: readonly number[] | undefined = heroId != null ? model.heroPositionShare?.[heroId] : undefined;
+    const lanes = model.laneGivenPosition;
+    if (dist && lanes && typeof laneRole === 'number' && laneRole >= 1 && laneRole <= 4) {
+      const w = dist.map((d, i) => (d ?? 0) * (lanes[i + 1]?.[laneRole] ?? 0));
+      const total = w.reduce((a, b) => a + b, 0);
+      if (total > 0) dist = w.map((v) => v / total);
+    }
     const share = heroId != null ? model.heroCoreShare?.[heroId] : undefined;
     if (dist) {
       // O detalhe esperado pelas cinco posicoes: o papel e o deslocamento de cada uma.

@@ -206,6 +206,10 @@ export function mapOpenDotaPlayerMatch(
           durationSeconds,
           undefined,
           heroId,
+          undefined,
+          // A rota da partida parseada afina a posicao esperada (v5.3 em diante; o modelo sem
+          // `laneGivenPosition` a ignora). Partida nao parseada nao tem `lane_role`.
+          numOrUndef(m?.lane_role),
         );
 
   const avgRank = numOrUndef(m?.average_rank);
