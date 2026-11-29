@@ -236,9 +236,15 @@ function evaluate(matches, pred) {
  *    app depois de passar na regua (measure-glint.cjs --model, com as tres listas no --seen) em
  *    500+ partidas de 7.42 colhidas depois do terceiro congelamento. Nao passou: volta ao dono.
  */
+/**
+ * `veryLow` (5%) entrou em 2026-11-29 para o badge "muito baixo", espelho do `elite` do lado de
+ * cima. So acrescenta um quantil: rodar o `--refine` sobre a lista de 2026-11-24 reproduz os dez
+ * limiares travados da v5.1 e da `veryLow` 20 (5,4%). Os blocos travados em `.gabarito/` nao a
+ * tem, e nao precisam: nao mudou peso nem deslocamento.
+ */
 const TARGET_RATES = {
   high: { extremeHigh: 0.01, elite: 0.05, stomp: 0.08, strong: 0.12, good: 0.22, impact: 0.35, neutral: 0.5 },
-  low: { poor: 0.4, weak: 0.2, extremeLow: 0.01 },
+  low: { poor: 0.4, weak: 0.2, veryLow: 0.05, extremeLow: 0.01 },
 };
 const SCALE_CENTER = 50;
 /** Teto do minuto no termo de duracao; `null` = sem teto. Ver a v2 no cabecalho. */

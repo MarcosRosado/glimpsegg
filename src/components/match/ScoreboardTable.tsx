@@ -21,7 +21,7 @@ import { getHero } from '../../constants/heroes';
 import { getItem } from '../../constants/items';
 import { getRankTierInfo } from '../../constants/ranks';
 import { formatGold, formatRoleName, formatLaneName } from '../../utils/dotaFormatters';
-import { GlintBadge, useGlintHint } from '../ui/GlintBadge';
+import { GlintBadge } from '../ui/GlintBadge';
 import { formatGlint, getGlintColor } from '../../utils/glint';
 import { handleHeroImageError, handleItemImageError } from '../../utils/imageFallback';
 import { useLanguage } from '../../context/LanguageContext';
@@ -88,7 +88,6 @@ export const ScoreboardTable: React.FC<ScoreboardTableProps> = ({
   didRadiantWin,
 }) => {
   const { t, language } = useLanguage();
-  const glintHint = useGlintHint();
   const hasGlint = players.some((p) => typeof p.glint === 'number');
   // Multi-expansion set: supports multiple players open concurrently
   const [expandedSlots, setExpandedSlots] = useState<Set<number>>(
@@ -181,7 +180,7 @@ export const ScoreboardTable: React.FC<ScoreboardTableProps> = ({
                 {/* Coluna da nota so quando a partida tem nota: cabecalho sobre celulas vazias
                     pareceria dado que nao carregou. */}
                 {hasGlint && (
-                  <th className="py-2.5 px-3 text-center cursor-help" title={glintHint}>
+                  <th className="py-2.5 px-3 text-center">
                     {t('glint')}
                   </th>
                 )}
@@ -371,7 +370,7 @@ export const ScoreboardTable: React.FC<ScoreboardTableProps> = ({
                                     {typeof player.glint === 'number' && (
                                       <>
                                         <span>•</span>
-                                        <span title={glintHint} className="cursor-help">
+                                        <span>
                                           {t('glint')}: <strong className={getGlintColor(player.glint)}>{formatGlint(player.glint)}</strong>
                                         </span>
                                       </>

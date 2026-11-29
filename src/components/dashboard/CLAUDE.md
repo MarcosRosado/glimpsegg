@@ -10,7 +10,7 @@ Os cards de perfil que as seções da 2.0 reaproveitam: Início, Partidas e Cont
 | `ProfileHeader.tsx` | Avatar, medalha, MMR (com chip de estimativa), KPIs de carreira e o botão do espelho de heróis. Usa `getRankTierInfo`. Na seção Conta | `App.tsx` |
 | `MatchList.tsx` | Lista de partidas com filtros e badges de destaque (`getAccumulatedMatchTags`). **Concentra os limiares calibrados da dashboard** | `matches/MatchesSection.tsx` |
 | `MatchContextCell.tsx` | Célula compacta com bracket médio, tamanho do grupo e tipo de fila | `MatchList.tsx` |
-| `MatchSummaryCard.tsx` | O resumo de uma partida no hover (variante "B" dos wireframes, escolhida pelo dono em 2026-11-29): herói, resultado, duração e quando; K/D/A, GPM e Glint; itens com o neutro; "Replay não analisado" só com `isParsed === false`; e a procedência do Glint escrita no rodapé, só com nota. **Só com o que a lista traz** — monta no hover, e buscar a partida gastaria cota | `RecentFormCard`, `PerformanceTrendChart` |
+| `MatchSummaryCard.tsx` | O resumo de uma partida no hover (variante "B" dos wireframes, escolhida pelo dono em 2026-11-29): herói, resultado, duração e quando; K/D/A, GPM e Glint; itens com o neutro; "Replay não analisado" só com `isParsed === false`. Sem a explicação do Glint (ela fica só no `GlintBadge`). **Só com o que a lista traz** — monta no hover, e buscar a partida gastaria cota | `RecentFormCard`, `PerformanceTrendChart` |
 | `ItemStrip.tsx` | Seis slots (vazio tracejado, largura fixa) e o neutro redondo. O neutro é o de **fim de partida**; o encantamento não vem na lista (só no detalhe), então não aparece aqui | `MatchSummaryCard`, `home/RecentMatchesCard` |
 | `RecentFormCard.tsx` | O cartão "Forma" da coluna lateral do Início: sequência dos últimos jogos (botões; hover ou foco abre o `MatchSummaryCard`), Glint médio das partidas com nota, KDA e GPM (estes vieram da antiga `StatRail`), cada um com a amostra no tooltip, e a **linha de Glint** das últimas 25 partidas com nota (o que sobrou no Início do gráfico de evolução, que foi para a Conta). A linha é **uma** parada de Tab: setas trocam de ponto, Enter abre, e um cartão só segue o ponto ativo. Blocos com rótulo em cima e valor embaixo: lado a lado, na coluna lateral, o KDA atropelava o vizinho | `home/HomeSection.tsx` |
 | `PerformanceTrendChart.tsx` | Evolução de Glint/winrate/GPM com média móvel (`recharts`), com `compact` (altura menor). O tooltip é o `MatchSummaryCard` com a linha da métrica em tela, e o clique no gráfico abre a partida (o `onSelectMatch` chegava e não era usado). A métrica de Glint (botão e gráfico) some quando nenhuma partida da janela tem nota | `account/AccountSection.tsx` |
@@ -32,8 +32,9 @@ de 0 a 100 (experimental até 2026-11-28).
 - **Média só das partidas com nota**, e a tela diz de quantas (`avgGlint` + `glintCount` de
   `computeRecentFormStats`). Sem nenhuma, a métrica some de `ProfileHeader`, `RecentFormCard` e
   `PerformanceTrendChart`.
-- **A procedência fica a um hover.** `GlintBadge` já carrega o tooltip; onde a nota é texto, o
-  rótulo leva `title={useGlintHint()}` (o selo `glintBeta` saiu com o experimental). Nunca escrever "IMP" na tela.
+- **A procedência fica no `GlintBadge`, e só nele** (decisão do dono, 2026-11-29): onde a nota é
+  texto (média, coluna, cartão de hover) não vai a explicação — repetida em todo lugar, enchia o
+  cartão à toa. Nunca escrever "IMP" na tela.
 - **O centro da escala é `GLINT_THRESHOLDS.neutral` (50 desde a v5; era 48), não 0** — linha de referência
   do gráfico de evolução e da linha de Glint do cartão de forma.
 - **Limiar de nota vem de `GLINT_THRESHOLDS`, convertido por quantil** (mesma taxa de disparo do

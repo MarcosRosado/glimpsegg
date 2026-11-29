@@ -13,7 +13,6 @@ import { PlayerMatchSummary } from '../../types/dota';
 import { TrendingUp, Zap, Trophy, Coins, Activity } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { GLINT_THRESHOLDS, formatGlint, getGlintColor } from '../../utils/glint';
-import { useGlintHint } from '../ui/GlintBadge';
 import { MatchSummaryCard } from './MatchSummaryCard';
 
 interface PerformanceTrendChartProps {
@@ -43,7 +42,6 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({ ma
   const [rangeChoice, setMatchCountRange] = useState<25 | 50 | 100>(25);
   // A lista pode encolher (troca de conta): a janela escolhida nunca passa do que existe.
   const matchCountRange = rangeChoice > 25 && matches.length < rangeChoice ? 25 : rangeChoice;
-  const glintHint = useGlintHint();
   const [selectedMetric, setMetric] = useState<TrendMetric>('GLINT');
 
   const trendData = useMemo(() => {
@@ -119,9 +117,7 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({ ma
               {/* É a média simples da janela; "média móvel" é a linha tracejada do gráfico. */}
               {t('windowAverage')}:{' '}
               {metric === 'GLINT' && (
-                <span title={glintHint} className="cursor-help">
-                  {t('glintAvgOfRated', { value: formatGlint(avgMetricValue), count: ratedGlints.length })}
-                </span>
+                <span>{t('glintAvgOfRated', { value: formatGlint(avgMetricValue), count: ratedGlints.length })}</span>
               )}
               {metric === 'WINRATE' && `${avgMetricValue}% ${t('winRate')}`}
               {metric === 'GPM' && `${avgMetricValue} ${t('gpmShort')}`}
@@ -136,7 +132,6 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({ ma
             {glintAvailable && (
               <button
                 onClick={() => setMetric('GLINT')}
-                title={glintHint}
                 className={`px-2.5 py-1 rounded-md transition flex items-center gap-1 ${
                   metric === 'GLINT' ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-slate-200'
                 }`}

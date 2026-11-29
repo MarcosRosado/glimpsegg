@@ -5,7 +5,6 @@ import { handleHeroImageError } from '../../utils/imageFallback';
 import { formatDuration, timeAgoText } from '../../utils/dotaFormatters';
 import { formatGlint, getGlintColor } from '../../utils/glint';
 import { useLanguage } from '../../context/LanguageContext';
-import { useGlintHint } from '../ui/GlintBadge';
 import { ItemStrip } from './ItemStrip';
 
 /**
@@ -16,8 +15,8 @@ import { ItemStrip } from './ItemStrip';
  * ponto da linha de Glint gastaria cota da OpenDota. Por isso não há posição, veredito de lane,
  * prêmio nem net worth aqui (a lista não tem; ver `services/openDotaProfile.ts`).
  *
- * O cartão não recebe o mouse, então a procedência do Glint vai ESCRITA no rodapé (o texto
- * inteiro de `useGlintHint`), e só quando a partida tem nota. Sem nota, a coluna some — nunca "0".
+ * Sem a explicação do Glint no rodapé: ela mora só no popup do `GlintBadge` (decisão do dono,
+ * 2026-11-29 — repetida em todo cartão, enchia o cartão à toa). Sem nota, a coluna some — nunca "0".
  */
 export const MatchSummaryCard: React.FC<{
   match: PlayerMatchSummary;
@@ -25,7 +24,6 @@ export const MatchSummaryCard: React.FC<{
   extra?: React.ReactNode;
 }> = ({ match, extra }) => {
   const { t, language } = useLanguage();
-  const glintHint = useGlintHint();
   const hero = getHero(match.heroId);
   const glint = typeof match.glint === 'number' && Number.isFinite(match.glint) ? match.glint : null;
 
@@ -65,7 +63,6 @@ export const MatchSummaryCard: React.FC<{
           {t('parsePendingTitle')}
         </span>
       )}
-      {glint !== null && <p className="text-[10px] leading-snug text-slate-500">{glintHint}</p>}
     </div>
   );
 };

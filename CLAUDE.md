@@ -233,10 +233,13 @@ a rotina mede a janela nova à parte (`docs/COLETA-GABARITO.md`, "Trilha 7.42a")
 diária foi **desligada** na mesma noite, por decisão do dono, então essa medida está parada. Sem o rótulo,
 o que segura a nota é isto:
 
-- **Todo número de Glint sai com a procedência.** O `GlintBadge` (`components/ui/`) carrega o
-  tooltip com a medida oficial (`GLINT_MODEL.check`, em partidas que o ajuste não viu); quem
-  mostra a nota fora dele usa `useGlintHint()`. Nota sem esse tooltip é regressão. O selo "beta"
-  saiu; a procedência não.
+- **A procedência mora no badge.** O `GlintBadge` (`components/ui/`) carrega o tooltip com a
+  medida oficial (`GLINT_MODEL.check`, em partidas que o ajuste não viu). Desde 2026-11-29, por
+  decisão do dono, **só ele** carrega o texto: repetido em cartão de hover, média, coluna e
+  rótulo, enchia a tela à toa. Não recolocar `useGlintHint()` fora do badge. O selo "beta" saiu;
+  a procedência no badge, não. O badge tem seis faixas por taxa de disparo: estrela e caveira nos
+  extremos de 1% (magenta), setas duplas nos 5% (`elite` 78 e `veryLow` 20, verde e vermelho
+  fortes), raio no resto.
 - **Centro é 50 por construção, mas não é "esperado para herói e posição".** A escala de tela leva
   a mediana a 50 e o p10–p90 a 48 pontos; o percentil é por herói, não por posição nem por ranque,
   e a mediana por posição fica entre 45 e 53 na lista e entre 48 e 52 no detalhe (medida na
@@ -412,7 +415,7 @@ afrouxadas** — com `strict: false` são praticamente a única rede de tipos di
   nas duas locales, e nenhuma chave órfã em `src/`. O guard de órfã varre `collectSources('src')`, e
   desde que a suíte saiu para `tests/` os próprios testes ficaram **fora** desse escopo: antes, chave
   citada só num teste passava no guard; agora não passa mais. A mudança de pasta apertou o gate de
-  graça — hoje são zero órfãs entre as 959 chaves.
+  graça — hoje são zero órfãs entre as 963 chaves.
 
 ## Ícones e marca
 

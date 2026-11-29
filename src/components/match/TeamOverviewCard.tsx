@@ -13,7 +13,6 @@ import { TranslationKey } from '../../i18n/translations';
 import { getHero } from '../../constants/heroes';
 import { formatGold } from '../../utils/dotaFormatters';
 import { formatGlint } from '../../utils/glint';
-import { useGlintHint } from '../ui/GlintBadge';
 import { handleHeroImageError } from '../../utils/imageFallback';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -144,7 +143,6 @@ const AwardRow: React.FC<{
   selected: number;
 }> = ({ award, t, onSelect, selected }) => {
   const { language } = useLanguage();
-  const glintHint = useGlintHint();
   const hero = getHero(award.heroId);
   const isSelected = selected === award.playerSlot;
   return (
@@ -171,12 +169,7 @@ const AwardRow: React.FC<{
             elas, o criterio foi a nota (Glint) e é ela que aparece. "1 superlativo" nao
             informava nada — "Carrasco" diz que ele fez mais abates.
             Corta em duas: a lista inteira ja esta logo abaixo, com os numeros. */}
-        {/* Quando a linha mostra a nota ("Glint 62"), ela leva a procedência no hover, como
-            todo número de Glint. Faltava aqui e sobrava no "melhor de cada posição". */}
-        <span
-          className="block text-[10px] font-mono text-slate-400 truncate mt-0.5"
-          title={award.basis && award.basis.length > 0 ? undefined : award.unit === 'GLINT' ? glintHint : undefined}
-        >
+        <span className="block text-[10px] font-mono text-slate-400 truncate mt-0.5">
           {award.basis && award.basis.length > 0 ? (
             <>
               {award.basis.slice(0, 2).map((id) => t(AWARD_LABEL[id])).join(' • ')}
@@ -301,7 +294,6 @@ export const TeamOverviewCard: React.FC<TeamOverviewCardProps> = ({
   const scoreboardOnly = variant === 'scoreboard';
   const superlatives = scoreboardOnly ? [] : computed.superlatives;
   const positions = scoreboardOnly ? [] : computed.positions;
-  const glintHint = useGlintHint();
   if (scoreboardOnly && awards.length === 0) return null;
 
   const totalGoldCombined = (aggregates.radiantNetworth + aggregates.direNetworth) || 1;
@@ -405,12 +397,7 @@ export const TeamOverviewCard: React.FC<TeamOverviewCardProps> = ({
                       <span className="block text-[11px] font-bold text-slate-200 truncate">
                         {hero.displayName}
                       </span>
-                      {/* A nota na escala da partida. No Glint, o `title` carrega a procedencia:
-                          o que a nota mede e a medida dela ficam a um hover de qualquer numero. */}
-                      <span
-                        className="block text-[10px] font-mono text-slate-400 truncate"
-                        title={scoreKind === 'GLINT' ? glintHint : undefined}
-                      >
+                      <span className="block text-[10px] font-mono text-slate-400 truncate">
                         {ph.score !== null && t('awardValueGlint', { value: formatGlint(ph.score) })}
                         {ph.stat && `${ph.score !== null ? ' \u2022 ' : ''}${formatAwardValue({ ...ph.stat }, t, language)}`}
                       </span>

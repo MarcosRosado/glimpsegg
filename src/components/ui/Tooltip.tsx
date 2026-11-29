@@ -35,6 +35,12 @@ interface TooltipProps {
   children: React.ReactNode;
   /** Classes do elemento ancora — ele é o proprio wrapper, sem `<span>` extra no meio. */
   className?: string;
+  /**
+   * `false` quando o ancora mora dentro de um botao (a linha da partida que abre ao clicar): o
+   * `tabIndex` criaria uma segunda parada de Tab dentro do botao. Fica so o hover, e o rotulo
+   * (`aria-label`) de quem chama segue com o leitor de tela.
+   */
+  focusable?: boolean;
 }
 
 interface Coords {
@@ -42,7 +48,7 @@ interface Coords {
   left: number;
 }
 
-export const Tooltip: React.FC<TooltipProps> = ({ content, children, className }) => {
+export const Tooltip: React.FC<TooltipProps> = ({ content, children, className, focusable = true }) => {
   const anchorRef = useRef<HTMLDivElement | null>(null);
   const bubbleRef = useRef<HTMLDivElement | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -139,12 +145,12 @@ export const Tooltip: React.FC<TooltipProps> = ({ content, children, className }
       <div
         ref={anchorRef}
         className={className}
-        tabIndex={0}
+        tabIndex={focusable ? 0 : undefined}
         aria-describedby={open ? id : undefined}
         onMouseEnter={openSoon}
         onMouseLeave={close}
-        onFocus={openNow}
-        onBlur={close}
+        onFocus={focusable ? openNow : undefined}
+        onBlur={focusable ? close : undefined}
       >
         {children}
       </div>

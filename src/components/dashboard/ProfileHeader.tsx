@@ -7,7 +7,6 @@ import { handleAvatarError } from '../../utils/imageFallback';
 import { useLanguage } from '../../context/LanguageContext';
 import { computeRecentFormStats } from '../../utils/recentFormStats';
 import { formatGlint, getGlintColor } from '../../utils/glint';
-import { useGlintHint } from '../ui/GlintBadge';
 import { describeDaysSince } from '../../utils/heroGrid/tabFormat';
 import { DAYS_SINCE_LABEL } from '../heroGrid/labels';
 
@@ -41,7 +40,6 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   const { t, language } = useLanguage();
   const rankInfo = getRankTierInfo(profile.seasonRank, profile.leaderboardRank);
   // Mesmos agregados da stat rail e do card de Forma Recente.
-  const glintHint = useGlintHint();
   const form = computeRecentFormStats(profile.recentMatches);
 
   /**
@@ -193,10 +191,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
               bloco some: zero seria uma nota, e traço pareceria medição. A legenda diz de
               quantas partidas é a média, que pode ser menos que a amostra. */}
           {form.avgGlint !== null && (
-            <div
-              className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800/80 text-center min-w-[100px] cursor-help"
-              title={glintHint}
-            >
+            <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800/80 text-center min-w-[100px]">
               <div className="flex items-center justify-center gap-1.5 text-xs text-slate-400 mb-1">
                 <Target className="w-3.5 h-3.5 text-cyan-400" />
                 <span>{t('avgGlint')}</span>

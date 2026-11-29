@@ -7,7 +7,6 @@ import { useLanguage } from '../../context/LanguageContext';
 import { cn } from '../../utils/cn';
 import { formatGlint } from '../../utils/glint';
 import { summarizeHeroShare, winRateTilt, HERO_SHARE_MIN_SAMPLE, type HeroShareSlice } from '../../utils/heroShare';
-import { useGlintHint } from '../ui/GlintBadge';
 import { HoverCard, useHoverTarget } from '../ui/HoverCard';
 
 /**
@@ -82,7 +81,6 @@ export const HeroShareCard: React.FC<{
   onOpenHeroMatches: (heroId: number) => void;
 }> = ({ matches, canLoadMore, loadingMore = false, loadMoreFailed = false, onRequestMore, onOpenHeroMatches }) => {
   const { t, language } = useLanguage();
-  const glintHint = useGlintHint();
   const [rangeChoice, setRangeChoice] = useState<Range>(25);
   const [focus, setFocus] = useState<number | null>(null);
   const hover = useHoverTarget<number>();
@@ -174,10 +172,7 @@ export const HeroShareCard: React.FC<{
           </div>
         )}
         {avgGlint !== null && (
-          <>
-            <div className="text-[10px] text-slate-400">{t('glintSampled', { count: s.glintCount })}</div>
-            <p className="text-[10px] leading-snug text-slate-500">{glintHint}</p>
-          </>
+          <div className="text-[10px] text-slate-400">{t('glintSampled', { count: s.glintCount })}</div>
         )}
       </div>
     );
@@ -310,7 +305,7 @@ export const HeroShareCard: React.FC<{
         <span className="w-6 text-right">#</span>
         <span className="w-12 text-right whitespace-nowrap">{t('heroesColWinRate')}</span>
         {hasAnyGlint && (
-          <span className="w-9 text-right cursor-help whitespace-nowrap" title={glintHint}>
+          <span className="w-9 text-right whitespace-nowrap">
             {t('glint')}
           </span>
         )}
@@ -356,7 +351,7 @@ export const HeroShareCard: React.FC<{
                 {hasAnyGlint && (
                   <span
                     className="font-mono text-amber-300/90 tabular-nums w-9 text-right"
-                    title={avgGlint !== null ? `${t('glintSampled', { count: s.glintCount })}. ${glintHint}` : undefined}
+                    title={avgGlint !== null ? t('glintSampled', { count: s.glintCount }) : undefined}
                   >
                     {avgGlint !== null ? formatGlint(avgGlint) : ''}
                   </span>

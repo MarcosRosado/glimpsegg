@@ -6,6 +6,7 @@ import {
   GLINT_THRESHOLDS,
   computeGlint,
   getGlintIconKind,
+  getGlintBadgeStyle,
   glintPercentilesFromMatch,
   glintPercentilesFromRaw,
   glintPositionOf,
@@ -191,12 +192,29 @@ describe('computeGlint', () => {
 
   it('limiares em ordem, com o neutro na mediana (a escala da v5 é ancorada nela)', () => {
     const t = GLINT_THRESHOLDS;
-    const ordered = [t.extremeLow, t.weak, t.poor, t.neutral, t.impact, t.good, t.strong, t.stomp, t.elite, t.extremeHigh];
+    const ordered = [t.extremeLow, t.veryLow, t.weak, t.poor, t.neutral, t.impact, t.good, t.strong, t.stomp, t.elite, t.extremeHigh];
     expect([...ordered].sort((a, b) => a - b)).toEqual(ordered);
     expect(t.neutral).toBe(GLINT_MEDIAN);
     expect(getGlintIconKind(t.extremeHigh)).toBe('STAR');
     expect(getGlintIconKind(t.extremeLow)).toBe('SKULL');
     expect(getGlintIconKind(50)).toBe('ZAP');
+  });
+
+  it('faixas de 5% do badge: muito alto e muito baixo, com os extremos de 1% por cima', () => {
+    const t = GLINT_THRESHOLDS;
+    expect(getGlintIconKind(t.elite)).toBe('VERY_HIGH');
+    expect(getGlintIconKind(t.extremeHigh - 1)).toBe('VERY_HIGH');
+    expect(getGlintIconKind(t.elite - 1)).toBe('ZAP');
+    expect(getGlintIconKind(t.veryLow)).toBe('VERY_LOW');
+    expect(getGlintIconKind(t.extremeLow + 1)).toBe('VERY_LOW');
+    expect(getGlintIconKind(t.veryLow + 1)).toBe('ZAP');
+    expect(getGlintIconKind(100)).toBe('STAR');
+    expect(getGlintIconKind(0)).toBe('SKULL');
+    // Magenta é so dos extremos; as faixas de 5% ficam no verde e no vermelho.
+    expect(getGlintBadgeStyle(t.elite).bg).toMatch(/emerald/);
+    expect(getGlintBadgeStyle(t.veryLow).bg).toMatch(/rose/);
+    expect(getGlintBadgeStyle(t.extremeHigh).bg).toMatch(/fuchsia/);
+    expect(getGlintBadgeStyle(t.extremeLow).bg).toMatch(/fuchsia/);
   });
 
   it('papel sai da posicao; sem posicao, null', () => {

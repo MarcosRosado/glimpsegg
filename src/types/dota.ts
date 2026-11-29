@@ -547,7 +547,7 @@ export interface MatchPlayer {
   imp: number; // STRATZ IMP or our custom calculated IMP
   /**
    * Glint, 0 a 100 (`utils/glint.ts`). `null` = faltou percentil; ausente = caminho que nao
-   * calcula. Nunca exibir sem a procedencia (`GlintBadge` ou `useGlintHint()`).
+   * calcula. A explicacao da nota sai so do `GlintBadge` (2026-11-29).
    */
   glint?: number | null;
   role: Role;

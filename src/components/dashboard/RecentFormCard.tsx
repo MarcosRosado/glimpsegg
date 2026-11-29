@@ -6,7 +6,6 @@ import { handleHeroImageError } from '../../utils/imageFallback';
 import { useLanguage } from '../../context/LanguageContext';
 import { computeRecentFormStats } from '../../utils/recentFormStats';
 import { formatGlint, getGlintColor, GLINT_THRESHOLDS } from '../../utils/glint';
-import { useGlintHint } from '../ui/GlintBadge';
 import { HoverCard, useHoverTarget } from '../ui/HoverCard';
 import { MatchSummaryCard } from './MatchSummaryCard';
 
@@ -50,7 +49,6 @@ const GlintSparkline: React.FC<{ matches: PlayerMatchSummary[]; onSelectMatch: (
   onSelectMatch,
 }) => {
   const { t } = useLanguage();
-  const glintHint = useGlintHint();
   const hover = useHoverTarget<number>();
   const pointRefs = useRef<(SVGGElement | null)[]>([]);
   const rated = matches
@@ -83,7 +81,7 @@ const GlintSparkline: React.FC<{ matches: PlayerMatchSummary[]; onSelectMatch: (
 
   return (
     <div className="mt-3 pt-3 border-t border-slate-800/80">
-      <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1 cursor-help" title={glintHint}>
+      <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
         <span>
           {t('formGlintSparkTitle', { n: rated.length })}
         </span>
@@ -142,7 +140,6 @@ export const RecentFormCard: React.FC<RecentFormCardProps> = ({ recentMatches, o
   const { t } = useLanguage();
   const matches10 = recentMatches.slice(0, 10);
   // Mesmos agregados que a stat rail do topbar consome.
-  const glintHint = useGlintHint();
   const tiles = useHoverTarget<number>();
   const stats = computeRecentFormStats(recentMatches);
   const { wins, losses, winRate: winrate, avgGlint, glintCount } = stats;
@@ -212,7 +209,7 @@ export const RecentFormCard: React.FC<RecentFormCardProps> = ({ recentMatches, o
           <Tile
             icon={<Zap className="w-3.5 h-3.5 text-amber-400" />}
             label={t('avgGlint')}
-            title={`${t('glintSampled', { count: glintCount })}. ${glintHint}`}
+            title={t('glintSampled', { count: glintCount })}
           >
             <span className={`font-mono font-black text-base ${getGlintColor(avgGlint)}`}>{formatGlint(avgGlint)}</span>
           </Tile>

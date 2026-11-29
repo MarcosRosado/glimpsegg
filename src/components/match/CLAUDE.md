@@ -29,8 +29,8 @@ montados pelo `App.tsx` quando há `selectedMatch`.
 - **Número sem métrica não informa.** Todo valor de prêmio sai por template de i18n (`AWARD_VALUE`),
   e todo selo tem tooltip com o critério (`AWARD_HINT`).
 - **A nota dos prêmios de papel é o Glint**, formatado por `SCORE_VALUE` conforme a
-  unidade do prêmio (`GLINT`, ou `NONE` sem número; a escala `IMP` saiu em 2026-11-19). O `title` com a procedência
-  (`useGlintHint`) acompanha a nota; a coluna do placar só existe quando a partida tem nota.
+  unidade do prêmio (`GLINT`, ou `NONE` sem número; a escala `IMP` saiu em 2026-11-19). A explicação do Glint fica só
+  no `GlintBadge` (2026-11-29); a coluna do placar só existe quando a partida tem nota.
 - **Lista de destaques vazia é resultado válido.** Superlativo exige margem sobre o segundo
   colocado; "o primeiro de uma lista empatada" não é destaque.
 - **Lutas é descritiva.** Não existe "luta vencida" nem "convertida": nenhum limiar foi medido.

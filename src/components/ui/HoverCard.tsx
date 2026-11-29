@@ -18,7 +18,8 @@ import { OPEN_DELAY_MS } from './Tooltip';
  *
  * O cartão não recebe o mouse (`pointer-events: none`), como o `Tooltip`: o clique continua
  * sendo da âncora (abrir a partida, a conta, o herói). Por isso nada dentro dele depende de
- * hover — a procedência do Glint vai escrita, não num `title`.
+ * hover. A explicação do Glint não vai no cartão: desde 2026-11-29 ela mora só no popup do
+ * `GlintBadge` (decisão do dono; escrita em todo cartão, enchia o cartão à toa).
  */
 
 /** Fechar espera um pouco: passar de um item ao vizinho troca o cartão sem piscar. */

@@ -8,7 +8,7 @@ import { formatDuration, timeAgoText } from '../../utils/dotaFormatters';
 import { formatGlint } from '../../utils/glint';
 import { useLanguage } from '../../context/LanguageContext';
 import { cn } from '../../utils/cn';
-import { GlintBadge, useGlintHint } from '../ui/GlintBadge';
+import { GlintBadge } from '../ui/GlintBadge';
 import { Skeleton } from '../ui/Skeleton';
 
 /** Partidas recentes mostradas no painel. "Ver todas" leva a Partidas com o mesmo filtro. */
@@ -30,7 +30,6 @@ export const HeroDetailPanel: React.FC<{
   onOpenHeroMatches: () => void;
 }> = ({ steamAccountId, row, filters, onOpenMatch, onOpenHeroMatches }) => {
   const { t, language } = useLanguage();
-  const glintHint = useGlintHint();
   const hero = getHero(row.heroId);
   const key = `${steamAccountId}:${row.heroId}:${filters.days ?? ''}:${filters.patch?.id ?? ''}`;
   const cache = useRef(new Map<string, PlayerMatchSummary[] | null>());
@@ -106,7 +105,7 @@ export const HeroDetailPanel: React.FC<{
               <span className="text-[10px] font-mono text-slate-500">
                 {avgGpm !== null && <span className="text-yellow-300/80">{avgGpm.toLocaleString(language)} GPM</span>}
                 {avgGlint !== null && (
-                  <span className="ml-2 cursor-help" title={`${t('glintSampled', { count: rated.length })}. ${glintHint}`}>
+                  <span className="ml-2 cursor-help" title={t('glintSampled', { count: rated.length })}>
                     {t('glint')} <span className="text-amber-300/90">{formatGlint(avgGlint)}</span>
                   </span>
                 )}
@@ -145,7 +144,7 @@ export const HeroDetailPanel: React.FC<{
                     <span className="font-mono text-slate-200 w-16 tabular-nums">{m.kills}/{m.deaths}/{m.assists}</span>
                     <span className="font-mono text-yellow-300/80 w-12 tabular-nums">{m.goldPerMinute}</span>
                     <span className="w-12">
-                      <GlintBadge glint={m.glint} size="sm" />
+                      <GlintBadge glint={m.glint} size="sm" inButton />
                     </span>
                     <span className="ml-auto text-right text-[10px] text-slate-500">
                       {formatDuration(m.durationSeconds)} · {timeAgoText(m.startDateTime, t)}

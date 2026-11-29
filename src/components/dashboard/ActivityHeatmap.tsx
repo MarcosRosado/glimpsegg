@@ -7,7 +7,6 @@ import { handleHeroImageError } from '../../utils/imageFallback';
 import { activityDayKey } from '../../services/openDotaProfile';
 import { formatGlint } from '../../utils/glint';
 import { HoverCard, useHoverTarget } from '../ui/HoverCard';
-import { useGlintHint } from '../ui/GlintBadge';
 
 interface ActivityHeatmapProps {
   activityDays?: ActivityDay[];
@@ -23,7 +22,6 @@ const DAY_HERO_CAP = 8;
 
 export const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({ activityDays = [], matches = [] }) => {
   const { t, language } = useLanguage();
-  const glintHint = useGlintHint();
   const hover = useHoverTarget<number>();
   // Mesma chave UTC que montou os dias (`activityDayKey`), da mais velha à mais nova no dia.
   const byDay = useMemo(() => {
@@ -89,10 +87,7 @@ export const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({ activityDays =
           </div>
         )}
         {avgGlint !== null && (
-          <>
-            <div className="text-[11px] text-slate-300">{t('popDayGlint', { glint: formatGlint(avgGlint), count: rated.length })}</div>
-            <p className="text-[10px] leading-snug text-slate-500">{glintHint}</p>
-          </>
+          <div className="text-[11px] text-slate-300">{t('popDayGlint', { glint: formatGlint(avgGlint), count: rated.length })}</div>
         )}
       </div>
     );

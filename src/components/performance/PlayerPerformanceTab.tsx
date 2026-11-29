@@ -24,7 +24,6 @@ import {
 } from '../../utils/performanceEnricher';
 import { formatDuration, formatGold } from '../../utils/dotaFormatters';
 import { formatGlint, getGlintColor } from '../../utils/glint';
-import { useGlintHint } from '../ui/GlintBadge';
 import { handleHeroImageError, handleItemImageError, handleAbilityImageError } from '../../utils/imageFallback';
 import { getHeroAbilities } from '../../constants/abilities';
 import { Swords, Target, Clock, Zap, Coins, Layers, Timer } from 'lucide-react';
@@ -52,7 +51,6 @@ const LANE_LABEL: Record<Lane, TranslationKey | null> = {
 
 export const PlayerPerformanceTab: React.FC<PlayerPerformanceTabProps> = ({ player, match }) => {
   const { t, language } = useLanguage();
-  const glintHint = useGlintHint();
 
   // Rota: regra propria (utils/laneVerdict.ts). Sem medida, a secao do veredito some.
   const laneView = laneVerdictView(player.laningStats);
@@ -177,10 +175,7 @@ export const PlayerPerformanceTab: React.FC<PlayerPerformanceTabProps> = ({ play
         <div className="grid grid-cols-2 gap-3 shrink-0">
           {/* Glint. Sem nota, a pilula some — nunca "0". */}
           {typeof player.glint === 'number' && (
-            <div
-              className="flex flex-col items-end px-3.5 py-2 rounded-xl bg-slate-900/90 border border-slate-800 cursor-help"
-              title={glintHint}
-            >
+            <div className="flex flex-col items-end px-3.5 py-2 rounded-xl bg-slate-900/90 border border-slate-800">
               <span className="text-[10px] text-slate-400 font-mono">{t('glint')}</span>
               <div className={`text-base font-black flex items-center gap-1 mt-0.5 ${getGlintColor(player.glint)}`}>
                 <Zap className="w-4 h-4" />

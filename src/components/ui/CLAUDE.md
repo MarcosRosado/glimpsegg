@@ -7,9 +7,9 @@ Primitivos compartilhados entre telas. Nada de domínio de Dota mora aqui — s�
 | Arquivo | Papel | Consumido por |
 | --- | --- | --- |
 | `IconButton.tsx` | Botão de ícone padronizado do chrome | `Navbar` |
-| `GlintBadge.tsx` | Chip do **Glint** (0 a 100) e o hook `useGlintHint`. A procedência faz parte do chip: `title` com as métricas da medida oficial (`GLINT_MODEL.check`). O selo "beta" saiu em 2026-11-28, com o experimental. Não renderiza nada com nota nula | `MatchList`, `ScoreboardTable`; o hook também em `TeamOverviewCard`, `PlayerPerformanceTab` e na dashboard |
+| `GlintBadge.tsx` | Chip do **Glint** (0 a 100) e o hook `useGlintHint`. A procedência faz parte do chip: um popup (`Tooltip`, no lugar do `title` nativo desde 2026-11-29) com a nota, o nome da faixa, a escala de 0 a 100 com o centro e o texto da medida oficial (`GLINT_MODEL.check`). Seis faixas: estrela/caveira nos extremos de 1% (magenta), setas duplas nos 5% (`elite`/`veryLow`, verde e vermelho fortes), raio no resto. Desde 2026-11-29 o texto explicativo sai **só** daqui (decisão do dono); o hook não se usa fora do badge. Dentro de botão, `inButton` tira a parada de Tab do popup. Não renderiza nada com nota nula | `MatchList`, `ScoreboardTable`, `LastMatchCard`, `RecentMatchesCard`, `HeroDetailPanel` |
 | `EstimateChip.tsx` | Selo "estimativa" para número comparado contra constante fixa (`ROLE_BASELINE`): o `hint` diz de onde vem a estimativa e vira o `title` | `Navbar`, `ProfileHeader`, `PlayerPerformanceTab`, `AccountStats` |
-| `Tooltip.tsx` | Tooltip posicionado por portal; embrulha a âncora num `div` focável | `HeroGridMirrorScreen`, `match/NeutralItemSlot` |
+| `Tooltip.tsx` | Tooltip posicionado por portal; embrulha a âncora num `div` focável | `HeroGridMirrorScreen`, `match/NeutralItemSlot`, `GlintBadge` (com `focusable={false}` dentro de botão) |
 | `HoverCard.tsx` | **Cartão de resumo no hover** (2026-11-29): `useHoverTarget` devolve só os handlers, que vão na própria âncora (botão, `<g>` de SVG, coluna), e `HoverCard` é **um por lista**, ancorado no item ativo. Mesmo portal e mesma regra de posição do `Tooltip` (`utils/popoverPlacement.ts`). Fechar espera 80 ms, então passar ao vizinho troca o cartão sem piscar | `RecentFormCard`, `ActivityHeatmap`, `TeammatesCard`, `HeroShareCard` |
 | `Skeleton.tsx` | `Skeleton` (bloco pulsante), `SkeletonCard` (moldura com o anúncio para leitor de tela) e `SkeletonRows` (linhas de lista). Só na **primeira** carga; recarga com dado na tela usa `opacity-60` | seções, `MatchSkeleton`, `HomeSkeleton`, `HeroDetailPanel` |
 | `LoadError.tsx` | `LoadErrorNotice` (a faixa vermelha com a mensagem e "tentar de novo", que gira com `retrying`) e `LoadErrorCard` (o cartão com o título do que não veio e a faixa). Cartão cuja chamada falhou **fica**, com o erro dentro; carregado e vazio é outra regra | `AccountStats`, `AccountSection`, `HomeSection`, `MatchesSection`, `HeroesSection` |
@@ -25,8 +25,9 @@ Primitivos compartilhados entre telas. Nada de domínio de Dota mora aqui — s�
   uma segunda parada de Tab por item e não pode existir dentro de um SVG. E o cartão substitui o
   `title` da âncora: deixar os dois mostra dois balões.
 - **Os dois balões não recebem o mouse** (`pointer-events: none`): o clique continua sendo da
-  âncora. Por isso nada dentro deles pode depender de hover — a procedência do Glint vai
-  escrita no cartão (o texto inteiro de `useGlintHint`), não num `title` que nunca abriria.
+  âncora. Por isso nada dentro deles pode depender de hover. A explicação do Glint **não** vai
+  no cartão (estava escrita no rodapé e enchia o cartão à toa; saiu em 2026-11-29): ela fica só
+  no popup do `GlintBadge`.
 
 ## Ao sair um patch
 
