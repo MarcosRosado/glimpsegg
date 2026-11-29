@@ -32,7 +32,7 @@
  * uma tarde (14h-19h UTC de 25/11); a rotina diaria mede a janela nova desde o quarto
  * congelamento.
  *
- * MEDIDA OFICIAL (o que o tooltip cita, em `check`): 7.42a fora dos tres congelamentos,
+ * MEDIDA OFICIAL (a da v5.1; o `check` do modelo no ar segura a frase do tooltip sobre o KDA): 7.42a fora dos tres congelamentos,
  * `measure-glint.cjs --patch 7.42a`, log de 2026-11-28:
  *   ordem dentro do time contra a referencia (Spearman): detalhe 0,533 | lista 0,478 | KDA 0,389
  *   lista x detalhe r 0,974 | correlacao com a duracao 0,00 | mediana por posicao 52 51 51 49 48
@@ -76,10 +76,12 @@ export const GLINT_MODEL = {
   target: 'contrib',
   trainMatches: 17333,
   /**
-   * O que o tooltip cita. `kind: 'internal'`: a CONFERENCIA INTERNA da v5.3 — 3,386 partidas
+   * A medida do modelo no ar. `kind: 'internal'`: a CONFERENCIA INTERNA da v5.3 — 3,386 partidas
    * (id % 5 === 0) fora da parte em que os nos, a tabela de rota e os limiares foram tirados, mas
-   * dentro do bloco final; o tooltip diz isso. Vira `'official'` quando a medida em partidas novas
-   * passar. `teamRho*`: Spearman dentro do time contra a referencia. A medida oficial da v5.1
+   * dentro do bloco final. Vira `'official'` quando a medida em partidas novas passar. Desde
+   * 2026-11-29 o tooltip nao cita numero nem tipo de medida (pedido do dono): so diz que a nota
+   * aponta quem decidiu o jogo melhor do que o KDA, o que exige `teamRhoList > teamRhoKda` (teste).
+   * `teamRho*`: Spearman dentro do time contra a referencia. A medida oficial da v5.1
    * (2026-11-28, 9.724 partidas de 7.42a) dava 0,533 | 0,478 | 0,389.
    */
   check: {

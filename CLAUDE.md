@@ -248,10 +248,12 @@ o que decide se ela **fica** é a medida em partidas novas, com a regra escrita 
 (`docs/PROPOSTA-REGUA-GLINT.md`, "v5.3: regra para ficar"). Falhou, volta a v5.1 — o mesmo
 `GLINT_MODEL` sem `positionScale` e `laneGivenPosition`. Sem o rótulo, o que segura a nota é isto:
 
-- **A procedência mora no badge.** O `GlintBadge` (`components/ui/`) carrega o tooltip com a
-  medida de `GLINT_MODEL.check`: a oficial, em partidas que o ajuste não viu, ou — com
-  `kind: 'internal'`, como na v5.3 até a medida dela sair — a conferência interna, com texto
-  próprio (`glintHintInternal`) que não diz "que o ajuste não viu". Desde 2026-11-29, por
+- **A procedência mora no badge.** O `GlintBadge` (`components/ui/`) carrega o tooltip, desde
+  2026-11-29 em linguagem de jogador (pedido do dono): com quem a nota compara (o mesmo herói, em
+  qualquer rank), onde fica o meio e o que a medida achou ("aponta quem decidiu o jogo melhor do
+  que o KDA"), sem ρ, percentil nem contagem de partidas. A frase do KDA é segurada por teste
+  (`GLINT_MODEL.check.teamRhoList > teamRhoKda`); o tipo de medida (`check.kind`, conferência
+  interna na v5.3) fica nos docs e no bloco, não no app. Desde 2026-11-29, por
   decisão do dono, **só ele** carrega o texto: repetido em cartão de hover, média, coluna e
   rótulo, enchia a tela à toa. Não recolocar `useGlintHint()` fora do badge. O selo "beta" saiu;
   a procedência no badge, não. O badge tem cinco faixas por taxa de disparo (pedido do dono,

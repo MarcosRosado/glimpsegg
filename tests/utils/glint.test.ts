@@ -209,6 +209,13 @@ describe('computeGlint', () => {
     expect(getGlintIconKind(50)).toBe('ZAP');
   });
 
+  it('o tooltip diz que a nota aponta quem decidiu o jogo melhor do que o KDA: a medida tem de bater', () => {
+    // A frase nao cita numero (pedido do dono, 2026-11-29); quem a segura é este teste. Reajuste
+    // que perca do KDA na lista (o caminho mais fraco) troca o texto, nao o teste.
+    expect(GLINT_MODEL.check.teamRhoList).toBeGreaterThan(GLINT_MODEL.check.teamRhoKda);
+    expect(GLINT_MODEL.check.teamRhoDetail).toBeGreaterThan(GLINT_MODEL.check.teamRhoKda);
+  });
+
   it('faixas do badge: meio com 75%, muito alto e muito baixo, extremos por cima', () => {
     const t = GLINT_THRESHOLDS;
     expect(getGlintIconKind(t.veryHigh)).toBe('VERY_HIGH');

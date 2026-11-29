@@ -4,7 +4,6 @@ import { useLanguage } from '../../context/LanguageContext';
 import type { TranslationKey } from '../../i18n/translations';
 import { Tooltip } from './Tooltip';
 import {
-  GLINT_MODEL,
   GLINT_MEDIAN,
   formatGlint,
   getGlintBadgeStyle,
@@ -16,7 +15,7 @@ import {
  * O chip do Glint, em um lugar so — substitui o `ImpBadge` desde que a STRATZ saiu.
  *
  * A procedencia faz parte do chip, nao de quem o usa: o popup (`Tooltip`) explica o que a nota é
- * (`utils/glint.ts`) e traz as metricas da medida oficial, entao quem renderiza nao consegue
+ * (`utils/glint.ts`) e o que a medida achou, entao quem renderiza nao consegue
  * exibir a nota sem ela. O selo "beta" saiu em 2026-11-28, quando a v5.1 passou a regua na 7.42a
  * (decisao do dono); o tooltip ficou. `glint` nulo ou ausente nao renderiza nada — nunca "0".
  */
@@ -33,24 +32,16 @@ const ICONS: Record<GlintIconKind, typeof Zap> = {
 };
 
 /**
- * Os numeros do tooltip, tirados do proprio modelo: mudam sozinhos a cada reajuste. O ρ é o da
- * LISTA (nota sem posicao), o mais fraco dos dois — o mesmo criterio conservador de antes, que
- * citava o "sem papel". Desde 2026-11-28 é a MEDIDA OFICIAL, em partidas que o ajuste nao viu
- * (`GLINT_MODEL.check`); antes era a conferencia interna, e o texto dizia "ainda em ajuste".
- * Desde a v5.3 (2026-11-29, no ar por decisao do dono antes da medida) volta a ser a conferencia
- * interna, com o texto proprio (`glintHintInternal`), ate a medida em partidas novas passar.
+ * O texto do popup, em linguagem de jogador (pedido do dono, 2026-11-29): com o que a nota
+ * compara (mesmo herói, qualquer rank), onde fica o meio e o resultado da medida ("aponta quem
+ * decidiu o jogo melhor do que o KDA"), sem ρ, sem percentil e sem contagem de partidas. Os
+ * numeros da medida ficam em `GLINT_MODEL.check` e nos docs; a frase sobre o KDA é segurada por
+ * teste (`check.teamRhoList > check.teamRhoKda`), entao um reajuste que perca do KDA fica vermelho
+ * em vez de deixar o popup mentindo.
  */
 function useGlintHint(): string {
-  const { t, language } = useLanguage();
-  const fmt = (n: number) => n.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  // Conferencia interna (v5.3, ate a medida oficial sair) nao pode dizer "partidas que o ajuste
-  // nao viu": as do holdout entraram no bloco final.
-  return t(GLINT_MODEL.check.kind === 'internal' ? 'glintHintInternal' : 'glintHint', {
-    rho: fmt(GLINT_MODEL.check.teamRhoList),
-    kda: fmt(GLINT_MODEL.check.teamRhoKda),
-    matches: GLINT_MODEL.check.matches.toLocaleString(language),
-    center: GLINT_MEDIAN,
-  });
+  const { t } = useLanguage();
+  return t('glintHint', { center: GLINT_MEDIAN });
 }
 
 /** O nome da faixa no popup. O raio (o miolo, 75% das notas) nao tem nome: o numero basta. */
