@@ -100,6 +100,14 @@ parado).
 
 ## Agendamento (a rotina sozinha, todo dia das 17h00 às 20h57)
 
+> **Desligado em 2026-11-28** (decisão do dono, depois do Glint sair do experimental):
+> `systemctl --user disable --now glimpsegg-gabarito.timer`. As unidades continuam em
+> `~/.config/systemd/user/` e nada em `.gabarito/` foi apagado; religar é
+> `systemctl --user enable --now glimpsegg-gabarito.timer`. O último log é o de 2026-11-28.
+> Com isso a seção "janela nova" da 7.42a (depois do quarto congelamento) **nunca encheu**: o
+> cursor ficou no topo, sem partida colhida depois dele. Rodar à mão o
+> `collect-pairs.cjs` ou o `collect-daily.sh` continua funcionando.
+
 `scripts/collect-daily.sh` faz a rotina acima sem ninguém: colhe 7.42a até o saldo do dia chegar
 em `APP_RESERVE`, roda o aceite e o critério de corte, e grava tudo em
 `.gabarito/logs/AAAA-MM-DD.log`. Quatro limites, todos de propósito:

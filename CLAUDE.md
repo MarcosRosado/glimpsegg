@@ -229,7 +229,8 @@ do KDA, R2 em 98% de 121 heróis, lista × detalhe r 0,974, correlação com a d
 o dono tirou o rótulo de experimental/beta (2026-11-28).** Ressalva registrada: as 9.724 partidas
 são de uma tarde só (14h–19h UTC de 25/11 — a trilha desce a partir do topo em que abriu); no mesmo
 dia veio o quarto congelamento (`.gabarito/glint-seen-2026-11-28.json`), o cursor voltou ao topo e
-a rotina mede a janela nova à parte (`docs/COLETA-GABARITO.md`, "Trilha 7.42a"). Sem o rótulo,
+a rotina mede a janela nova à parte (`docs/COLETA-GABARITO.md`, "Trilha 7.42a") — mas a rotina
+diária foi **desligada** na mesma noite, por decisão do dono, então essa medida está parada. Sem o rótulo,
 o que segura a nota é isto:
 
 - **Todo número de Glint sai com a procedência.** O `GlintBadge` (`components/ui/`) carrega o
