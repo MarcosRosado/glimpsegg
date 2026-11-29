@@ -34,6 +34,13 @@
  * com `--model .gabarito/glint-candidate-2026-11-22-v5.json --seen <as duas primeiras>`. A posicao
  * vai para o `computeGlint` junto com o papel: o deslocamento por posicao da v5.1 depende dela.
  *
+ * O QUARTO CONGELAMENTO (2026-11-28, `.gabarito/glint-seen-2026-11-28.json`, 17.341 partidas,
+ * tudo em disco) veio quando a v5.1 saiu do experimental, depois de passar em 9.724 partidas de
+ * 7.42a — todas de 14h-19h UTC de 25/11. O cursor da 7.42a voltou ao topo no mesmo dia, e
+ * `--patch 7.42a --seen <as quatro listas>` mede so a janela nova. O padrao sem flag continua com
+ * as tres listas: é a medida que aprovou a v5.1. Reajuste do modelo daqui em diante pode olhar
+ * tudo da quarta lista, e mede em partidas de depois de um quinto congelamento.
+ *
  * QUEM É MEDIDO.
  *  - `glint`: a funcao do app (`computeGlint`, carregada de src/utils/glint.ts pelo
  *    `runnerImport` do Vite — uma copia dos pesos aqui mediria outra nota), pesos por papel.

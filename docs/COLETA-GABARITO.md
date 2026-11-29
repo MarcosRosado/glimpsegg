@@ -82,6 +82,22 @@ de corte, benchmarks próprios, referência de contribuição e a medida oficial
 indiferente; para as curvas próprias da Fase 2, é mistura de dois balanceamentos no mesmo patch,
 a mesma que os agregados da OpenDota fazem.
 
+**Cursor de volta ao topo (2026-11-28).** A trilha anda pouco: de 25 a 28/11 ela desceu só de
+19h a 14h UTC de **25/11** (9.724 partidas de 7.42a, ~1h15 de jogo por dia de coleta), então
+quatro dias de rotina aprofundaram a mesma tarde — e foi nessa tarde que o Glint passou a régua e
+saiu do experimental. Para a medida seguinte ver outros dias, no mesmo dia veio o **quarto
+congelamento** (`.gabarito/glint-seen-2026-11-28.json`, tudo em disco, 17.341 partidas) e o
+cursor da 7.42a foi **apagado** do índice, que é como a trilha mais nova volta ao topo (era
+9105134753; cópia do índice antes da mudança em
+`.gabarito/pairs/index-antes-do-topo-2026-11-28.json`). A seção "Glint no ar (v5.1) em 7.42a,
+janela nova" do log mede só o que entrou depois, a partir de 500 partidas.
+
+Ao descer de novo, a trilha só volta a encostar no trecho já colhido (ids 9105134753 a
+~9105358832) depois de semanas, a esse ritmo. Ali as partidas já gravadas são puladas sem custo,
+mas cada página ainda gasta uma chamada para atravessar ~2.200 páginas: se a trilha chegar lá,
+recolocar o cursor em 9105134753 à mão (`cursors["7.42a"]` no `index.json`, com o coletor
+parado).
+
 ## Agendamento (a rotina sozinha, todo dia das 17h00 às 20h57)
 
 `scripts/collect-daily.sh` faz a rotina acima sem ninguém: colhe 7.42a até o saldo do dia chegar
