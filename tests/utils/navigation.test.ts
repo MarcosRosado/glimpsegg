@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifySearchInput, initialMatchView } from '../../src/utils/navigation';
+import { classifySearchInput, initialMatchView, isSwitchingProfile } from '../../src/utils/navigation';
 import { referenceMatch } from '../support/fixtureMatches';
 
 /** A mesma partida real, como se a OpenDota ainda nao tivesse analisado o replay. */
@@ -71,5 +71,21 @@ describe('classifySearchInput', () => {
     expect(classifySearchInput('Miracle-')).toEqual({ kind: 'ACCOUNT' });
     expect(classifySearchInput('0')).toEqual({ kind: 'ACCOUNT' });
     expect(classifySearchInput('')).toEqual({ kind: 'ACCOUNT' });
+  });
+});
+
+describe('isSwitchingProfile', () => {
+  it('perfil de outra conta na tela enquanto a nova carrega: troca (skeleton)', () => {
+    expect(isSwitchingProfile('111', '222')).toBe(true);
+  });
+
+  it('recarga da mesma conta não é troca: o dado fica na tela', () => {
+    expect(isSwitchingProfile('111', '111')).toBe(false);
+  });
+
+  it('nada carregando, ou nada na tela (primeira carga tem regra própria): não é troca', () => {
+    expect(isSwitchingProfile('111', null)).toBe(false);
+    expect(isSwitchingProfile(null, '222')).toBe(false);
+    expect(isSwitchingProfile(undefined, undefined)).toBe(false);
   });
 });

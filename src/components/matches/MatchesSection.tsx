@@ -4,7 +4,8 @@ import type { PatchWindow, PlayerMatchSummary } from '../../types/dota';
 import { fetchPlayerMatchesPage, RECENT_MATCHES_LIMIT } from '../../services/openDotaProfile';
 import { useLanguage } from '../../context/LanguageContext';
 import { MatchList } from '../dashboard/MatchList';
-import { Skeleton, SkeletonCard, SkeletonRows } from '../ui/Skeleton';
+import { MatchListSkeleton } from '../layout/SectionSkeleton';
+import { cn } from '../../utils/cn';
 import { LoadErrorCard, LoadErrorNotice } from '../ui/LoadError';
 import { PeriodPatchFilter, toMatchFilters, usePatchWindows, type PeriodDays } from '../filters/PeriodPatchFilter';
 
@@ -109,20 +110,22 @@ export const MatchesSection: React.FC<{
       {failed && matches.length > 0 && <LoadErrorNotice message={t('matchesLoadError')} onRetry={retry} />}
 
       {loading && matches.length === 0 ? (
-        <SkeletonCard>
-          <Skeleton className="h-5 w-56 mb-5" />
-          <SkeletonRows rows={8} />
-        </SkeletonCard>
+        <MatchListSkeleton />
       ) : failed && matches.length === 0 ? (
         <LoadErrorCard title={t('navMatches')} message={t('matchesLoadError')} onRetry={retry} />
       ) : (
-        <MatchList
-          matches={matches}
-          selectedMatchId={null}
-          heroFilterId={heroFilterId}
-          onClearHeroFilter={onClearHeroFilter}
-          onSelectMatch={onSelectMatch}
-        />
+        // Troca de filtro com a lista anterior na tela: ela fica, esmaecida, até a nova chegar.
+        // Antes ficava igual, sem sinal, e parecia o resultado do filtro novo. O "carregar mais"
+        // não esmaece: as linhas que estão ali continuam valendo, e o botão já gira.
+        <div className={cn('transition-opacity', loading && lastRequest.current.replace && 'opacity-60')} aria-busy={loading || undefined}>
+          <MatchList
+            matches={matches}
+            selectedMatchId={null}
+            heroFilterId={heroFilterId}
+            onClearHeroFilter={onClearHeroFilter}
+            onSelectMatch={onSelectMatch}
+          />
+        </div>
       )}
 
       {hasMore && !failed && matches.length > 0 && (

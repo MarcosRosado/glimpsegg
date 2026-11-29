@@ -7,11 +7,14 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useGamePatch } from '../../hooks/useGamePatch';
 import { IconButton } from '../ui/IconButton';
 import { EstimateChip } from '../ui/EstimateChip';
+import { Skeleton } from '../ui/Skeleton';
 import { PatchTransitionNotice } from '../ui/PatchTransitionNotice';
 
 interface NavbarProps {
   profile: PlayerProfileSummary | null;
   isLoading: boolean;
+  /** Um perfil está a caminho: sem perfil na tela, o chip vira skeleton. */
+  profileLoading?: boolean;
   isViewingDifferentAccount?: boolean;
   configuredSteamId?: string;
   configuredProfileName?: string;
@@ -31,6 +34,7 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   profile,
   isLoading,
+  profileLoading = false,
   isViewingDifferentAccount = false,
   configuredSteamId,
   configuredProfileName,
@@ -47,6 +51,16 @@ export const Navbar: React.FC<NavbarProps> = ({
     <header className="sticky top-0 z-40 bg-[#080c14]/95 backdrop-blur-md border-b border-slate-800/80">
       <div className="w-full px-4 sm:px-6 h-12 flex items-center gap-3">
         {/* `min-w-0` é o que permite o nome truncar em vez de empurrar as ações para fora. */}
+        {/* Perfil a caminho (primeira carga ou troca de conta): a forma do chip, nunca o nome da
+            conta anterior. */}
+        {!profile && profileLoading && (
+          <div className="flex items-center gap-2.5" aria-hidden>
+            <Skeleton className="w-7 h-7 rounded-lg" />
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-4 w-16" />
+          </div>
+        )}
+
         {profile && rankInfo && (
           <div className="flex items-center gap-2.5 min-w-0">
             {isViewingDifferentAccount && onReturnToConfiguredAccount && (

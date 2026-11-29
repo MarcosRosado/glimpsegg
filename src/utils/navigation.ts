@@ -69,3 +69,14 @@ export function classifySearchInput(raw: string): SearchIntent {
   if (n > MAX_ACCOUNT_ID) return { kind: 'MATCH', matchId: String(n) };
   return { kind: 'AMBIGUOUS', matchId: String(n) };
 }
+
+/**
+ * O perfil na tela é de OUTRA conta que a que está carregando (clique num companheiro, busca,
+ * histórico, voltar à conta configurada). Aí a tela não pode seguir com o perfil anterior,
+ * nem esmaecido: a lista de partidas e os cartões seriam de outra pessoa sob o nome que o
+ * jogador acabou de escolher. A seção vira skeleton até o perfil novo chegar ou falhar.
+ * Recarga da MESMA conta segue a regra de recarga (dado na tela, `opacity-60`).
+ */
+export function isSwitchingProfile(onScreenId: string | null | undefined, loadingId: string | null | undefined): boolean {
+  return !!onScreenId && !!loadingId && onScreenId !== loadingId;
+}

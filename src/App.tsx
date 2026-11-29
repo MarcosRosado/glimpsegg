@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
 import { Navbar } from './components/layout/Navbar';
 import { BrandMark } from './components/brand/BrandMark';
 import { BrandLockup } from './components/brand/BrandLockup';
@@ -15,7 +15,7 @@ import { HomeSection } from './components/home/HomeSection';
 import { MatchesSection } from './components/matches/MatchesSection';
 import { HeroesSection } from './components/heroes/HeroesSection';
 import { AccountSection } from './components/account/AccountSection';
-import { classifySearchInput, initialMatchView, type MatchTab } from './utils/navigation';
+import { classifySearchInput, initialMatchView, isSwitchingProfile, type MatchTab } from './utils/navigation';
 import { ScoreboardTable } from './components/match/ScoreboardTable';
 import { AdvantageTimeline } from './components/match/AdvantageTimeline';
 import { TeamOverviewCard } from './components/match/TeamOverviewCard';
@@ -45,7 +45,7 @@ import { Sparkles, DownloadCloud, UserX, AlertTriangle, X } from 'lucide-react';
 
 import { useHeroGridSync } from './hooks/useHeroGridSync';
 import { MatchSkeleton } from './components/match/MatchSkeleton';
-import { HomeSkeleton } from './components/home/HomeSkeleton';
+import { SectionSkeleton } from './components/layout/SectionSkeleton';
 
 /**
  * As duas telas do layout espelho, dentro da seção `HERO_GRID` da barra lateral.
@@ -92,6 +92,14 @@ function MainAppContent() {
    * falha reabria o onboarding inteiro com a conta já salva.
    */
   const [profileLoadFailedFor, setProfileLoadFailedFor] = useState<string | null>(null);
+  /**
+   * Conta cujo perfil está a caminho. Com o perfil de OUTRA conta na tela, a seção vira
+   * skeleton (`isSwitchingProfile`): antes o perfil anterior ficava inteiro, sem sinal nenhum,
+   * até o novo chegar, e a lista de partidas parecia a do amigo desatualizada.
+   */
+  const [loadingProfileId, setLoadingProfileId] = useState<string | null>(null);
+  /** Só a última troca de conta escreve: um perfil lento que chega depois não volta à tela. */
+  const profileRunRef = useRef(0);
   const [profileHistory, setProfileHistory] = useState<ProfileHistoryItem[]>([]);
   const [selectedMatch, setSelectedMatch] = useState<MatchDetails | null>(null);
   /** Partida sendo buscada: mostra o `MatchSkeleton` até o detalhe chegar (ou falhar). */
@@ -349,9 +357,12 @@ function MainAppContent() {
    * seria o valor ANTIGO e o `seasonRank` da conta nova não seria guardado.
    */
   const loadProfileData = async (steamId: string, configuredIdOverride?: string): Promise<boolean> => {
+    const run = ++profileRunRef.current;
     setIsLoading(true);
+    setLoadingProfileId(steamId);
     try {
       const data = await fetchPlayerProfile(steamId);
+      if (run !== profileRunRef.current) return false;
       if (!data || !data.steamAccountId) throw new Error('profile unavailable');
       setProfile(data);
       setProfileLoadFailedFor(null);
@@ -362,6 +373,7 @@ function MainAppContent() {
       upsertProfileHistory(data);
       return true;
     } catch (err) {
+      if (run !== profileRunRef.current) return false;
       console.error('Error loading profile:', err);
       // O "atualizar" da mesma conta que falha mantém a tela que já estava; conta diferente
       // não pode ficar com o perfil da anterior na tela, e cai no aviso de falha.
@@ -370,7 +382,10 @@ function MainAppContent() {
       showToast(t('profileLoadErrorTitle'));
       return false;
     } finally {
-      setIsLoading(false);
+      if (run === profileRunRef.current) {
+        setIsLoading(false);
+        setLoadingProfileId(null);
+      }
     }
   };
 
@@ -429,8 +444,9 @@ function MainAppContent() {
       const res = await resolveSteamId(input);
       if (res.success && res.steamAccountId) {
         setCurrentSteamId(res.steamAccountId);
-        const ok = await loadProfileData(res.steamAccountId);
+        // Fecha a partida antes: o skeleton da troca de conta fica na seção, escondida atrás dela.
         setSelectedMatch(null);
+        const ok = await loadProfileData(res.steamAccountId);
         if (ok) showToast(t('profileLoaded', { name: res.personaname || res.steamAccountId }));
       } else {
         // `res.error` é texto técnico em inglês (do resolver ou do main): nunca vai para a tela.
@@ -577,6 +593,7 @@ function MainAppContent() {
   };
 
   const showMatchSkeleton = loadingMatchId !== null && selectedMatch?.id !== loadingMatchId;
+  const switchingProfile = isSwitchingProfile(profile?.steamAccountId, loadingProfileId);
 
   /**
    * Aviso de OpenDota instável (5xx medido) ou lenta (carregamento de tela inteira acima de
@@ -586,7 +603,7 @@ function MainAppContent() {
    */
   const openDotaHealth = useSyncExternalStore(subscribeOpenDotaHealth, getOpenDotaHealth);
   const [dismissedOpenDotaNoticeAt, setDismissedOpenDotaNoticeAt] = useState<number | null>(null);
-  const waitingOnFirstLoad = isAppInitializing || (!profile && isLoading) || showMatchSkeleton;
+  const waitingOnFirstLoad = isAppInitializing || (!profile && isLoading) || switchingProfile || showMatchSkeleton;
   const [slowFirstLoad, setSlowFirstLoad] = useState(false);
   useEffect(() => {
     if (!waitingOnFirstLoad) {
@@ -882,7 +899,8 @@ function MainAppContent() {
         )}
 
         <Navbar
-          profile={profile}
+          profile={switchingProfile ? null : profile}
+          profileLoading={loadingProfileId !== null}
           isLoading={isLoading}
           isViewingDifferentAccount={isViewingDifferentAccount}
           configuredSteamId={configuredSteamId}
@@ -923,8 +941,10 @@ function MainAppContent() {
                 <HeroGridTab sync={heroGridSync} onOpenMirror={() => setHeroGridView('MIRROR')} />
               )}
             </div>
-          ) : !profile && isLoading ? (
-            <HomeSkeleton />
+          ) : (!profile && isLoading) || switchingProfile ? (
+            /* Primeira carga, ou outra conta a caminho: o perfil anterior não fica na tela, nem
+               esmaecido. O skeleton tem a forma da seção aberta. */
+            <SectionSkeleton section={section} />
           ) : !profile && profileLoadFailedFor ? (
             /* Conta salva, perfil que não veio: falha, não "sem conta". */
             <div role="alert" className="flex flex-col items-center justify-center py-28 text-center space-y-5 animate-in fade-in duration-300">

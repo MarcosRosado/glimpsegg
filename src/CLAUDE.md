@@ -28,8 +28,12 @@ principal com a última partida e as recentes, coluna lateral de cartões pequen
 
 **Carregamento tem forma.** Primeira carga mostra skeleton (`ui/Skeleton.tsx`) no formato do que
 vai chegar: `MatchSkeleton` ao abrir partida (`loadingMatchId`; recarga da mesma partida não troca
-a tela), `HomeSkeleton` enquanto o perfil chega, e linhas nas seções. Recarga com dado na tela
-segue com `opacity-60`. Falha mostra aviso com "tentar de novo", nunca área em branco — e o
+a tela), `layout/SectionSkeleton` (na forma da seção aberta) enquanto o perfil chega, e linhas nas seções.
+Recarga com dado na tela segue com `opacity-60`. **Troca de conta não é recarga** (2026-11-29):
+com o perfil de outra conta na tela (`loadingProfileId`, `isSwitchingProfile`), a seção vira
+skeleton e o topo esconde o nome, porque o dado anterior é de outra pessoa; antes ele ficava
+inteiro e sem sinal até o novo chegar. Só a última troca escreve (`profileRunRef`): um perfil
+lento que chega depois não volta à tela. Falha mostra aviso com "tentar de novo", nunca área em branco — e o
 **cartão fica**, com o título e o erro dentro (`ui/LoadError.tsx`): cartão que sumia na falha
 deixava a tela igual à de uma conta sem dado.
 
