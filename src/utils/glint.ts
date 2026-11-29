@@ -465,9 +465,14 @@ export function getGlintBadgeStyle(glint: number): { bg: string; text: string; b
   if (glint <= GLINT_THRESHOLDS.extremeLow) {
     return { bg: 'bg-fuchsia-900/40', text: 'text-fuchsia-300', border: 'border-fuchsia-500/50' };
   }
-  // "Muito alto"/"muito baixo": o verde e o vermelho no tom mais forte, sem sair da escala — o
-  // magenta continua exclusivo dos extremos.
-  if (glint >= GLINT_THRESHOLDS.veryHigh) return { bg: 'bg-emerald-500/25', text: 'text-emerald-100', border: 'border-emerald-400/60' };
+  // "Muito alto" é PLATINADO (prata clara com brilho frio), pedido do dono em 2026-11-29: no verde
+  // forte ele ficava parecido demais com o "muito baixo" (os dois com texto quase branco) e pouco
+  // separado do verde do meio. Dourado foi descartado porque a faixa logo abaixo do meio ja é
+  // ambar: ficaria da mesma familia de "abaixo da media". "Muito baixo" segue no vermelho forte;
+  // o magenta continua exclusivo dos extremos.
+  if (glint >= GLINT_THRESHOLDS.veryHigh) {
+    return { bg: 'bg-gradient-to-br from-slate-100/30 via-slate-300/15 to-sky-200/20', text: 'text-white', border: 'border-slate-200/70' };
+  }
   if (glint <= GLINT_THRESHOLDS.veryLow) return { bg: 'bg-rose-500/25', text: 'text-rose-100', border: 'border-rose-400/60' };
   // O degrau do `strong` (72) saiu do badge: é o mesmo corte do "muito alto". Continua no
   // `getGlintColor`.

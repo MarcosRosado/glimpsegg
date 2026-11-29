@@ -219,8 +219,9 @@ describe('computeGlint', () => {
     expect(getGlintIconKind(t.veryLow + 1)).toBe('ZAP');
     expect(getGlintIconKind(100)).toBe('STAR');
     expect(getGlintIconKind(0)).toBe('SKULL');
-    // Magenta é so dos extremos; muito alto e muito baixo ficam no verde e no vermelho.
-    expect(getGlintBadgeStyle(t.veryHigh).bg).toMatch(/emerald/);
+    // Magenta é so dos extremos; muito alto é platinado (nem verde nem ambar), muito baixo vermelho.
+    expect(getGlintBadgeStyle(t.veryHigh).bg).toMatch(/slate/);
+    expect(getGlintBadgeStyle(t.veryHigh).bg).not.toMatch(/emerald|amber|yellow/);
     expect(getGlintBadgeStyle(t.veryLow).bg).toMatch(/rose/);
     expect(getGlintBadgeStyle(t.extremeHigh).bg).toMatch(/fuchsia/);
     expect(getGlintBadgeStyle(t.extremeLow).bg).toMatch(/fuchsia/);
