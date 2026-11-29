@@ -11,19 +11,15 @@ English (en-US).
 
 ## Why it exists
 
-GlimpseGG started as a way to **keep up to date what STRATZ used to show**. STRATZ stopped receiving
-updates, and the cost shows up on every patch — new heroes and items never make it into the
-datasets, so matches containing them are displayed incorrectly and fall out of any analysis.
+A finished match leaves a lot of numbers behind. GlimpseGG turns them into a read you can act on:
+how your lane went, what your deaths cost, which fights moved the game and how much you weighed
+on the result. Every number on screen says where it came from.
 
-The first versions read from the STRATZ API and required a personal token. That is no longer the
-case: **the app makes no call to STRATZ and needs no token.** Profile, match and meta data come from
-OpenDota, which is public; hero and item art comes from Valve.
-
-The screens, and the kind of read they try to give, remain **inspired by STRATZ** — credit where it
-is due. What GlimpseGG cannot do is reproduce STRATZ's own numbers, and it does not pretend to: the
-impact score shown here is called **Glint**. It is GlimpseGG's own, and it is neither STRATZ's IMP
-nor claimed to match it. It is measured against its own yardstick — how much each player added to
-the win — on matches the fit never saw, and every number carries that measurement in its tooltip.
+The app is deliberately small. There is no backend, no account and no token: it is a desktop
+client that reads OpenDota, which is public, and Valve's art. What OpenDota cannot back is hidden,
+never estimated. The app's own numbers, the **Glint** impact score and the lane verdict, follow
+published rules and were measured on matches the fit never saw. The Glint formula is below, in
+[How Glint is calculated](#how-glint-is-calculated).
 
 ## Features
 
@@ -35,8 +31,14 @@ grid** — that collapses into an icon rail.
 days. The side one has recent form with a Glint line, a ring of the heroes in your last 25 or 100
 matches colored by winrate and teammates (click one to open their account).
 
+**Summary on hover** — hover a match in recent form, a point of the Glint line or of the Account
+chart and a card shows the hero, result, duration, K/D/A, GPM, Glint and the items with the
+neutral item; the click opens the match. The Glint line also works from the keyboard (arrows
+switch matches, Enter opens). A day of activity shows the heroes you played, a slice of the hero
+ring your record with that hero, and a teammate how many matches you played against them.
+
 **Matches, Heroes, Account**
-- Match list that loads past the first 40, filtered by period and patch
+- Match list that loads past the first 40, filtered by period and patch, with the neutral item on every row
 - Your record on every hero, by period and patch, with the hero you pick and its latest matches beside the list
 - Your Glint, win rate and farm over time, plus career totals (each with its own sample size), records, and breakdowns by patch, queue, lane and side
 
@@ -50,7 +52,9 @@ matches colored by winrate and teammates (click one to open their account).
   - `FIGHTS` — what each team fight cost each side and which objectives fell after it
   - `VISION` — real wards on the minimap, with lifetime, placer, dewards and coverage
   - `COACHING` — deterministic diagnosis; every card states where its number comes from
-- **Glint** — the per-player impact score (see [Why it exists](#why-it-exists))
+- **Neutral items** — the scoreboard and My game show the neutral item with the enchantment
+  picked for it, and every swap during the match with its minute
+- **Glint** — the per-player impact score (see [How Glint is calculated](#how-glint-is-calculated))
 
 What each tab shows depends on what OpenDota has for that match. When a piece of data is missing,
 the section is hidden — it is never estimated. Build recommendations and minute-by-minute coaching
@@ -62,6 +66,86 @@ them.
   anything else in the file changed
 - Ordered by GlimpseScore, which blends the patch's meta win rate with your own history
 - Needs no token — the meta win rate comes from OpenDota
+
+## How Glint is calculated
+
+Glint is a score from 0 to 100 for one player in one match. It estimates how much the player added
+to the win, and its center is 50.
+
+**Inputs.** Eight percentiles that OpenDota computes for every player of an analyzed match: where
+the player landed, among matches of the **same hero** (whole match, all ranks), in gold per
+minute, XP per minute, kills, deaths, assists, last hits, denies and hero damage, all per minute.
+Each percentile `p` goes from 0 to 1. Deaths are inverted: fewer deaths, higher percentile.
+
+**Formula.** With the player's position `k` (1 to 5) known, the role `r` is core for positions 1–3
+and support for 4–5:
+
+```
+raw(r) = w0(r) + Σ wi(r) · pi  +  d · min(T, 60)        i = 1..8
+Glint  = round( clamp( raw(r) + o(k), 0, 100 ) )
+```
+
+`T` is the match duration in minutes and `d = −0.438` points per minute. The percentile compares
+the player with the same hero at any duration, and a long match inflates per-minute stats; the
+duration term removes that bias.
+
+Weights of the current model (v5.1, fitted on 2026-11-24):
+
+| Weights | w0 | GPM | XPM | Kills | Deaths | Assists | Last hits | Denies | Hero damage |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| core | 17.79 | 27.71 | 22.03 | 9.69 | 22.97 | 4.16 | 0 | 0 | 3.49 |
+| support | 34.62 | 9.62 | 0 | 22.75 | 14.33 | 17.34 | 1.94 | 1.63 | 0 |
+| any | 26.45 | 15.24 | 13.47 | 17.50 | 20.61 | 10.29 | 0 | 0 | 3.11 |
+
+Position offset `o(k)`: pos 1 −0.98 · pos 2 −3.29 · pos 3 +1.65 · pos 4 +0.32 · pos 5 −0.05. It
+gives the score the same average in every position.
+
+The weights already carry the screen scale: the median lands at 50 and the range from the 10th to
+the 90th percentile spans 48 points. No weight is negative, so every stat can only add.
+
+**Without a position** (the match list, a match not analyzed yet), Glint is the score the match
+would be expected to get across the positions the hero is played in:
+
+```
+Glint = round( clamp( Σ s(h,k) · ( raw(r(k)) + o(k) ), 0, 100 ) )        k = 1..5
+```
+
+`s(h,k)` is the share of hero `h`'s training rows in position `k` (`heroPositionShare` in
+[`src/utils/glint.ts`](src/utils/glint.ts), 127 heroes). A hero outside that table uses
+`raw(any) − 0.03`.
+
+The match list has no percentiles, so the app computes them from the player's totals and the
+public table `GET /benchmarks?hero_id=`, by linear interpolation, with deaths inverted the same
+way. Against the percentiles OpenDota sends with the match, the median difference is 0.002 to
+0.003.
+
+**Missing data.** If any of the eight percentiles or the duration is missing, there is no score:
+the chip disappears. It never shows 0 in its place.
+
+**Where the weights come from.** They were fitted on 5,199 matches
+([`scripts/fit-glint-experimental.cjs`](scripts/fit-glint-experimental.cjs)) against a reference
+of **contribution to the win**. A win-probability model reads the gold and XP advantage minute by
+minute, and each minute's change in probability is credited to the players who moved it. In a
+team fight, the side that gained splits the gain by share of damage, healing and kills, and the
+side that lost splits the loss by deaths. Outside fights, each player is credited for the gold
+and XP they earned. The reference subtracts the position average. Details in
+[`scripts/lib/impact.cjs`](scripts/lib/impact.cjs) and
+[`docs/PROPOSTA-REGUA-GLINT.md`](docs/PROPOSTA-REGUA-GLINT.md) (pt-BR).
+
+**How it was checked.** On 9,724 matches from patch 7.42a that the fit never saw:
+
+| | Glint (match) | Glint (match list) | KDA |
+| --- | --- | --- | --- |
+| Orders players within a team by contribution (Spearman ρ) | 0.533 | 0.478 | 0.389 |
+
+Match list against match: r 0.974. Correlation with match duration: 0.00. Median by position
+between 48 and 52 in the match and between 45 and 53 in the list. Calibrated on 98% of the 121
+heroes with enough matches.
+
+**Limits.** The percentile is per hero, not per position or rank: 50 is the middle of everyone
+who played that hero, not "expected for your rank". In the match list, a support on a hero that is
+also played as core comes out about 3 points below the match. The tooltip does not break the
+score down by stat: the eight move together, and "pulled up by farm" would be an invented cause.
 
 ## Screens
 
@@ -165,15 +249,6 @@ The app updates itself from this repository's Releases.
 
 GlimpseGG needs no API token and no account. Everything it shows comes from public endpoints.
 
-Earlier versions required a personal STRATZ token. If you used one of them, that token may still be
-sitting in the local config file (see [What is stored locally](#what-is-stored-locally)). The app no
-longer uses it, but it is still a secret:
-
-> [!WARNING]
-> **A personal STRATZ token cannot be revoked.** If it leaks, it stays valid until the expiry date
-> embedded in the JWT. Never commit it, and never paste it into issues, pull requests or
-> screenshots. It is a Bearer token: whoever holds the value spends your API quota.
-
 ## Privacy
 
 **GlimpseGG has no server of its own.** There is no backend, no database and no service operated by
@@ -215,10 +290,11 @@ Settings — interface language, Steam account, hero grid preferences — are ke
   old file untouched.
 - **Browser (dev):** `localStorage`.
 
-A STRATZ token saved by an earlier version may still be there (`stratzApiKey` in the old
-`stratz_app_config.json`, `stratz_api_key` in `localStorage`). The app does not use it, and it is
-not copied to the new file. Treat the machine as the trust
-boundary: any process with access to your user profile can read that file.
+A token saved by a version before 2.0 may still be there (`stratzApiKey` in the old
+`stratz_app_config.json`, `stratz_api_key` in `localStorage`). The app does not read it and does
+not copy it to the new file. That token cannot be revoked: keep it out of issues, logs and
+screenshots, or delete it. Treat the machine as the trust boundary: any process with access to
+your user profile can read that file.
 
 ## Development
 
@@ -276,7 +352,8 @@ Two constraints on the master, both enforced by a preflight in the generator:
 - **Valve** — hero and item art and player avatars, from the Steam CDN. The item catalogue shipped
   with the app is generated at development time from Valve's datafeed
   (`scripts/sync-items-full.cjs`).
-- **STRATZ** — no longer queried. It remains the inspiration for the screens.
+- **STRATZ** — not queried. The first versions were built on it, and the screens started out
+  inspired by it.
 
 No language model is involved anywhere. The coaching engine is deterministic: every number on screen
 traces back to a specific field of the source response, and the card shows its provenance, with the

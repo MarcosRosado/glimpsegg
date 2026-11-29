@@ -10,20 +10,15 @@ Construído com Electron + React + TypeScript + Vite. Interface em português (p
 
 ## Por que existe
 
-O GlimpseGG nasceu para **manter atualizado o que a STRATZ mostrava**. A STRATZ parou de receber
-atualizações, e o custo disso aparece a cada patch — heróis e itens novos não entram nas bases,
-então partidas que os incluem ficam sem exibição correta e fora de qualquer análise.
+Uma partida encerrada deixa muitos números para trás. O GlimpseGG transforma esses números numa
+leitura que dá para usar: como foi a sua lane, quanto custaram as suas mortes, quais lutas mudaram
+o jogo e quanto você pesou no resultado. Todo número na tela diz de onde veio.
 
-As primeiras versões liam da API da STRATZ e exigiam um token pessoal. Isso acabou: **o app não faz
-nenhuma chamada à STRATZ e não precisa de token.** Perfil, partida e meta vêm da OpenDota, que é
-pública; a arte de heróis e itens vem da Valve.
-
-As telas, e o tipo de leitura que elas tentam entregar, continuam **inspiradas na STRATZ** — o
-crédito é devido. O que o GlimpseGG não consegue é reproduzir os números da própria STRATZ, e ele
-não finge que consegue: a nota de impacto exibida aqui se chama **Glint**. Ela é do GlimpseGG, e não
-é o IMP da STRATZ nem pretende equivaler a ele. Ela é medida por uma régua própria — quanto cada
-jogador somou para a vitória — em partidas que o ajuste não viu, e todo número traz essa medida
-no tooltip.
+O app é pequeno de propósito. Não há backend, conta nem token: é um cliente desktop que lê a
+OpenDota, que é pública, e a arte da Valve. O que a OpenDota não sustenta fica escondido, nunca
+estimado. Os números próprios do app, a nota de impacto **Glint** e o veredito de lane, seguem
+regras publicadas e foram medidos em partidas que o ajuste não viu. A fórmula do Glint está mais
+abaixo, em [Como o Glint é calculado](#como-o-glint-é-calculado).
 
 ## Recursos
 
@@ -35,8 +30,14 @@ Uma barra lateral com cinco seções — **Início**, **Partidas**, **Heróis**,
 lateral, forma recente com a linha do Glint, um anel com os heróis das últimas 25 ou 100 partidas
 colorido pelo winrate e companheiros (clique num deles para abrir a conta).
 
+**Resumo no hover** — passe o mouse numa partida da forma recente, num ponto da linha do Glint ou
+do gráfico da Conta e um cartão mostra herói, resultado, duração, K/D/A, GPM, Glint e os itens com
+o neutro; o clique abre a partida. A linha do Glint também funciona pelo teclado (as setas trocam
+de partida, Enter abre). Um dia da atividade mostra os heróis que você jogou, uma fatia do anel o
+seu desempenho com aquele herói, e um companheiro quantas partidas vocês jogaram um contra o outro.
+
 **Partidas, Heróis, Conta**
-- Lista de partidas que carrega além das 40 primeiras, com filtro de período e de patch
+- Lista de partidas que carrega além das 40 primeiras, com filtro de período e de patch e o item neutro em cada linha
 - O seu desempenho em cada herói, por período e patch, com o herói escolhido e as últimas partidas dele ao lado da lista
 - A evolução do Glint, do winrate e do farm, e os totais da carreira (cada um com a própria amostra), recordes e divisão por patch, fila, lane e lado
 
@@ -50,7 +51,9 @@ colorido pelo winrate e companheiros (clique num deles para abrir a conta).
   - `LUTAS` — o que cada luta custou a cada lado e quais objetivos caíram depois dela
   - `VISÃO` — wards reais no minimapa, com tempo de vida, autor, dewards e cobertura
   - `COACHING` — diagnóstico determinístico; todo card diz de onde vem o número
-- **Glint** — a nota de impacto, por jogador (veja [Por que existe](#por-que-existe))
+- **Itens neutros** — o placar e Meu jogo mostram o item neutro com o encantamento escolhido para
+  ele, e cada troca na partida com o minuto
+- **Glint** — a nota de impacto, por jogador (veja [Como o Glint é calculado](#como-o-glint-é-calculado))
 
 O que cada aba mostra depende do que a OpenDota tem daquela partida. Quando falta um dado, a seção
 é escondida — nunca estimada. A recomendação de build e o coaching minuto a minuto contra a média
@@ -61,6 +64,87 @@ do herói estão escondidos por esse motivo: a OpenDota não tem volume para sus
   aborta se qualquer outra coisa no arquivo tiver mudado
 - Ordenado pelo GlimpseScore, que combina o win rate do meta no patch com o seu próprio histórico
 - Não precisa de token — o win rate de meta vem da OpenDota
+
+## Como o Glint é calculado
+
+O Glint é uma nota de 0 a 100 de um jogador numa partida. Ele estima quanto o jogador somou para a
+vitória, e o centro é 50.
+
+**Entradas.** Oito percentis que a OpenDota calcula para cada jogador de uma partida analisada:
+onde o jogador ficou, entre partidas do **mesmo herói** (partida inteira, todos os ranks), em ouro
+por minuto, XP por minuto, abates, mortes, assistências, last hits, denies e dano em herói, todos
+por minuto. Cada percentil `p` vai de 0 a 1. Mortes entram invertidas: menos mortes, percentil
+maior.
+
+**Fórmula.** Com a posição `k` do jogador (1 a 5) conhecida, o papel `r` é core nas posições 1–3 e
+suporte nas 4–5:
+
+```
+raw(r) = w0(r) + Σ wi(r) · pi  +  d · min(T, 60)        i = 1..8
+Glint  = round( clamp( raw(r) + o(k), 0, 100 ) )
+```
+
+`T` é a duração da partida em minutos e `d = −0,438` ponto por minuto. O percentil compara o
+jogador com o mesmo herói em qualquer duração, e partida longa infla estatística por minuto; o
+termo de duração tira esse viés.
+
+Pesos do modelo atual (v5.1, ajustado em 2026-11-24):
+
+| Pesos | w0 | GPM | XPM | Abates | Mortes | Assistências | Last hits | Denies | Dano em herói |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| core | 17,79 | 27,71 | 22,03 | 9,69 | 22,97 | 4,16 | 0 | 0 | 3,49 |
+| suporte | 34,62 | 9,62 | 0 | 22,75 | 14,33 | 17,34 | 1,94 | 1,63 | 0 |
+| sem papel | 26,45 | 15,24 | 13,47 | 17,50 | 20,61 | 10,29 | 0 | 0 | 3,11 |
+
+Deslocamento por posição `o(k)`: pos 1 −0,98 · pos 2 −3,29 · pos 3 +1,65 · pos 4 +0,32 ·
+pos 5 −0,05. Ele dá à nota a mesma média em toda posição.
+
+Os pesos já trazem a escala da tela: a mediana cai em 50 e a faixa do percentil 10 ao 90 ocupa 48
+pontos. Nenhum peso é negativo, então cada estatística só soma.
+
+**Sem posição** (a lista de partidas, uma partida ainda não analisada), o Glint é a nota que a
+partida teria, em média, nas posições em que o herói é jogado:
+
+```
+Glint = round( clamp( Σ s(h,k) · ( raw(r(k)) + o(k) ), 0, 100 ) )        k = 1..5
+```
+
+`s(h,k)` é a fatia das linhas de treino do herói `h` na posição `k` (`heroPositionShare` em
+[`src/utils/glint.ts`](src/utils/glint.ts), 127 heróis). Herói fora dessa tabela usa
+`raw(sem papel) − 0,03`.
+
+A lista de partidas não traz percentis, então o app os calcula a partir dos totais do jogador e da
+tabela pública `GET /benchmarks?hero_id=`, por interpolação linear, com as mortes invertidas do
+mesmo jeito. Contra os percentis que a OpenDota manda com a partida, a diferença mediana é de 0,002
+a 0,003.
+
+**Dado faltando.** Se faltar qualquer um dos oito percentis ou a duração, não há nota: o chip
+some. Ele nunca mostra 0 no lugar.
+
+**De onde vêm os pesos.** Eles foram ajustados em 5.199 partidas
+([`scripts/fit-glint-experimental.cjs`](scripts/fit-glint-experimental.cjs)) contra uma referência
+de **contribuição para a vitória**. Um modelo de probabilidade de vitória lê a vantagem de ouro e
+de XP minuto a minuto, e a variação da probabilidade em cada minuto vai para os jogadores que a
+moveram. Numa luta, o lado que ganhou divide o ganho pela fatia de dano, cura e abates, e o lado
+que perdeu divide a perda pelas mortes. Fora das lutas, cada jogador recebe pelo ouro e pela XP que
+ele mesmo ganhou. A referência desconta a média da posição. Detalhes em
+[`scripts/lib/impact.cjs`](scripts/lib/impact.cjs) e
+[`docs/PROPOSTA-REGUA-GLINT.md`](docs/PROPOSTA-REGUA-GLINT.md).
+
+**Como foi conferido.** Em 9.724 partidas do patch 7.42a que o ajuste nunca viu:
+
+| | Glint (partida) | Glint (lista de partidas) | KDA |
+| --- | --- | --- | --- |
+| Ordena os jogadores do time pela contribuição (ρ de Spearman) | 0,533 | 0,478 | 0,389 |
+
+Lista contra partida: r 0,974. Correlação com a duração da partida: 0,00. Mediana por posição
+entre 48 e 52 na partida e entre 45 e 53 na lista. Calibrado em 98% dos 121 heróis com partidas
+suficientes.
+
+**Limites.** O percentil é por herói, não por posição nem por rank: 50 é o meio de todo mundo que
+jogou aquele herói, não "o esperado no seu rank". Na lista de partidas, o suporte de um herói que
+também é jogado como core sai uns 3 pontos abaixo da partida. O tooltip não divide a nota por
+estatística: as oito andam juntas, e "puxada pelo farm" seria causa inventada.
 
 ## Telas
 
@@ -164,16 +248,6 @@ O app se atualiza sozinho a partir das Releases deste repositório.
 O GlimpseGG não precisa de token de API nem de conta. Tudo o que ele mostra vem de endpoints
 públicos.
 
-Versões anteriores exigiam um token pessoal da STRATZ. Se você usou alguma delas, esse token pode
-continuar no arquivo de configuração local (veja
-[O que fica armazenado localmente](#o-que-fica-armazenado-localmente)). O app não o usa mais, mas
-ele continua sendo um segredo:
-
-> [!WARNING]
-> **O token pessoal da STRATZ não pode ser revogado.** Se ele vazar, permanece válido até a data de
-> expiração embutida no JWT. Nunca commite o token, nem cole em issues, pull requests ou prints de
-> tela. Ele é um Bearer token: quem tiver o valor consome a sua quota de API.
-
 ## Privacidade
 
 **GlimpseGG não tem servidor próprio.** Não existe backend, banco de dados ou serviço
@@ -216,10 +290,11 @@ texto claro, **localmente**, sem criptografia:
   antigo intocado.
 - **Browser (dev):** `localStorage`.
 
-Um token da STRATZ salvo por uma versão anterior pode continuar lá (`stratzApiKey` no
-`stratz_app_config.json` antigo, `stratz_api_key` no `localStorage`). O app não o usa, e ele não é
-copiado para o arquivo novo. Trate a máquina como o limite de confiança:
-qualquer processo com acesso ao seu perfil de usuário consegue ler esse arquivo.
+Um token salvo por uma versão anterior à 2.0 pode continuar lá (`stratzApiKey` no
+`stratz_app_config.json` antigo, `stratz_api_key` no `localStorage`). O app não o lê e não o copia
+para o arquivo novo. Esse token não pode ser revogado: mantenha-o fora de issues, logs e prints, ou
+apague-o. Trate a máquina como o limite de confiança: qualquer processo com acesso ao seu perfil de
+usuário consegue ler esse arquivo.
 
 ## Desenvolvimento
 
@@ -277,7 +352,8 @@ Duas restrições do master, ambas impostas por preflight no gerador:
 - **Valve** — arte de heróis e itens e avatares de jogadores, pela CDN da Steam. O catálogo de
   itens que o app embarca é gerado em tempo de desenvolvimento a partir do datafeed da Valve
   (`scripts/sync-items-full.cjs`).
-- **STRATZ** — não é mais consultada. Segue como a inspiração das telas.
+- **STRATZ** — não é consultada. As primeiras versões foram feitas sobre ela, e as telas nasceram
+  inspiradas nela.
 
 Não há nenhum modelo de linguagem envolvido. O motor de coaching é determinístico: cada número
 exibido rastreia para um campo específico da resposta da fonte, e o card mostra a procedência, com
