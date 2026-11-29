@@ -17,8 +17,8 @@ const ROWS = 18;
 /**
  * As partidas mais recentes no Início, numa linha cada: a coluna principal da 1.0 era a lista
  * de partidas, e o dono quis a disposição de volta. Aqui só o que se lê de relance (herói,
- * resultado, KDA, GPM, Glint, itens com o neutro, quando), mais até duas tags de destaque
- * (`getHomeMatchTags`: só as que não repetem uma coluna). A lista completa de tags, os filtros e
+ * resultado, KDA, GPM, Glint, itens com o neutro, quando), mais as tags da lista de Partidas
+ * (`getHomeMatchTags`: menos as que repetem uma coluna), até onde couberem. Os filtros e
  * "carregar mais" ficam em Partidas.
  *
  * A primeira partida da lista já está no cartão de cima, então a lista começa da segunda.

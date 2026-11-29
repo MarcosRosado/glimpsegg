@@ -403,28 +403,28 @@ export function getMatchTags(match: PlayerMatchSummary, t: Translate, locale: st
 }
 
 /**
- * Quais tags o Início mostra nas partidas recentes (`home/RecentMatchesCard`). A linha de lá
- * já traz resultado, K/D/A, GPM, Glint, itens e duração, então fica de fora o que repetiria
- * uma coluna, e o que não é destaque:
- * - resultado padrão (`dyn-win`, `dyn-loss`) e as dinâmicas largas (`dyn-comeback` também
- *   dispara com 7 mortes numa vitória; `dyn-contested` e `dyn-fast-loss` dizem só a duração
- *   do jogo perdido) — uma delas sai em TODA partida, e a linha já diz vitória/derrota;
- * - nota (`acc-high-glint`, `impact-high`, `impact-low`) — o `GlintBadge` está na mesma linha,
- *   e o limiar de `impact-low` dispara em ~41% das partidas;
- * - `acc-heavy-farm` (coluna de GPM), `ctx-marathon` (duração ao lado) e `acc-unspent-gold`
- *   (fato, não destaque).
- * Sem nenhuma, a linha fica sem chip — resultado válido.
+ * Quais tags o Início mostra nas partidas recentes (`home/RecentMatchesCard`): as mesmas da lista
+ * de Partidas, menos as que repetem LITERALMENTE o que a linha de lá já mostra:
+ * - `dyn-loss` — "Derrota" ao lado do texto "Derrota";
+ * - `acc-high-glint` — "Glint 74" ao lado do `GlintBadge` com 74;
+ * - `acc-heavy-farm` — "1.520 GPM" ao lado da coluna de GPM;
+ * - `ctx-marathon` — a duração está na mesma linha.
+ *
+ * A primeira versão (2026-11-29, v2.0.10) tirava também as dinâmicas ("Vitória sólida", "Vitória
+ * suada", "Partida disputada"…) e as de impacto, por dispararem em quase toda partida. Resultado:
+ * só uma fração das linhas tinha tag, e o dono pediu a mesma informação da lista. Quem decide o
+ * que cabe é a linha (tag que não cabe some inteira), não este filtro.
  */
 export const HOME_TAG: Record<MatchTagKey, boolean> = {
   'dyn-stomp': true,
-  'dyn-comeback': false,
-  'dyn-win': false,
-  'dyn-contested': false,
-  'dyn-fast-loss': false,
+  'dyn-comeback': true,
+  'dyn-win': true,
+  'dyn-contested': true,
+  'dyn-fast-loss': true,
   'dyn-loss': false,
   'lane-result': true,
-  'impact-high': false,
-  'impact-low': false,
+  'impact-high': true,
+  'impact-low': true,
   'award-mvp': true,
   'award-top-sup': true,
   'award-top-core': true,
@@ -441,11 +441,11 @@ export const HOME_TAG: Record<MatchTagKey, boolean> = {
   'acc-denies': true,
   'acc-max-level': true,
   'ctx-marathon': false,
-  'acc-unspent-gold': false,
+  'acc-unspent-gold': true,
 };
 
-/** Teto do Início: a linha é estreita, e a lista completa está em Partidas. */
-export const HOME_MAX_TAGS = 2;
+/** Mesmo teto da lista. Na linha estreita do Início, as de menor prioridade somem antes. */
+export const HOME_MAX_TAGS = MATCH_LIST_MAX_TAGS;
 
 /** As tags do Início: filtra por `HOME_TAG` ANTES de cortar, senão o teto gastaria vaga com tag escondida. */
 export function getHomeMatchTags(match: PlayerMatchSummary, t: Translate, locale: string): MatchTag[] {
