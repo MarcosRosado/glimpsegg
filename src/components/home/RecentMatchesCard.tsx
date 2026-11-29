@@ -93,8 +93,11 @@ export const RecentMatchesCard: React.FC<{
                 </span>
                 {/* Seis slots e o neutro (o item com que a partida terminou), largura fixa: com
                     largura variável, as colunas da esquerda dançavam linha a linha. O
-                    encantamento do neutro não vem na lista da OpenDota; está no placar. */}
-                <ItemStrip items={m.items ?? []} neutralItem={m.neutralItem} className="hidden xl:flex" />
+                    encantamento do neutro não vem na lista da OpenDota; está no placar.
+                    Só a partir de 1600 px (era `xl`, 1280) desde 2026-11-29: até ali, com a barra
+                    lateral, o nome ficava com ~123 px e as tags de destaque quase nunca cabiam.
+                    Os itens seguem no cartão de hover e em Partidas. */}
+                <ItemStrip items={m.items ?? []} neutralItem={m.neutralItem} className="hidden min-[1600px]:flex" />
                 <span className="w-14 text-right text-[11px] text-slate-400 shrink-0">
                   <span className="block font-mono">{formatDuration(m.durationSeconds)}</span>
                   <span className="block text-slate-500">{timeAgoText(m.startDateTime, t)}</span>
