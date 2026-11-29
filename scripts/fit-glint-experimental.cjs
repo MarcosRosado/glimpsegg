@@ -237,15 +237,18 @@ function evaluate(matches, pred) {
  *    500+ partidas de 7.42 colhidas depois do terceiro congelamento. Nao passou: volta ao dono.
  */
 /**
- * `veryHigh` e `veryLow` (10% cada) entraram em 2026-11-29 para os badges "muito alto" e "muito
- * baixo". So acrescentam quantis: rodar o `--refine` sobre a lista de 2026-11-24 reproduz os dez
- * limiares travados da v5.1 e da `veryHigh` 73 (10,7%) e `veryLow` 26 (10,1%). Os blocos travados
- * em `.gabarito/` nao as tem, e nao precisam: nao mudou peso nem deslocamento. A primeira versao
- * usava 5% (78 e 20): o dono achou a faixa estreita demais — o raio ficava com 90% das notas.
+ * As faixas do badge (2026-11-29, pedido do dono): o raio do meio com 75% das notas, os extremos
+ * (estrela e caveira) entre 2% e 3% de cada lado, e o resto, ~10% de cada lado, nas setas de
+ * "muito alto" e "muito baixo". Daí `extremeHigh`/`extremeLow` em 2,5% (eram 1%) e
+ * `veryHigh`/`veryLow` em 12%: a nota é inteira, e o empate no corte sobe a taxa medida —
+ * com 12,5% o corte caía em 71 e 29 (13,4% e 13,5%) e o meio ficava com 73%; com 12%, em 72 e
+ * 28 (12,1% e 12,3%), meio com 75,6% no treino e 75,0% na 7.42a (detalhe).
+ * Os outros oito alvos seguem os da v5.1 e o `--refine` sobre a lista de 2026-11-24 os
+ * reproduz. Os blocos travados em `.gabarito/` guardam os extremos antigos (84 e 11), de 1%.
  */
 const TARGET_RATES = {
-  high: { extremeHigh: 0.01, elite: 0.05, veryHigh: 0.1, stomp: 0.08, strong: 0.12, good: 0.22, impact: 0.35, neutral: 0.5 },
-  low: { poor: 0.4, weak: 0.2, veryLow: 0.1, extremeLow: 0.01 },
+  high: { extremeHigh: 0.025, elite: 0.05, veryHigh: 0.12, stomp: 0.08, strong: 0.12, good: 0.22, impact: 0.35, neutral: 0.5 },
+  low: { poor: 0.4, weak: 0.2, veryLow: 0.12, extremeLow: 0.025 },
 };
 const SCALE_CENTER = 50;
 /** Teto do minuto no termo de duracao; `null` = sem teto. Ver a v2 no cabecalho. */

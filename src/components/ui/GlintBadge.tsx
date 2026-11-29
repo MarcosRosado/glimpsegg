@@ -49,7 +49,7 @@ function useGlintHint(): string {
   });
 }
 
-/** O nome da faixa no popup. O raio (o miolo, 90% das notas) nao tem nome: o numero basta. */
+/** O nome da faixa no popup. O raio (o miolo, 75% das notas) nao tem nome: o numero basta. */
 const TIER_LABEL: Record<GlintIconKind, TranslationKey | null> = {
   STAR: 'glintTierExtremeHigh',
   VERY_HIGH: 'glintTierVeryHigh',
@@ -111,7 +111,7 @@ export const GlintBadge: React.FC<{
     strokeWidth: isSkull || isChevrons ? 2.5 : undefined,
     'aria-hidden': true,
   };
-  // O anel magenta é so dos extremos de 1%; as faixas de 10% ficam na escala verde/vermelho.
+  // O anel magenta é so dos extremos (2% a 3%); muito alto e muito baixo ficam na escala verde/vermelho.
   const ring = kind === 'STAR' || isSkull ? 'ring-1 ring-fuchsia-400/40' : '';
 
   // O popup do app, no lugar do `title` nativo (uma linha cinza crua, depois de um segundo): a

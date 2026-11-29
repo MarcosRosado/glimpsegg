@@ -200,7 +200,7 @@ describe('computeGlint', () => {
     expect(getGlintIconKind(50)).toBe('ZAP');
   });
 
-  it('faixas de 10% do badge: muito alto e muito baixo, com os extremos de 1% por cima', () => {
+  it('faixas do badge: meio com 75%, muito alto e muito baixo, extremos por cima', () => {
     const t = GLINT_THRESHOLDS;
     expect(getGlintIconKind(t.veryHigh)).toBe('VERY_HIGH');
     expect(getGlintIconKind(t.extremeHigh - 1)).toBe('VERY_HIGH');
@@ -210,7 +210,7 @@ describe('computeGlint', () => {
     expect(getGlintIconKind(t.veryLow + 1)).toBe('ZAP');
     expect(getGlintIconKind(100)).toBe('STAR');
     expect(getGlintIconKind(0)).toBe('SKULL');
-    // Magenta é so dos extremos; as faixas de 10% ficam no verde e no vermelho.
+    // Magenta é so dos extremos; muito alto e muito baixo ficam no verde e no vermelho.
     expect(getGlintBadgeStyle(t.veryHigh).bg).toMatch(/emerald/);
     expect(getGlintBadgeStyle(t.veryLow).bg).toMatch(/rose/);
     expect(getGlintBadgeStyle(t.extremeHigh).bg).toMatch(/fuchsia/);
