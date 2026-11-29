@@ -21,8 +21,9 @@ OpenDota, which is public; hero and item art comes from Valve.
 
 The screens, and the kind of read they try to give, remain **inspired by STRATZ** — credit where it
 is due. What GlimpseGG cannot do is reproduce STRATZ's own numbers, and it does not pretend to: the
-impact score shown here is called **Glint**. It is GlimpseGG's own, it is **experimental**, and it
-is neither STRATZ's IMP nor claimed to match it.
+impact score shown here is called **Glint**. It is GlimpseGG's own, and it is neither STRATZ's IMP
+nor claimed to match it. It is measured against its own yardstick — how much each player added to
+the win — on matches the fit never saw, and every number carries that measurement in its tooltip.
 
 ## Features
 
@@ -49,7 +50,7 @@ matches colored by winrate and teammates (click one to open their account).
   - `FIGHTS` — what each team fight cost each side and which objectives fell after it
   - `VISION` — real wards on the minimap, with lifetime, placer, dewards and coverage
   - `COACHING` — deterministic diagnosis; every card states where its number comes from
-- **Glint** — the experimental per-player impact score (see [Why it exists](#why-it-exists))
+- **Glint** — the per-player impact score (see [Why it exists](#why-it-exists))
 
 What each tab shows depends on what OpenDota has for that match. When a piece of data is missing,
 the section is hidden — it is never estimated. Build recommendations and minute-by-minute coaching

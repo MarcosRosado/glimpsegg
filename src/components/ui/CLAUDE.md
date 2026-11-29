@@ -7,7 +7,7 @@ Primitivos compartilhados entre telas. Nada de domínio de Dota mora aqui — s�
 | Arquivo | Papel | Consumido por |
 | --- | --- | --- |
 | `IconButton.tsx` | Botão de ícone padronizado do chrome | `Navbar` |
-| `GlintBadge.tsx` | Chip do **Glint experimental** (0 a 100) e o hook `useGlintHint`. A procedência faz parte do chip: `title` com as métricas do teste e selo "beta" no tamanho `md`. Não renderiza nada com nota nula | `MatchList`, `ScoreboardTable`; o hook também em `TeamOverviewCard`, `PlayerPerformanceTab` e na dashboard |
+| `GlintBadge.tsx` | Chip do **Glint** (0 a 100) e o hook `useGlintHint`. A procedência faz parte do chip: `title` com as métricas da medida oficial (`GLINT_MODEL.check`). O selo "beta" saiu em 2026-11-28, com o experimental. Não renderiza nada com nota nula | `MatchList`, `ScoreboardTable`; o hook também em `TeamOverviewCard`, `PlayerPerformanceTab` e na dashboard |
 | `EstimateChip.tsx` | Selo "estimativa" para número comparado contra constante fixa (`ROLE_BASELINE`): o `hint` diz de onde vem a estimativa e vira o `title` | `Navbar`, `ProfileHeader`, `PlayerPerformanceTab`, `AccountStats` |
 | `Tooltip.tsx` | Tooltip posicionado por portal | `HeroGridMirrorScreen` |
 | `Skeleton.tsx` | `Skeleton` (bloco pulsante), `SkeletonCard` (moldura com o anúncio para leitor de tela) e `SkeletonRows` (linhas de lista). Só na **primeira** carga; recarga com dado na tela usa `opacity-60` | seções, `MatchSkeleton`, `HomeSkeleton`, `HeroDetailPanel` |

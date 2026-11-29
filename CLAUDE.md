@@ -9,7 +9,8 @@ Dota 2. É um **cliente puro**: não existe backend, banco nem telemetria. Fala 
 **A STRATZ saiu do app em 2026-11-19.** Nenhuma tela, hook ou serviço em uso fala com ela, e o
 app não pede nem guarda token: basta o Steam ID. O que só ela calculava ficou **escondido** até
 existir substituto aceito (coaching por minuto contra a média do herói, recomendação de build),
-com uma exceção assumida — a nota de impacto, que entrou como **Glint experimental**. O veredito
+com uma exceção assumida — a nota de impacto, que entrou como **Glint experimental** e saiu do
+experimental em 2026-11-28, depois de passar na régua própria. O veredito
 de rota voltou no mesmo dia, com **regra própria** e aceite medido (Fase 3). O plano inteiro,
 com o que cada fase devolve, está em [`docs/PLANO-OPENDOTA.md`](docs/PLANO-OPENDOTA.md). O código
 da STRATZ saiu por completo do app (etapa 2: `stratzGql.ts` e a fixture `match-parsed.json`
@@ -207,7 +208,7 @@ acumulado): na fixture real, 4 dos 10 jogadores estouravam o gatilho de elogio s
 lado "abaixo da média" nunca disparava. Não existe fallback para `ROLE_BASELINES.gpm` aqui — cair
 nele reintroduziria a mistura.
 
-## Glint experimental (`src/utils/glint.ts`)
+## Glint (`src/utils/glint.ts`)
 
 A nota de impacto do app, de 0 a 100. É uma **regressão linear sobre oito percentis da OpenDota**
 (onde o jogador ficou em cada estatística entre partidas do mesmo herói — partida inteira, todos
@@ -219,23 +220,26 @@ em 2026-11-22) o alvo não é mais o IMP da STRATZ** (D8): os pesos reproduzem a
 partidas novas, 2026-11-23) deu R5 0,52 contra 0,39 do KDA e passou R1–R4 e R9 no detalhe, mas a
 lista falhou R1 (meio alto demais) e por isso R8. **O dono manteve a v5** e, em 2026-11-24, pôs no
 ar o **ajuste fino v5.1**: os mesmos pesos, mais um deslocamento por posição que dá à nota a mesma
-média em toda posição (o alvo já desconta a média da posição). Conferência em 2.555 partidas que o
-ajuste fino viu: Spearman 0,53 no detalhe e 0,48 na lista (o KDA dá 0,39), lista × detalhe r 0,973,
-correlação com a duração 0,00. **A v5.1 entrou por decisão do dono antes da medida dela**, e a
-medida saiu no mesmo dia (log de 2026-11-24, 2.416 partidas de 7.42 fora dos três
-congelamentos): **passou** R1–R5, R8 e R9 nos dois caminhos, R5 0,519 no detalhe e 0,467 na lista
-contra 0,377 do KDA, lista × detalhe r 0,973. **A v5.1 fica.** As partidas são de antes da 7.42a
-(a trilha desce a partir do cursor), então a medida não diz nada sobre ela; desde 2026-11-25 a
-rotina colhe a 7.42a e mede a v5.1 só nela (`docs/COLETA-GABARITO.md`, "Trilha 7.42a"). É o que
-"experimental" quer dizer, e o rótulo não é enfeite:
+média em toda posição (o alvo já desconta a média da posição). **A v5.1 entrou por decisão do dono
+antes da medida dela**, e a medida saiu no mesmo dia (log de 2026-11-24, 2.416 partidas de 7.42
+fora dos três congelamentos): **passou** R1–R5, R8 e R9 nos dois caminhos, R5 0,519 no detalhe e
+0,467 na lista contra 0,377 do KDA. Depois do balanceamento, a mesma régua só em **7.42a** (log de
+2026-11-28, 9.724 partidas): **passou de novo**, R5 0,533 no detalhe e 0,478 na lista contra 0,389
+do KDA, R2 em 98% de 121 heróis, lista × detalhe r 0,974, correlação com a duração 0,00. **Com isso
+o dono tirou o rótulo de experimental/beta (2026-11-28).** Ressalva registrada: as 9.724 partidas
+são de uma tarde só (14h–19h UTC de 25/11 — a trilha desce a partir do topo em que abriu); no mesmo
+dia veio o quarto congelamento (`.gabarito/glint-seen-2026-11-28.json`), o cursor voltou ao topo e
+a rotina mede a janela nova à parte (`docs/COLETA-GABARITO.md`, "Trilha 7.42a"). Sem o rótulo,
+o que segura a nota é isto:
 
 - **Todo número de Glint sai com a procedência.** O `GlintBadge` (`components/ui/`) carrega o
-  tooltip com as métricas da conferência (`GLINT_MODEL.check`); quem mostra a nota fora dele usa
-  `useGlintHint()`. Nota sem rótulo de experimental é regressão.
+  tooltip com a medida oficial (`GLINT_MODEL.check`, em partidas que o ajuste não viu); quem
+  mostra a nota fora dele usa `useGlintHint()`. Nota sem esse tooltip é regressão. O selo "beta"
+  saiu; a procedência não.
 - **Centro é 50 por construção, mas não é "esperado para herói e posição".** A escala de tela leva
   a mediana a 50 e o p10–p90 a 48 pontos; o percentil é por herói, não por posição nem por ranque,
-  e a mediana por posição fica entre 46 e 53 na lista e entre 48 e 52 no detalhe (medida oficial
-  da v5.1).
+  e a mediana por posição fica entre 45 e 53 na lista e entre 48 e 52 no detalhe (medida na
+  7.42a).
 - **Sem composição no tooltip.** Os pesos são todos não negativos (R9), mas as oito métricas andam
   juntas; "puxado por farm" seria causa inventada.
 - **Percentil ou duração faltando ⇒ `null`**, e a nota some daquela linha. Nunca `0`. O termo de
@@ -245,14 +249,17 @@ rotina colhe a 7.42a e mede a v5.1 só nela (`docs/COLETA-GABARITO.md`, "Trilha 
   herói** pelas cinco posições: fatia de cada posição × (nota do papel + deslocamento da posição)
   (`heroPositionShare`, medida no treino, 127 heróis). Herói fora da tabela usa os pesos sem papel.
   Defeito conhecido: o suporte de herói misto sai ~3 pontos abaixo do detalhe (os pesos de core
-  aplicados ao jogo de suporte); corrigir pediria inferir a posição, que é modelo novo.
+  aplicados ao jogo de suporte); corrigir pediria inferir a posição, que é modelo novo. Na 7.42a
+  é o ponto mais justo da régua: posição 4 da lista com mediana 45, piso 44.
 - **Limiar sai por taxa de disparo**, nunca somando ou convertendo de outra escala:
   `GLINT_THRESHOLDS` traz ao lado a taxa medida de cada um (alvos de 1% nos extremos a 50% no
   neutro).
 - **Peso e limiar saem de `scripts/fit-glint-experimental.cjs`** (`--target contrib` para um
   reajuste, `--refine` para o ajuste fino sobre um candidato travado), nunca do olho.
   Modelo novo só entra depois de passar na régua em partidas nunca vistas — congelar a lista de
-  partidas já olhadas **antes** de olhar. O modelo antigo, ajustado ao IMP (r 0,81 contra o IMP
+  partidas já olhadas **antes** de olhar (são quatro listas; um reajuste agora mede depois de um
+  quinto congelamento). Reajuste que mude a nota de forma visível depois da saída do beta pede
+  nota de versão: quem usa já não espera que ela mude. O modelo antigo, ajustado ao IMP (r 0,81 contra o IMP
   em 469 partidas de 7.42), está em `.gabarito/glint-imp-fit-2026-11-19.json` e a rotina ainda o
   mede, para o registro. O roteiro está no plano, seção "Glint: o que fazer quando as partidas
   novas chegarem".

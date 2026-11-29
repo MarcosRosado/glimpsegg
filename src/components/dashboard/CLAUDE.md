@@ -20,7 +20,7 @@ Os cards de perfil que as seções da 2.0 reaproveitam: Início, Partidas e Cont
 
 A dashboard recebe o perfil de `services/openDotaProfile.ts`; a STRATZ saiu. O IMP (`imp`) vem
 sempre `null` e **nenhum arquivo daqui o lê** — a nota exibida é o **Glint** (`utils/glint.ts`),
-experimental, de 0 a 100.
+de 0 a 100 (experimental até 2026-11-28).
 
 - **Glint nulo esconde, nunca vira 0.** Chip da lista, ponto do gráfico, barra do equalizer e
   tags de nota somem na partida sem nota. Comparar o campo cru é armadilha: `null <= 41` é
@@ -31,8 +31,8 @@ experimental, de 0 a 100.
   `computeRecentFormStats`). Sem nenhuma, a métrica some de `ProfileHeader`, `RecentFormCard` e
   `PerformanceTrendChart`.
 - **A procedência fica a um hover.** `GlintBadge` já carrega o tooltip; onde a nota é texto, o
-  rótulo leva `t('glintBeta')` e `title={useGlintHint()}`. Nunca escrever "IMP" na tela.
-- **O centro da escala é `GLINT_THRESHOLDS.neutral` (48), não 50 nem 0** — linha de referência
+  rótulo leva `title={useGlintHint()}` (o selo `glintBeta` saiu com o experimental). Nunca escrever "IMP" na tela.
+- **O centro da escala é `GLINT_THRESHOLDS.neutral` (50 desde a v5; era 48), não 0** — linha de referência
   do gráfico de evolução e da linha de Glint do cartão de forma.
 - **Limiar de nota vem de `GLINT_THRESHOLDS`, convertido por quantil** (mesma taxa de disparo do
   limiar de IMP que substituiu). Somar 50 ao número antigo está errado: a escala foi comprimida.

@@ -443,9 +443,9 @@ export interface MatchDataAvailability {
    */
   imp: boolean;
   /**
-   * `MatchPlayer.glint` existe para ao menos um jogador: a nota propria EXPERIMENTAL
-   * (`utils/glint.ts`), calculada dos percentis `benchmarks` da OpenDota. A tela mostra
-   * sempre rotulada como experimental. `false` no caminho STRATZ, que nao traz percentis.
+   * `MatchPlayer.glint` existe para ao menos um jogador: a nota propria (`utils/glint.ts`),
+   * calculada dos percentis `benchmarks` da OpenDota. A tela mostra sempre com a procedencia
+   * no tooltip. `false` no caminho STRATZ, que nao traz percentis.
    */
   glint: boolean;
   /**
@@ -534,8 +534,8 @@ export interface MatchPlayer {
   heroHealing: number;
   imp: number; // STRATZ IMP or our custom calculated IMP
   /**
-   * Glint experimental, 0 a 100 (`utils/glint.ts`). `null` = faltou percentil; ausente =
-   * caminho que nao calcula. Nunca exibir sem o rotulo de experimental.
+   * Glint, 0 a 100 (`utils/glint.ts`). `null` = faltou percentil; ausente = caminho que nao
+   * calcula. Nunca exibir sem a procedencia (`GlintBadge` ou `useGlintHint()`).
    */
   glint?: number | null;
   role: Role;
@@ -760,7 +760,7 @@ export interface PlayerMatchSummary {
   experiencePerMinute: number;
   /** IMP da STRATZ. `null` no caminho OpenDota: zero seria uma nota. */
   imp: number | null;
-  /** Glint experimental, 0 a 100. `null` = sem tabela de percentil ou sem insumo. */
+  /** Glint, 0 a 100. `null` = sem tabela de percentil ou sem insumo. */
   glint?: number | null;
   /** A OpenDota ja parseou o replay (`version` preenchido). Ausente = nao se sabe. */
   isParsed?: boolean;

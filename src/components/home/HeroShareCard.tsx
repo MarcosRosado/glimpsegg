@@ -230,7 +230,6 @@ export const HeroShareCard: React.FC<{
         {hasAnyGlint && (
           <span className="w-9 text-right cursor-help whitespace-nowrap" title={glintHint}>
             {t('glint')}
-            <sup className="ml-0.5 text-[7px]">{t('glintBeta')}</sup>
           </span>
         )}
       </div>

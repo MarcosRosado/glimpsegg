@@ -13,7 +13,7 @@ export interface RecentFormStats {
   /** Já arredondado, 0-100. */
   winRate: number;
   /**
-   * Média do Glint (experimental, 0-100) SÓ das partidas que têm nota. `null` quando
+   * Média do Glint (0-100) SÓ das partidas que têm nota. `null` quando
    * nenhuma tem: zero seria uma nota, e a UI esconde a métrica em vez de exibi-lo.
    */
   avgGlint: number | null;

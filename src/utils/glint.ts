@@ -1,5 +1,6 @@
 /**
- * GLINT EXPERIMENTAL — a nota de impacto do app desde que a STRATZ saiu (2026-11-19).
+ * GLINT — a nota de impacto do app desde que a STRATZ saiu (2026-11-19). Experimental ate
+ * 2026-11-28, quando a v5.1 passou a regua tambem na 7.42a e o dono tirou o rotulo.
  *
  * O QUE ELA É (v5.1, no ar desde 2026-11-24; v5 de 2026-11-22). Uma regressao linear sobre oito
  * PERCENTIS da OpenDota — onde o jogador ficou, em cada estatistica, entre partidas do MESMO
@@ -19,20 +20,23 @@
  *    heroi pelas cinco posicoes (`heroPositionShare`, so herois com pelo menos 100 jogadores com
  *    posicao). Heroi fora da tabela usa os pesos sem papel mais `anyOffset`.
  *
- * O QUE ELA AINDA NAO É. Aprovada na regua em partidas nunca vistas. A v5 foi medida (2026-11-23,
- * 2.555 partidas novas): passou R1-R5 e R9 no detalhe e falhou R8 porque a lista falhou R1
- * (posicao 2 com mediana 56, faixa 45-55); o dono a manteve. A v5.1 corrige isso so com o
- * deslocamento por posicao (pesos da v5 intocados) e entrou por decisao do dono ANTES da medida
- * dela. A medida saiu no mesmo dia (2026-11-24, 2.416 partidas de 7.42 de 19/11, fora dos tres
- * congelamentos) e PASSOU R1-R5, R8 e R9 no detalhe e na lista: ela fica. Ainda nao medida em
- * 7.42a (a rotina diaria imprime a partir de 500 partidas). Defeito conhecido e de fora: na
- * lista, o suporte de heroi misto fica ~3 pontos abaixo do detalhe. Por isso o rotulo continua
- * "experimental"/"beta".
+ * COMO FOI APROVADA. A v5 foi medida (2026-11-23, 2.555 partidas novas): passou R1-R5 e R9 no
+ * detalhe e falhou R8 porque a lista falhou R1 (posicao 2 com mediana 56, faixa 45-55); o dono
+ * a manteve. A v5.1 corrige isso so com o deslocamento por posicao (pesos da v5 intocados) e
+ * entrou por decisao do dono ANTES da medida dela. A medida saiu no mesmo dia (2026-11-24, 2.416
+ * partidas de 7.42 de 19/11, fora dos tres congelamentos) e PASSOU R1-R5, R8 e R9 no detalhe e na
+ * lista. Depois do balanceamento, a mesma regua em 9.724 partidas de 7.42a (log de 2026-11-28)
+ * passou de novo, e o rotulo "experimental"/"beta" saiu. Defeito conhecido e de fora: na lista,
+ * o suporte de heroi misto fica ~3 pontos abaixo do detalhe (na 7.42a a mediana da lista na
+ * posicao 4 é 45, faixa 44-54: 1 ponto de folga). Ressalva da medida: as 9.724 partidas sao de
+ * uma tarde (14h-19h UTC de 25/11); a rotina diaria mede a janela nova desde o quarto
+ * congelamento.
  *
- * CONFERENCIA (as 2.555 partidas da medida da v5, que o ajuste fino viu — so os cinco
- * deslocamentos e as fatias foram ajustados nelas):
- *   ordem dentro do time contra a referencia (Spearman): detalhe 0,529 | lista 0,479 | KDA 0,390
- *   lista x detalhe r 0,973 | correlacao com a duracao 0,00 | mediana por posicao 52 53 52 49 49
+ * MEDIDA OFICIAL (o que o tooltip cita, em `check`): 7.42a fora dos tres congelamentos,
+ * `measure-glint.cjs --patch 7.42a`, log de 2026-11-28:
+ *   ordem dentro do time contra a referencia (Spearman): detalhe 0,533 | lista 0,478 | KDA 0,389
+ *   lista x detalhe r 0,974 | correlacao com a duracao 0,00 | mediana por posicao 52 51 51 49 48
+ *   (lista 52 53 50 45 47) | R2 em 98% de 121 herois
  *
  * REFAZER. `node scripts/fit-glint-experimental.cjs --target contrib --json <arquivo>` gera um
  * reajuste completo; `--refine` so o ajuste fino sobre um candidato travado. Novo candidato so
@@ -65,13 +69,19 @@ export const GLINT_MODEL = {
   fittedAt: '2026-11-24',
   target: 'contrib',
   trainMatches: 5199,
-  /** Conferencia (ver o cabecalho). `teamRho*`: Spearman dentro do time contra a referencia. */
+  /**
+   * Medida oficial (ver o cabecalho), em partidas que o ajuste nao viu. `teamRho*`: Spearman
+   * dentro do time contra a referencia. Ate 2026-11-28 era a conferencia interna (2.555 partidas
+   * que o ajuste fino viu: 0,529 | 0,479 | 0,390).
+   */
   check: {
-    matches: 2555,
-    teamRhoDetail: 0.529,
-    teamRhoList: 0.479,
-    teamRhoKda: 0.39,
-    listVsDetailR: 0.973,
+    matches: 9724,
+    patch: '7.42a',
+    measuredAt: '2026-11-28',
+    teamRhoDetail: 0.533,
+    teamRhoList: 0.478,
+    teamRhoKda: 0.389,
+    listVsDetailR: 0.974,
     durationR: 0,
   },
   weights: {

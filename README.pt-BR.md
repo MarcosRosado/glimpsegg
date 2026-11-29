@@ -20,8 +20,10 @@ pública; a arte de heróis e itens vem da Valve.
 
 As telas, e o tipo de leitura que elas tentam entregar, continuam **inspiradas na STRATZ** — o
 crédito é devido. O que o GlimpseGG não consegue é reproduzir os números da própria STRATZ, e ele
-não finge que consegue: a nota de impacto exibida aqui se chama **Glint**. Ela é do GlimpseGG, é
-**experimental**, e não é o IMP da STRATZ nem pretende equivaler a ele.
+não finge que consegue: a nota de impacto exibida aqui se chama **Glint**. Ela é do GlimpseGG, e não
+é o IMP da STRATZ nem pretende equivaler a ele. Ela é medida por uma régua própria — quanto cada
+jogador somou para a vitória — em partidas que o ajuste não viu, e todo número traz essa medida
+no tooltip.
 
 ## Recursos
 
@@ -48,7 +50,7 @@ colorido pelo winrate e companheiros (clique num deles para abrir a conta).
   - `LUTAS` — o que cada luta custou a cada lado e quais objetivos caíram depois dela
   - `VISÃO` — wards reais no minimapa, com tempo de vida, autor, dewards e cobertura
   - `COACHING` — diagnóstico determinístico; todo card diz de onde vem o número
-- **Glint** — a nota de impacto experimental, por jogador (veja [Por que existe](#por-que-existe))
+- **Glint** — a nota de impacto, por jogador (veja [Por que existe](#por-que-existe))
 
 O que cada aba mostra depende do que a OpenDota tem daquela partida. Quando falta um dado, a seção
 é escondida — nunca estimada. A recomendação de build e o coaching minuto a minuto contra a média

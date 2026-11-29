@@ -189,7 +189,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
             <div className="text-[10px] text-slate-500 mt-0.5">{t('matches')}</div>
           </div>
 
-          {/* Glint médio (experimental) das partidas recentes COM nota. Sem nenhuma, o
+          {/* Glint médio das partidas recentes COM nota. Sem nenhuma, o
               bloco some: zero seria uma nota, e traço pareceria medição. A legenda diz de
               quantas partidas é a média, que pode ser menos que a amostra. */}
           {form.avgGlint !== null && (
@@ -200,7 +200,6 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
               <div className="flex items-center justify-center gap-1.5 text-xs text-slate-400 mb-1">
                 <Target className="w-3.5 h-3.5 text-cyan-400" />
                 <span>{t('avgGlint')}</span>
-                <span className="text-[8px] font-bold uppercase tracking-wider text-slate-500">{t('glintBeta')}</span>
               </div>
               <div className={`text-xl font-black ${getGlintColor(form.avgGlint)}`}>
                 {formatGlint(form.avgGlint)}

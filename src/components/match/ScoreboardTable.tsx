@@ -181,7 +181,7 @@ export const ScoreboardTable: React.FC<ScoreboardTableProps> = ({
                     pareceria dado que nao carregou. */}
                 {hasGlint && (
                   <th className="py-2.5 px-3 text-center cursor-help" title={glintHint}>
-                    {t('glint')} <span className="text-[8px] uppercase opacity-60">{t('glintBeta')}</span>
+                    {t('glint')}
                   </th>
                 )}
                 <th className="py-2.5 px-2 text-center w-8"></th>
@@ -332,7 +332,7 @@ export const ScoreboardTable: React.FC<ScoreboardTableProps> = ({
                         </div>
                       </td>
 
-                      {/* Glint experimental */}
+                      {/* Glint (procedencia no tooltip do chip) */}
                       {hasGlint && (
                         <td className="py-2.5 px-3 text-center">
                           <GlintBadge glint={player.glint} size="sm" />
@@ -384,7 +384,7 @@ export const ScoreboardTable: React.FC<ScoreboardTableProps> = ({
                                       <>
                                         <span>•</span>
                                         <span title={glintHint} className="cursor-help">
-                                          {t('glintExperimental')}: <strong className={getGlintColor(player.glint)}>{formatGlint(player.glint)}</strong>
+                                          {t('glint')}: <strong className={getGlintColor(player.glint)}>{formatGlint(player.glint)}</strong>
                                         </span>
                                       </>
                                     )}

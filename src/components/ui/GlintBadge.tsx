@@ -13,18 +13,18 @@ import {
 /**
  * O chip do Glint, em um lugar so — substitui o `ImpBadge` desde que a STRATZ saiu.
  *
- * A nota é EXPERIMENTAL (`utils/glint.ts`), e isso faz parte do chip, nao de quem o usa:
- * o `title` explica o que ela é e traz as metricas da conferencia, e o tamanho `md` mostra o
- * selo "beta" ao lado do numero. Quem renderiza nao consegue exibir a nota sem a
- * procedencia. `glint` nulo ou ausente nao renderiza nada — nunca "0".
+ * A procedencia faz parte do chip, nao de quem o usa: o `title` explica o que a nota é
+ * (`utils/glint.ts`) e traz as metricas da medida oficial, entao quem renderiza nao consegue
+ * exibir a nota sem ela. O selo "beta" saiu em 2026-11-28, quando a v5.1 passou a regua na 7.42a
+ * (decisao do dono); o tooltip ficou. `glint` nulo ou ausente nao renderiza nada — nunca "0".
  */
 const ICONS: Record<GlintIconKind, typeof Zap> = { STAR: Star, SKULL: Skull, ZAP: Zap };
 
 /**
  * Os numeros do tooltip, tirados do proprio modelo: mudam sozinhos a cada reajuste. O ρ é o da
  * LISTA (nota sem posicao), o mais fraco dos dois — o mesmo criterio conservador de antes, que
- * citava o "sem papel". É conferencia interna, nao a medida oficial (ver `utils/glint.ts`), e o
- * texto diz "ainda em ajuste" por isso.
+ * citava o "sem papel". Desde 2026-11-28 é a MEDIDA OFICIAL, em partidas que o ajuste nao viu
+ * (`GLINT_MODEL.check`); antes era a conferencia interna, e o texto dizia "ainda em ajuste".
  */
 export function useGlintHint(): string {
   const { t, language } = useLanguage();
@@ -32,7 +32,7 @@ export function useGlintHint(): string {
   return t('glintHint', {
     rho: fmt(GLINT_MODEL.check.teamRhoList),
     kda: fmt(GLINT_MODEL.check.teamRhoKda),
-    matches: GLINT_MODEL.check.matches,
+    matches: GLINT_MODEL.check.matches.toLocaleString(language),
     center: GLINT_MEDIAN,
   });
 }
@@ -56,7 +56,7 @@ export const GlintBadge: React.FC<{
   return (
     <div
       title={hint}
-      aria-label={`${t('glintExperimental')}: ${formatGlint(glint)}`}
+      aria-label={`${t('glint')}: ${formatGlint(glint)}`}
       className={`inline-flex items-center gap-1 border font-black leading-none cursor-help ${
         small ? 'px-2 py-0.5 rounded-md text-[11px]' : 'px-3 py-1 rounded-xl text-xs shadow-md'
       } ${style.bg} ${style.text} ${style.border} ${kind === 'ZAP' ? '' : 'ring-1 ring-fuchsia-400/40'} ${className}`}
@@ -67,9 +67,6 @@ export const GlintBadge: React.FC<{
         aria-hidden
       />
       <span className="leading-none">{formatGlint(glint)}</span>
-      {!small && (
-        <span className="leading-none text-[8px] font-bold uppercase tracking-wider opacity-60">{t('glintBeta')}</span>
-      )}
     </div>
   );
 };

@@ -107,8 +107,7 @@ export const HeroDetailPanel: React.FC<{
                 {avgGpm !== null && <span className="text-yellow-300/80">{avgGpm.toLocaleString(language)} GPM</span>}
                 {avgGlint !== null && (
                   <span className="ml-2 cursor-help" title={`${t('glintSampled', { count: rated.length })}. ${glintHint}`}>
-                    {t('glint')} <span className="text-amber-300/90">{formatGlint(avgGlint)}</span>{' '}
-                    <span className="text-[8px] uppercase">{t('glintBeta')}</span>
+                    {t('glint')} <span className="text-amber-300/90">{formatGlint(avgGlint)}</span>
                   </span>
                 )}
               </span>

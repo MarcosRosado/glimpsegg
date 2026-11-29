@@ -193,8 +193,8 @@ function getAccumulatedMatchTags(match: PlayerMatchSummary, t: Translate, locale
   // nao traz premio (exigiria os dez jogadores), entao hoje nenhum aparece — e é assim
   // que deve ser. Os atalhos por nota que havia aqui (`|| imp >= 35` para MVP, posicao
   // de suporte + `imp >= 15` para Top Sup) foram REMOVIDOS em vez de convertidos para
-  // Glint: "MVP" é afirmacao sobre os dez jogadores, e a nota de um jogador so, ainda
-  // por cima experimental, nao sustenta o rotulo. Nota alta ja tem a tag propria
+  // Glint: "MVP" é afirmacao sobre os dez jogadores, e a nota de um jogador so nao
+  // sustenta o rotulo. Nota alta ja tem a tag propria
   // (`acc-high-glint`), que diz o que é.
   if (match.award === 'MVP') {
     tags.push({
@@ -733,10 +733,10 @@ export const MatchList: React.FC<MatchListProps> = ({
                   </div>
                 </div>
 
-                {/* 4. Glint (experimental). A CELULA fica sempre — é uma trilha do grid de
+                {/* 4. Glint. A CELULA fica sempre — é uma trilha do grid de
                     7 colunas a partir de 1400 px, e sem ela as colunas seguintes deslizam. O conteudo
                     some inteiro em partida sem nota: nem "0", nem traco, nem legenda. O
-                    chip ja carrega o selo "beta" e o tooltip de procedencia. */}
+                    chip ja carrega o tooltip de procedencia. */}
                 <div className="text-left min-[1400px]:text-center font-mono">
                   {typeof match.glint === 'number' && (
                     <>

@@ -51,7 +51,7 @@ import { openDotaGet } from './opendota';
  * aproximado aqui — os substitutos sao fases proprias do plano, com aceite medido.
  *
  *  - IMP: nao existe. `imp` fica 0 e `availability.imp` é false. A nota do app é o Glint
- *    experimental (`utils/glint.ts`), com nome proprio — nunca numero proprio com rotulo
+ *    (`utils/glint.ts`), com nome proprio — nunca numero proprio com rotulo
  *    de IMP.
  *  - Veredito de rota: NAO vem da OpenDota. Sai da regra propria de `utils/laneVerdict.ts`
  *    (patrimonio aos 10 min de quem estava na rota; Fase 3, aceite medido em 2026-11-19).
@@ -615,7 +615,7 @@ export function mapOpenDotaMatch(m: any): MatchDetails {
       heroHealing: num(p.hero_healing),
       // Marcador, nao medicao: ver `availability.imp`.
       imp: 0,
-      // Nota propria experimental, dos percentis que a OpenDota manda por jogador. A posicao vai
+      // Nota propria (Glint), dos percentis que a OpenDota manda por jogador. A posicao vai
       // junto (o deslocamento por posicao da v5.1); sem ela (partida nao parseada), o detalhe
       // esperado para o heroi; sem percentil, `null`.
       glint: computeGlint(glintPercentilesFromMatch(p.benchmarks), glintRoleOf(position), durationSeconds, undefined, heroId, glintPositionOf(position)),

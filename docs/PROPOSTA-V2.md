@@ -19,7 +19,7 @@ métricas novas **não** estão aqui: saem por taxa de disparo medida na impleme
 2. **Seção sem dado some** — não vira card vazio decorado.
 3. **"Replay não analisado" é estado de primeira classe** — é o caso comum. Medido hoje: das 13
    partidas da conta do dono abertas na conferência, **nenhuma** estava parseada.
-4. **Glint sempre rotulado como experimental** (chip "beta" + tooltip com as métricas do teste).
+4. **Glint sempre rotulado como experimental** (chip "beta" + tooltip com as métricas do teste). *Revisto em 2026-11-28: o Glint passou a régua própria na 7.42a e o dono tirou o rótulo; o tooltip com a medida ficou (ver [PROPOSTA-REGUA-GLINT.md](PROPOSTA-REGUA-GLINT.md), fim do §7).*
 5. **Nenhuma função atual se perde** — ver a tabela de-para no §5.
 
 ## 2. Inventário: o que cada tela mostra hoje

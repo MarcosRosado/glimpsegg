@@ -174,13 +174,13 @@ export const PlayerPerformanceTab: React.FC<PlayerPerformanceTabProps> = ({ play
 
         {/* Os KPIs em grade 2x2: em flex-wrap quebravam 3+1, com o quarto sozinho embaixo. */}
         <div className="grid grid-cols-2 gap-3 shrink-0">
-          {/* Glint experimental. Sem nota, a pilula some — nunca "0". */}
+          {/* Glint. Sem nota, a pilula some — nunca "0". */}
           {typeof player.glint === 'number' && (
             <div
               className="flex flex-col items-end px-3.5 py-2 rounded-xl bg-slate-900/90 border border-slate-800 cursor-help"
               title={glintHint}
             >
-              <span className="text-[10px] text-slate-400 font-mono">{t('glintExperimental')}</span>
+              <span className="text-[10px] text-slate-400 font-mono">{t('glint')}</span>
               <div className={`text-base font-black flex items-center gap-1 mt-0.5 ${getGlintColor(player.glint)}`}>
                 <Zap className="w-4 h-4" />
                 <span>{formatGlint(player.glint)}</span>

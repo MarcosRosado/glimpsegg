@@ -60,8 +60,7 @@ const GlintSparkline: React.FC<{ matches: PlayerMatchSummary[]; onSelectMatch: (
     <div className="mt-3 pt-3 border-t border-slate-800/80">
       <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1 cursor-help" title={glintHint}>
         <span>
-          {t('formGlintSparkTitle', { n: rated.length })}{' '}
-          <span className="text-[8px] font-bold uppercase tracking-wider text-slate-500">{t('glintBeta')}</span>
+          {t('formGlintSparkTitle', { n: rated.length })}
         </span>
         <span className="text-[10px] text-slate-500">{t('formGlintSparkAxis')}</span>
       </div>
@@ -146,7 +145,7 @@ export const RecentFormCard: React.FC<RecentFormCardProps> = ({ recentMatches, o
         {avgGlint !== null && (
           <Tile
             icon={<Zap className="w-3.5 h-3.5 text-amber-400" />}
-            label={<>{t('avgGlint')} <span className="text-[8px] font-bold uppercase tracking-wider text-slate-500">{t('glintBeta')}</span></>}
+            label={t('avgGlint')}
             title={`${t('glintSampled', { count: glintCount })}. ${glintHint}`}
           >
             <span className={`font-mono font-black text-base ${getGlintColor(avgGlint)}`}>{formatGlint(avgGlint)}</span>

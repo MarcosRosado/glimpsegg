@@ -19,7 +19,7 @@ import { GLINT_THRESHOLDS } from './glint';
  */
 
 export type AwardId =
-  // Destaques de papel: saem da nota da partida (o Glint experimental), sem margem percentual.
+  // Destaques de papel: saem da nota da partida (o Glint), sem margem percentual.
   | 'MVP'
   | 'TOP_CORE'
   | 'TOP_SUPPORT'
@@ -41,7 +41,7 @@ export type AwardId =
 export type AwardUnit = 'GLINT' | 'GOLD' | 'DAMAGE' | 'COUNT' | 'NONE';
 
 /**
- * De onde sai a nota de impacto desta partida. `GLINT` = a nota propria experimental
+ * De onde sai a nota de impacto desta partida. `GLINT` = a nota propria
  * (`utils/glint.ts`), a unica que o app tem; `null` = partida sem nota nenhuma, e ai os
  * premios que dependem dela sao OMITIDOS.
  *

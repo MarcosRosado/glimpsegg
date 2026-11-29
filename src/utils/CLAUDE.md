@@ -42,7 +42,7 @@ em `tests/utils/`, espelhando esta pasta — ver [../../tests/CLAUDE.md](../../t
   **não sai da nota** (nem do IMP de antes, nem do Glint de hoje) — ver [../../CLAUDE.md](../../CLAUDE.md).
 - `minimapCoords`: **quem chama declara o espaço de origem; a função nunca infere.** A versão que
   inferia pela faixa de valores plotava todo o lado Radiant errado.
-- **Glint nunca sem rótulo de experimental, e nunca `0` no lugar de `null`.** Limiar novo sai por
+- **Glint nunca sem a procedência (tooltip de `useGlintHint`), e nunca `0` no lugar de `null`.** Limiar novo sai por
   taxa de disparo no script de ajuste, nunca convertido de outra escala.
 - **Veredito de rota só de dado dos 10 primeiros minutos de quem estava na rota** (`laneVerdict.ts`).
   Rota sem medida fica `UNKNOWN` e a UI **omite** a seção; rota desigual nunca vira "Lane vencida"

@@ -49,7 +49,8 @@ Toda a rede do app. Nada aqui renderiza: os módulos buscam, mapeiam e cacheiam.
   `PLAYER_STATS` (fallback da STRATZ) ficou sem produtor desde que o `buildVisionData` saiu.
 - **`mapOpenDotaMatch` não estima o que falta.** O que a OpenDota não tem vira flag desligada; os
   substitutos são fases do plano, cada uma com aceite medido — o veredito de rota (Fase 3) já
-  passou e entrou; a nota de impacto entrou como Glint **experimental**, com nome próprio.
+  passou e entrou; a nota de impacto entrou como Glint **experimental**, com nome próprio, e saiu do
+  experimental em 2026-11-28, depois de passar na régua própria.
 - **As séries `*_t` da OpenDota são todas cumulativas**; o modelo do app quer delta em tudo menos
   patrimônio. A conversão acontece uma vez, em `openDotaMatch.ts` — quem consome continua indexando
   só por `utils/insights/timeSeries.ts`.

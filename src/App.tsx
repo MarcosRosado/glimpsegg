@@ -666,7 +666,7 @@ function MainAppContent() {
 
       {isScoreboardMode ? (
         /* MODO PLACAR (decisão 2 do dono): aviso + pedido de análise, destaques que só
-           dependem do placar, Glint beta e o placar completo. Sem abas, sem linha de
+           dependem do placar, Glint e o placar completo. Sem abas, sem linha de
            vantagem, sem comparativo, sem "quem liderou" e sem melhor por posição. */
         <>
           <ParseRequestCard

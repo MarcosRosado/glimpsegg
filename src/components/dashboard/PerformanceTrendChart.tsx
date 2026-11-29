@@ -141,7 +141,6 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({ ma
               >
                 <Zap className="w-3 h-3" />
                 <span>{t('metricGlint')}</span>
-                <span className="text-[8px] font-bold uppercase tracking-wider opacity-70">{t('glintBeta')}</span>
               </button>
             )}
             <button
@@ -239,7 +238,7 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({ ma
                       {/* Partida sem nota: as duas linhas somem, em vez de mostrar 0. */}
                       {d.glint !== null && (
                         <div className="text-slate-300">
-                          {t('glintExperimental')}: <strong className={getGlintColor(d.glint)}>{formatGlint(d.glint)}</strong>
+                          {t('glint')}: <strong className={getGlintColor(d.glint)}>{formatGlint(d.glint)}</strong>
                         </div>
                       )}
                       {d.rollingAvgGlint !== null && (

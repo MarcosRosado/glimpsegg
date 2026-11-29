@@ -85,7 +85,7 @@ const AWARD_VALUE: Record<Exclude<AwardId, 'MVP' | 'TOP_CORE' | 'TOP_SUPPORT' | 
 
 /**
  * Premio de papel: a frase depende da ESCALA da nota, nao do premio. `GLINT` é a nota
- * propria experimental (a unica desde 2026-11-19). `NONE` nao tem frase.
+ * propria (a unica desde 2026-11-19). `NONE` nao tem frase.
  */
 const SCORE_VALUE: Partial<Record<AwardUnit, TranslationKey>> = {
   GLINT: 'awardValueGlint',
@@ -406,7 +406,7 @@ export const TeamOverviewCard: React.FC<TeamOverviewCardProps> = ({
                         {hero.displayName}
                       </span>
                       {/* A nota na escala da partida. No Glint, o `title` carrega a procedencia:
-                          a nota é experimental e isso fica a um hover de qualquer numero. */}
+                          o que a nota mede e a medida dela ficam a um hover de qualquer numero. */}
                       <span
                         className="block text-[10px] font-mono text-slate-400 truncate"
                         title={scoreKind === 'GLINT' ? glintHint : undefined}

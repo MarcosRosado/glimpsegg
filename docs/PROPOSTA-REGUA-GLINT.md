@@ -1,6 +1,6 @@
 # Proposta — a régua própria do Glint
 
-**Estado: proposta, 2026-11-21; leitura de "impactante" decidida no mesmo dia (A, §2); scripts da régua feitos, medida oficial à espera de partidas (§7).** Nada no app muda por causa deste arquivo: `glint.ts`, limiares,
+**Estado em 2026-11-28: régua em uso; a v5.1 passou em 7.42 (2026-11-24) e em 7.42a (2026-11-28) e saiu do experimental (fim do §7).** Histórico: proposta de 2026-11-21; leitura de "impactante" decidida no mesmo dia (A, §2). O parágrafo abaixo é do tempo da proposta. Nada no app muda por causa deste arquivo: `glint.ts`, limiares,
 tooltip e `fit-glint-experimental.cjs` ficam como estão até a régua ser aceita e medida.
 
 Origem: decisão **D8** de [PLANO-OPENDOTA.md](PLANO-OPENDOTA.md) — "o Glint é uma medida nova e
@@ -341,3 +341,37 @@ com mediana 56 na posição 2) sumiu: a posição 2 da lista ficou em 53.
   [COLETA-GABARITO.md](COLETA-GABARITO.md), "Trilha 7.42a".
 - **Quarto congelamento.** Essas partidas já foram lidas: quem reajustar o modelo daqui em diante
   congela a lista antes de olhar, como nas três vezes anteriores.
+
+### Medida na 7.42a e saída do experimental (2026-11-28)
+
+Log de 2026-11-28, seção "Glint no ar (v5.1) só em 7.42a": `measure-glint.cjs --patch 7.42a`,
+o `GLINT_MODEL` do app, sobre 9.724 partidas de 7.42a fora dos três congelamentos (97.240 linhas).
+A seção passou em todos os quatro logs desde que encheu (25/11, 2.403 partidas, a 28/11).
+
+| Critério | Detalhe (`glint`) | Lista (`glint-any`) | KDA |
+| --- | --- | --- | --- |
+| R1 mediana por posição | 52 51 51 49 48 (faixa 45–55) — passa | 52 53 50 45 47 (faixa 44–54) — passa | 53 54 51 48 48 |
+| R2 por herói | 98% de 121 heróis — passa | 97% de 121 — passa | 100% |
+| R3 duração | r 0,00 — passa | r 0,00 — passa | r 0,05 |
+| R4 empate no topo | 5,1% — passa | 5,7% — passa | 5,7% |
+| R5 Spearman no time · mesmo melhor | 0,533 · 48,9% — passa (IC95 da diferença 0,146–0,149) | 0,478 · 47,5% — passa | 0,389 · 42,1% |
+| R6 time vencedor com média maior | 95,9% | 95,6% | 93,4% |
+
+R7 (sanidade, só relatado): r 0,73 contra IMP + 50 em 10.195 linhas. R8: lista × detalhe r 0,974
+e R1 nos dois — passa. R9: pesos não negativos — passa.
+
+**Pela §5, o Glint passou → sai de "experimental"; o dono decidiu tirar o rótulo no mesmo dia.**
+O tooltip trocou a conferência interna (2.555 partidas que o ajuste fino viu) por esta medida
+(`GLINT_MODEL.check`). O que a §6 manda continua: procedência no tooltip, percentil faltando ⇒
+`null`, nenhuma composição, limiar por quantil.
+
+Ressalvas:
+
+- **Uma tarde só.** As 9.724 partidas começaram entre 14h e 19h UTC de 2026-11-25: a trilha
+  desce ~1h15 de jogo por dia de coleta a partir do topo em que abriu. A medida de 24/11 (19/11,
+  09h–10h UTC, 7.42) deu os mesmos números, então são duas janelas e dois patches de acordo. No
+  mesmo dia veio o quarto congelamento (`.gabarito/glint-seen-2026-11-28.json`) e o cursor voltou
+  ao topo; a seção "janela nova" da rotina mede o que vier, a partir de 500 partidas.
+- **Posição 4 da lista a 1 ponto do piso** (45, faixa 44–54): o defeito do suporte de herói misto.
+- **R6 caiu de 97,3% para 95,9%** ao longo dos quatro logs, com o KDA caindo junto (95,7% →
+  93,4%): é a amostra mudando, não o modelo, e o R6 não tem piso.
