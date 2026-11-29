@@ -448,35 +448,34 @@ export function formatGlint(glint: number): string {
 }
 
 export function getGlintColor(glint: number): string {
-  if (glint >= GLINT_THRESHOLDS.extremeHigh) return 'text-fuchsia-300 font-black';
+  // Mesma paleta do badge: platinado no topo, magenta so no fundo, verde forte acima de verde claro.
+  if (glint >= GLINT_THRESHOLDS.extremeHigh) return 'text-slate-100 font-black';
   if (glint <= GLINT_THRESHOLDS.extremeLow) return 'text-fuchsia-400 font-black';
-  if (glint >= GLINT_THRESHOLDS.strong) return 'text-emerald-400 font-bold';
-  if (glint >= GLINT_THRESHOLDS.neutral) return 'text-emerald-400';
+  if (glint >= GLINT_THRESHOLDS.strong) return 'text-emerald-500 font-bold';
+  if (glint >= GLINT_THRESHOLDS.neutral) return 'text-emerald-300';
   if (glint > GLINT_THRESHOLDS.weak) return 'text-amber-400';
   return 'text-rose-400 font-bold';
 }
 
 export function getGlintBadgeStyle(glint: number): { bg: string; text: string; border: string } {
-  // Mesma paleta do chip de IMP que este substitui: magenta nos dois extremos (fora da
-  // escala verde/vermelho de proposito), translucido como os outros chips.
+  // Topo PLATINADO (prata clara com brilho frio) e fundo magenta, pedido do dono em 2026-11-29:
+  // com magenta nas duas pontas, a estrela e a caveira ficavam quase da mesma cor. O platinado
+  // tinha entrado antes no "muito alto" (2.0.9) e subiu para o topo; dourado segue descartado
+  // porque a faixa logo abaixo do meio ja é ambar.
   if (glint >= GLINT_THRESHOLDS.extremeHigh) {
-    return { bg: 'bg-fuchsia-500/20', text: 'text-fuchsia-200', border: 'border-fuchsia-400/60' };
+    return { bg: 'bg-gradient-to-br from-slate-100/30 via-slate-300/15 to-sky-200/20', text: 'text-white', border: 'border-slate-200/70' };
   }
   if (glint <= GLINT_THRESHOLDS.extremeLow) {
     return { bg: 'bg-fuchsia-900/40', text: 'text-fuchsia-300', border: 'border-fuchsia-500/50' };
   }
-  // "Muito alto" é PLATINADO (prata clara com brilho frio), pedido do dono em 2026-11-29: no verde
-  // forte ele ficava parecido demais com o "muito baixo" (os dois com texto quase branco) e pouco
-  // separado do verde do meio. Dourado foi descartado porque a faixa logo abaixo do meio ja é
-  // ambar: ficaria da mesma familia de "abaixo da media". "Muito baixo" segue no vermelho forte;
-  // o magenta continua exclusivo dos extremos.
-  if (glint >= GLINT_THRESHOLDS.veryHigh) {
-    return { bg: 'bg-gradient-to-br from-slate-100/30 via-slate-300/15 to-sky-200/20', text: 'text-white', border: 'border-slate-200/70' };
-  }
+  // "Muito alto" é o verde ESCURO e forte; "alto" (do centro ate o muito alto), um verde mais
+  // claro e mais apagado. O texto do muito alto fica em emerald-200, nao quase branco: foi o texto
+  // quase branco que o deixava parecido com o "muito baixo" na primeira versao.
+  if (glint >= GLINT_THRESHOLDS.veryHigh) return { bg: 'bg-emerald-700/45', text: 'text-emerald-200', border: 'border-emerald-500/60' };
   if (glint <= GLINT_THRESHOLDS.veryLow) return { bg: 'bg-rose-500/25', text: 'text-rose-100', border: 'border-rose-400/60' };
   // O degrau do `strong` (72) saiu do badge: é o mesmo corte do "muito alto". Continua no
   // `getGlintColor`.
-  if (glint >= GLINT_THRESHOLDS.neutral) return { bg: 'bg-emerald-500/10', text: 'text-emerald-400', border: 'border-emerald-500/20' };
+  if (glint >= GLINT_THRESHOLDS.neutral) return { bg: 'bg-emerald-400/10', text: 'text-emerald-300', border: 'border-emerald-400/30' };
   if (glint > GLINT_THRESHOLDS.weak) return { bg: 'bg-amber-500/10', text: 'text-amber-400', border: 'border-amber-500/20' };
   return { bg: 'bg-rose-500/15', text: 'text-rose-300', border: 'border-rose-500/30' };
 }

@@ -115,8 +115,9 @@ export const GlintBadge: React.FC<{
     strokeWidth: isSkull || isChevrons ? 2.5 : undefined,
     'aria-hidden': true,
   };
-  // O anel magenta é so dos extremos (2% a 3%); muito alto e muito baixo ficam na escala verde/vermelho.
-  const ring = kind === 'STAR' || isSkull ? 'ring-1 ring-fuchsia-400/40' : '';
+  // O anel é so dos extremos (2% a 3%): platinado na estrela, magenta na caveira. Muito alto e muito
+  // baixo ficam na escala verde/vermelho, sem anel.
+  const ring = kind === 'STAR' ? 'ring-1 ring-slate-200/50' : isSkull ? 'ring-1 ring-fuchsia-400/40' : '';
 
   // O popup do app, no lugar do `title` nativo (uma linha cinza crua, depois de um segundo): a
   // nota, a faixa, onde ela cai na escala e a procedencia. É o UNICO lugar do app com a

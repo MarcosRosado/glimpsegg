@@ -219,12 +219,15 @@ describe('computeGlint', () => {
     expect(getGlintIconKind(t.veryLow + 1)).toBe('ZAP');
     expect(getGlintIconKind(100)).toBe('STAR');
     expect(getGlintIconKind(0)).toBe('SKULL');
-    // Magenta é so dos extremos; muito alto é platinado (nem verde nem ambar), muito baixo vermelho.
-    expect(getGlintBadgeStyle(t.veryHigh).bg).toMatch(/slate/);
-    expect(getGlintBadgeStyle(t.veryHigh).bg).not.toMatch(/emerald|amber|yellow/);
-    expect(getGlintBadgeStyle(t.veryLow).bg).toMatch(/rose/);
-    expect(getGlintBadgeStyle(t.extremeHigh).bg).toMatch(/fuchsia/);
+    // Topo platinado e fundo magenta: as duas pontas nunca da mesma familia de cor. Muito alto é
+    // verde forte, distinto do verde claro do "alto"; muito baixo, vermelho.
+    expect(getGlintBadgeStyle(t.extremeHigh).bg).toMatch(/slate/);
+    expect(getGlintBadgeStyle(t.extremeHigh).bg).not.toMatch(/fuchsia|emerald|amber|yellow/);
     expect(getGlintBadgeStyle(t.extremeLow).bg).toMatch(/fuchsia/);
+    expect(getGlintBadgeStyle(t.veryHigh).bg).toMatch(/emerald/);
+    expect(getGlintBadgeStyle(t.neutral).bg).toMatch(/emerald/);
+    expect(getGlintBadgeStyle(t.veryHigh)).not.toEqual(getGlintBadgeStyle(t.neutral));
+    expect(getGlintBadgeStyle(t.veryLow).bg).toMatch(/rose/);
   });
 
   it('escala por posicao (v5.2): opcional, monotona, mediana da posicao em 50', () => {

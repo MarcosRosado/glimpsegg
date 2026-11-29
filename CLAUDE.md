@@ -256,8 +256,9 @@ o que decide se ela **fica** é a medida em partidas novas, com a regra escrita 
   rótulo, enchia a tela à toa. Não recolocar `useGlintHint()` fora do badge. O selo "beta" saiu;
   a procedência no badge, não. O badge tem cinco faixas por taxa de disparo (pedido do dono,
   2026-11-29): raio no meio com 75% das notas; estrela e caveira nos extremos, 2% a 3% de cada
-  lado (≥ 80 e ≤ 16 na v5.3, magenta; a estrela em 80 é decisão do dono e dispara em ~3,5%);
-  setas duplas no resto, ~10% de cada lado (72–79 platinado, 17–25 vermelho forte).
+  lado (≥ 80 platinado e ≤ 16 magenta na v5.3 — cores diferentes de propósito, em magenta as
+  duas pontas se confundiam; a estrela em 80 é decisão do dono e dispara em ~3,5%); setas duplas
+  no resto, ~10% de cada lado (72–79 verde forte, 17–25 vermelho forte); de 50 a 71, verde claro.
 - **Centro é 50 por construção, mas não é "esperado para herói e posição".** A escala de tela leva
   a mediana a 50 e o p10–p90 a 48 pontos; o percentil é por herói, não por posição nem por ranque,
   e a mediana por posição fica entre 45 e 53 na lista e entre 48 e 52 no detalhe (medida na
