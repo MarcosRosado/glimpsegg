@@ -199,9 +199,11 @@ export const PerformanceTrendChart: React.FC<PerformanceTrendChartProps> = ({ ma
             data={trendData}
             margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
             onClick={(state) => {
-              // O índice vem como número ou texto conforme a versão do recharts: normaliza e
-              // descarta o que não for posição válida da janela.
-              const i = Number(state?.activeTooltipIndex);
+              // O índice vem como número ou texto conforme a versão do recharts, e `null` fora
+              // de um ponto — `Number(null)` é 0, que abriria a partida mais velha da janela.
+              const raw = state?.activeTooltipIndex;
+              if (!state?.isTooltipActive || raw === null || raw === undefined || raw === '') return;
+              const i = Number(raw);
               const d = Number.isInteger(i) ? trendData[i] : undefined;
               if (d && onSelectMatch) onSelectMatch(d.matchId);
             }}

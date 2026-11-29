@@ -107,11 +107,13 @@ export const HoverCard: React.FC<{
   const bubbleRef = useRef<HTMLDivElement | null>(null);
   const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
   const [tick, setTick] = useState(0);
-  const open = anchor !== null;
+  // Âncora que saiu da tela (o clique navegou e o botão desmontou sem `mouseleave`): o cartão
+  // ficaria preso no canto, medido de um elemento que não existe mais.
+  const open = anchor !== null && anchor.isConnected;
 
   // Medido depois de existir, como no `Tooltip`: sem a altura real não dá para decidir o lado.
   useLayoutEffect(() => {
-    if (!anchor || !bubbleRef.current) {
+    if (!anchor || !anchor.isConnected || !bubbleRef.current) {
       setCoords(null);
       return;
     }
