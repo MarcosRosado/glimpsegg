@@ -106,8 +106,10 @@ node scripts/collect-matchups.cjs --patch <patch>   # ~60 chamadas ao explorer; 
 
 Antes, acrescentar a virada do patch em `scripts/lib/patches.cjs` e em `PATCH_STARTS` do coletor.
 Conferir na saída a vitória do Radiant perto de 50% e a fatia de pares com 150+ partidas por
-faixa. O limiar `MATCHUP_DEFICIT_MIN` (`rules/matchup.ts`) traz a taxa de disparo medida; se o
-volume mudar muito, remedir.
+faixa. Remedir o limiar `MATCHUP_DEFICIT_MIN` (`rules/matchup.ts`) com
+`node scripts/fit-matchup-deficit.cjs --patch <patch>`: taxa de disparo por faixa, alvo de 5% a
+15% em todas. `tests/utils/metaTables.test.ts` crava o patch da tabela (`'7.42a'`): tabela nova
+deixa o teste vermelho de propósito — atualizar o patch esperado junto.
 
 A tabela de **build** (`scripts/build-item-table.cjs`) não vai no app: não passou no aceite da
 Fase 5 (`scripts/accept-item-builds.cjs`). Patch novo zera a amostra dela.

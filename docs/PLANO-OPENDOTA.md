@@ -314,7 +314,8 @@ recomendados"), com a 7.42a estável.
   STRATZ (limite inferior abaixo de 47%) dispararia para 79,4% dos jogadores com esse volume; o
   novo é o déficit do confronto contra o próprio herói na faixa (limite superior de Wilson),
   com limiar de 4 pontos fixado por **taxa de disparo**: 9,5% dos 107.591 jogadores com ranque
-  das partidas de 7.42a da coleta (alvo de 5% a 15%).
+  das partidas de 7.42a da coleta (alvo de 5% a 15%), e no alvo em toda faixa
+  (`scripts/fit-matchup-deficit.cjs`: 8,6% · 14,9% · 14,8% · 7,1%, de Herald a Immortal).
 - **Build:** `scripts/build-item-table.cjs` → `src/data/itemBuilds.json`. 10.941 partidas
   parseadas de 7.42a da coleta, **todas as faixas juntas** (a UI diz "média geral"); 189
   células herói × posição com 150 ou mais jogadores, 88% dos jogadores. As compras passam pelo

@@ -10,6 +10,10 @@ import { MATCHUP_MIN_SAMPLE } from '../threatProfile';
  * 7.42a (`scripts/collect-matchups.cjs`) aplicada aos 107.591 jogadores com ranque das
  * partidas de 7.42a da coleta, o pior dos cinco inimigos de cada um. Taxa de disparo por
  * jogador: deficit > 3 pp 19,3% · > 4 pp 9,5% · > 5 pp 3,9%. Alvo do projeto: 5% a 15%.
+ * POR FAIXA, com 4 pp (`scripts/fit-matchup-deficit.cjs`, a conta do app): Herald–Guardian
+ * 8,6% · Crusader–Archon 14,9% · Legend–Ancient 14,8% · Divine–Immortal 7,1% — todas no alvo.
+ * A faixa com menos partidas por par (Divine–Immortal) dispara menos: o limite superior de
+ * Wilson é mais largo. Crusader–Ancient encostam no teto; refazer a medida a cada tabela nova.
  *
  * O criterio anterior (limite INFERIOR do confronto abaixo de 47%) foi calibrado para a
  * amostra da STRATZ; com milhares de partidas por par o limite inferior quase encosta no win
