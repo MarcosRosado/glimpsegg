@@ -9,8 +9,9 @@ Dota 2. É um **cliente puro**: não existe backend, banco nem telemetria. Fala 
 **A STRATZ saiu do app em 2026-11-19.** Nenhuma tela, hook ou serviço em uso fala com ela, e o
 app não pede nem guarda token: basta o Steam ID. O que só ela calculava ficou **escondido** até
 existir substituto aceito (coaching por minuto contra a média do herói, recomendação de build),
-com uma exceção assumida — a nota de impacto, que entrou como **Glint experimental** e saiu do
-experimental em 2026-11-28, depois de passar na régua própria. O veredito
+com duas exceções assumidas — a nota de impacto, que entrou como **Glint experimental** e saiu do
+experimental em 2026-11-28, depois de passar na régua própria, e os confrontos do draft, que
+voltaram em 2026-11-30 de uma tabela própria sobre `public_matches` (a build segue escondida). O veredito
 de rota voltou no mesmo dia, com **regra própria** e aceite medido (Fase 3). O plano inteiro,
 com o que cada fase devolve, está em [`docs/PLANO-OPENDOTA.md`](docs/PLANO-OPENDOTA.md). O código
 da STRATZ saiu por completo do app (etapa 2: `stratzGql.ts` e a fixture `match-parsed.json`
@@ -397,17 +398,39 @@ desaparecer quando não houver mais nenhum.
   `tests/utils/minimapCoords.test.ts`. Não alterar esses números sem refazer a calibração contra
   `public/minimap.png` — trocar a imagem do minimapa invalida `MAP_IMAGE_INSET`.
 
-## Recomendação de build
+## Confrontos e recomendação de build (Fase 5)
 
-**Escondida desde 2026-11-19** (decisão D7 do plano). Ela vinha de `itemFullPurchase` e
-`heroVsHeroMatchup` da STRATZ, e a OpenDota não tem volume para substituir: os agregados
-equivalentes ficam abaixo do `MATCHUP_MIN_SAMPLE` do próprio app. A seção não renderiza e nada
-chama a rede; o `CoachingInsightsTab` passa `build: null` ao motor.
+**Confrontos voltaram em 2026-11-30, de tabela própria.** `scripts/collect-matchups.cjs` pagina
+`public_matches` do `/explorer` da OpenDota (ranqueada, All Draft, 10 min ou mais, os dez heróis
+preenchidos) e grava `src/data/matchups.json`, **por faixa de ranque** — a da 7.42a tem 2,76
+milhões de partidas. O app embarca o arquivo e o carrega sob demanda (`hooks/useMetaTables.ts`,
+pedaço separado do bundle, sem rede). `utils/metaTables.ts` lê: `metaTableApplies` (a tabela só
+vale se a partida começou depois da virada do patch dela **e** o patch atual ainda é o dela —
+ela não sabe quando o patch acaba), `matchupRowsFor` e `metaCoachingInputs`. Tabela gerada não se
+edita à mão; patch novo = rodar o coletor de novo (`docs/PATCH-CHECKLIST.md`).
 
-`utils/buildAdvisor.ts` continua no repositório, puro e testado, porque é o que a Fase 5 vai
-religar quando houver agregado próprio de itens. Ele define "item de build" como "item presente
-no conjunto de compras daquele herói/posição/ranque" — por isso não precisa de grafo de
-componentes — e usa `wilson.ts` para não deixar amostra pequena virar recomendação confiante.
+**`matchupHardCounter` mede déficit contra o próprio herói**, não winrate cru: o confronto
+(limite superior de Wilson) tem de ficar mais de 4 pontos abaixo do winrate do herói contra
+todos, na mesma faixa. O critério herdado da STRATZ (limite inferior abaixo de 47%) dispararia
+para 79% dos jogadores com milhares de partidas por par — acusando herói fraco no patch, não
+confronto ruim. O limiar saiu por taxa de disparo (9,5%), como todo limiar do projeto.
+
+**A OpenDota não tem relatório de dano por tipo**, então `buildThreatProfile` devolve, sem ele,
+um perfil só com os confrontos (`damageMeasured: false`, nenhum arquétipo). Antes devolvia
+`null`, e confronto nenhum chegaria à tela.
+
+**A build segue escondida** (D7). `scripts/build-item-table.cjs` monta a tabela de compras das
+partidas parseadas da coleta (passando pelo `mapOpenDotaMatch` do app), mas ela **não passou**
+no aceite por metades de 2026-11-30 (`scripts/accept-item-builds.cjs`: 36% e 32% de
+concordância, critério 70%) e mora em `.gabarito/items/`, fora do app. O `useMetaTables`
+devolve `items: null`; o caminho de leitura (`itemRowsFor`, a linha de base pronta em
+`computeBuildAdvice`) fica no código, testado, e a aba diz "Fora desta versão" para a build.
+
+`utils/buildAdvisor.ts` define "item de build" como "item presente no conjunto de compras
+daquele herói/posição" — por isso não precisa de grafo de componentes — e usa `wilson.ts` para
+não deixar amostra pequena virar recomendação confiante. **Rótulo de faixa por regra:** as
+regras que saem da tabela de itens dizem "média geral" mesmo com ranque
+(`ALL_BRACKETS_RULES`); só o confronto do draft é por faixa.
 
 ## i18n
 
@@ -437,7 +460,7 @@ afrouxadas** — com `strict: false` são praticamente a única rede de tipos di
   nas duas locales, e nenhuma chave órfã em `src/`. O guard de órfã varre `collectSources('src')`, e
   desde que a suíte saiu para `tests/` os próprios testes ficaram **fora** desse escopo: antes, chave
   citada só num teste passava no guard; agora não passa mais. A mudança de pasta apertou o gate de
-  graça — hoje são zero órfãs entre as 973 chaves.
+  graça — hoje são zero órfãs entre as 976 chaves.
 
 ## Ícones e marca
 

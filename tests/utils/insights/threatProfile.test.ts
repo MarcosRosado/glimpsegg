@@ -106,24 +106,53 @@ describe('confrontos mais difíceis', () => {
     return match.players.filter((x) => x.isRadiant !== p.isRadiant).map((x) => x.heroId);
   };
 
-  it('filtra pelos 5 inimigos e ranqueia pelo win rate DO CONFRONTO', () => {
+  it('filtra pelos 5 inimigos e ranqueia pelo DEFICIT contra o proprio heroi', () => {
     const [a, b, c] = enemies();
     const rows: MatchupRow[] = [
-      { heroId2: a, winsAverage: 0.42, winCount: 420, matchCount: 1000, synergy: -4 },
-      { heroId2: b, winsAverage: 0.58, winCount: 580, matchCount: 1000, synergy: 4 },
-      { heroId2: c, winsAverage: 0.5, winCount: 500, matchCount: 1000, synergy: 0 },
+      { heroId2: a, winsAverage: 0.42, winCount: 420, matchCount: 1000, heroWinRate: 0.5 },
+      { heroId2: b, winsAverage: 0.58, winCount: 580, matchCount: 1000, heroWinRate: 0.5 },
+      { heroId2: c, winsAverage: 0.5, winCount: 500, matchCount: 1000, heroWinRate: 0.5 },
       // Heroi que nao esta na partida: tem de ser descartado.
-      { heroId2: 9999, winsAverage: 0.2, winCount: 200, matchCount: 1000, synergy: -9 },
+      { heroId2: 9999, winsAverage: 0.2, winCount: 200, matchCount: 1000, heroWinRate: 0.5 },
     ];
     const t = buildThreatProfile(match.players[0], match, rows)!;
     expect(t.hardestMatchups.map((m) => m.heroId)).toEqual([a, c, b]);
     expect(t.hardestMatchups.some((m) => m.heroId === 9999)).toBe(false);
   });
 
+  it('heroi fraco no patch nao faz todo confronto parecer ruim', () => {
+    // 44% contra A, mas o heroi faz 43% contra todos: A nao é o problema. B fica no 50%
+    // contra um heroi de 56%: esse sim é o confronto ruim, mesmo com win rate cru maior.
+    const [a, b] = enemies();
+    const rows: MatchupRow[] = [
+      { heroId2: a, winsAverage: 0.44, winCount: 880, matchCount: 2000, heroWinRate: 0.43 },
+      { heroId2: b, winsAverage: 0.5, winCount: 1000, matchCount: 2000, heroWinRate: 0.56 },
+    ];
+    const t = buildThreatProfile(match.players[0], match, rows)!;
+    expect(t.hardestMatchups[0].heroId).toBe(b);
+    expect(t.hardestMatchups[0].deficit).toBeGreaterThan(0.03);
+    expect(t.hardestMatchups[1].deficit).toBeLessThan(0);
+  });
+
+  it('sem relatorio de dano (toda partida da OpenDota) os confrontos chegam mesmo assim', () => {
+    const [a] = enemies();
+    const noReport = { ...match.players[0], damageReport: undefined } as any;
+    const rows: MatchupRow[] = [
+      { heroId2: a, winsAverage: 0.42, winCount: 420, matchCount: 1000, heroWinRate: 0.5 },
+    ];
+    const t = buildThreatProfile(noReport, match, rows)!;
+    expect(t.damageMeasured).toBe(false);
+    expect(t.archetypes).toEqual([]);
+    expect(t.topAttacker).toBeNull();
+    expect(t.hardestMatchups.map((m) => m.heroId)).toEqual([a]);
+    // Sem relatorio e sem tabela, nada a dizer.
+    expect(buildThreatProfile(noReport, match, null)).toBeNull();
+  });
+
   it('descarta confronto com amostra pequena — nao vira conclusao', () => {
     const [a] = enemies();
     const rows: MatchupRow[] = [
-      { heroId2: a, winsAverage: 0.1, winCount: 1, matchCount: 10, synergy: -9 },
+      { heroId2: a, winsAverage: 0.1, winCount: 1, matchCount: 10, heroWinRate: 0.5 },
     ];
     const t = buildThreatProfile(match.players[0], match, rows)!;
     expect(t.hardestMatchups).toHaveLength(0);
@@ -132,11 +161,13 @@ describe('confrontos mais difíceis', () => {
   it('calcula o limite inferior de Wilson abaixo do win rate observado', () => {
     const [a] = enemies();
     const rows: MatchupRow[] = [
-      { heroId2: a, winsAverage: 0.42, winCount: 420, matchCount: 1000, synergy: -4 },
+      { heroId2: a, winsAverage: 0.42, winCount: 420, matchCount: 1000, heroWinRate: 0.5 },
     ];
     const t = buildThreatProfile(match.players[0], match, rows)!;
     expect(t.hardestMatchups[0].ourWinRateLower).toBeLessThan(0.42);
     expect(t.hardestMatchups[0].ourWinRateLower).toBeGreaterThan(0.35);
+    expect(t.hardestMatchups[0].ourWinRateUpper).toBeGreaterThan(0.42);
+    expect(t.hardestMatchups[0].deficit).toBeCloseTo(0.5 - t.hardestMatchups[0].ourWinRateUpper, 10);
   });
 });
 

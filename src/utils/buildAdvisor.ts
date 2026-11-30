@@ -14,7 +14,11 @@ import { COUNTER_ITEMS } from '../constants/counterItems';
  * conhecimento de grafo de itens.
  */
 
-/** Uma linha de `heroStats.itemFullPurchase`. `time` vem em MINUTOS. */
+/**
+ * Uma linha de compra: item, minuto, partidas, vitórias. Era `heroStats.itemFullPurchase` da
+ * STRATZ; a tabela própria da Fase 5 (`scripts/build-item-table.cjs`, lida por
+ * `utils/metaTables.ts`) tem o mesmo formato — e ainda não passou no aceite. `time` vem em MINUTOS.
+ */
 export interface ItemFullPurchaseRow {
   itemId: number;
   timeMin: number;
@@ -176,15 +180,27 @@ export function computeBuildAdvice(input: {
   threat: ThreatProfile | null;
   durationMin: number;
   bracketIsPlayerSpecific: boolean;
+  /**
+   * Linha de base pronta: a soma de TODAS as compras do agregado, [compras, vitórias]. A
+   * tabela própria (`scripts/build-item-table.cjs`) corta item raro para caber no app e traz a
+   * soma de antes do corte, para o número ser o mesmo. Sem ela, soma as linhas recebidas,
+   * como fazia com o `itemFullPurchase` da STRATZ, que vinha inteiro.
+   */
+  baseline?: { purchases: number; wins: number } | null;
 }): BuildAdvice | null {
-  const { purchases, fullPurchase, threat, durationMin, bracketIsPlayerSpecific } = input;
+  const { purchases, fullPurchase, threat, durationMin, bracketIsPlayerSpecific, baseline } = input;
   if (!Array.isArray(fullPurchase) || fullPurchase.length === 0) return null;
 
   const aggregates = aggregate(fullPurchase);
   if (aggregates.size === 0) return null;
 
-  const totalSample = [...aggregates.values()].reduce((s, a) => s + a.totalMatches, 0);
-  const totalWins = [...aggregates.values()].reduce((s, a) => s + a.totalWins, 0);
+  const hasBaseline = !!baseline && baseline.purchases > 0;
+  const totalSample = hasBaseline
+    ? baseline.purchases
+    : [...aggregates.values()].reduce((s, a) => s + a.totalMatches, 0);
+  const totalWins = hasBaseline
+    ? baseline.wins
+    : [...aggregates.values()].reduce((s, a) => s + a.totalWins, 0);
   const heroBaselineWinRate = totalSample > 0 ? totalWins / totalSample : 0;
 
   // Build real do jogador = compras INTERSECTADAS com o universo de itens do agregado.

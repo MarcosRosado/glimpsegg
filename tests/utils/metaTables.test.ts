@@ -1,0 +1,215 @@
+import { describe, it, expect } from 'vitest';
+import {
+  ALL_BRACKETS_RULES,
+  META_BRACKETS,
+  itemRowsFor,
+  matchupRowsFor,
+  metaCoachingInputs,
+  metaTableApplies,
+  type ItemBuildTable,
+  type MatchupTable,
+} from '../../src/utils/metaTables';
+import matchupsJson from '../../src/data/matchups.json';
+import { translations } from '../../src/i18n/translations';
+import { RULE_TEXT } from '../../src/utils/insights/ruleText';
+import { HEROES_MAP } from '../../src/constants/heroes';
+import { referenceMatch } from '../support/fixtureMatches';
+import type { RuleId } from '../../src/utils/insights/types';
+
+const matchups = matchupsJson as unknown as MatchupTable;
+/**
+ * Tabela de itens mínima à mão. A real não vai no app (não passou no aceite da Fase 5) e mora
+ * em `.gabarito/`, fora do git; o que ela garante sobre catálogo e consumíveis é testado no
+ * gerador (`tests/scripts/build-item-table.test.cjs`).
+ */
+function tinyItems(heroId: number): ItemBuildTable {
+  return {
+    version: 1,
+    patch: '7.42a',
+    patchStart: 1000,
+    source: 'teste',
+    window: { fromStart: 1000, toStart: 2000 },
+    generatedAt: '2026-11-30T00:00:00Z',
+    matches: 500,
+    cells: {
+      [`${heroId}:1`]: {
+        n: 400,
+        w: 210,
+        base: [3000, 1500],
+        rows: [
+          [116, 17, 300, 200],
+          [116, 18, 200, 120],
+          [1, 12, 160, 90],
+        ],
+      },
+      [`${heroId}:2`]: { n: 160, w: 80, base: [100, 50], rows: [] },
+    },
+  };
+}
+
+/** Tabela mínima à mão: herói 1 contra 2, com o 1 sendo o MENOR id do par. */
+function tinyMatchups(): MatchupTable {
+  return {
+    version: 1,
+    patch: '7.42a',
+    patchStart: 1000,
+    source: 'teste',
+    window: { fromStart: 1000, toStart: 2000 },
+    generatedAt: '2026-11-30T00:00:00Z',
+    brackets: [...META_BRACKETS],
+    matches: [10, 10, 10, 10],
+    matchesAll: 40,
+    heroes: {
+      '1': [100, 50, 200, 120, 0, 0, 0, 0],
+      '2': [100, 50, 200, 80, 0, 0, 0, 0],
+    },
+    // [n, vitórias do herói 1] por faixa
+    pairs: { '1': { '2': [40, 10, 60, 45, 0, 0, 0, 0] } },
+  };
+}
+
+describe('metaTableApplies — a tabela vale para esta partida?', () => {
+  const t = { patch: '7.42a', patchStart: 1000 };
+  it('partida depois da virada, no patch da tabela: vale', () => {
+    expect(metaTableApplies(t, 1000, '7.42a')).toBe(true);
+  });
+  it('partida antes da virada: não vale', () => {
+    expect(metaTableApplies(t, 999, '7.42a')).toBe(false);
+  });
+  it('patch atual do jogo já é outro: some inteira, até para partida do patch dela', () => {
+    expect(metaTableApplies(t, 5000, '7.42b')).toBe(false);
+  });
+  it('sem tabela ou sem hora: não vale', () => {
+    expect(metaTableApplies(null, 5000, '7.42a')).toBe(false);
+    expect(metaTableApplies(t, null, '7.42a')).toBe(false);
+    expect(metaTableApplies(t, Number.NaN, '7.42a')).toBe(false);
+  });
+});
+
+describe('matchupRowsFor', () => {
+  it('lê as vitórias do lado certo do par', () => {
+    const t = tinyMatchups();
+    const as1 = matchupRowsFor(t, 1, [2], 'HERALD_GUARDIAN')!;
+    const as2 = matchupRowsFor(t, 2, [1], 'HERALD_GUARDIAN')!;
+    expect(as1[0]).toMatchObject({ heroId2: 2, matchCount: 40, winCount: 10, heroWinRate: 0.5 });
+    expect(as2[0]).toMatchObject({ heroId2: 1, matchCount: 40, winCount: 30 });
+    expect(as1[0].winsAverage + as2[0].winsAverage).toBeCloseTo(1, 10);
+  });
+
+  it('faixa ALL soma as quatro faixas, no confronto e no herói', () => {
+    const r = matchupRowsFor(tinyMatchups(), 1, [2], 'ALL')![0];
+    expect(r.matchCount).toBe(100);
+    expect(r.winCount).toBe(55);
+    expect(r.heroWinRate).toBeCloseTo(170 / 300, 10);
+  });
+
+  it('inimigo sem par e o próprio herói ficam de fora; herói fora da tabela dá null', () => {
+    expect(matchupRowsFor(tinyMatchups(), 1, [1, 3], 'ALL')).toEqual([]);
+    expect(matchupRowsFor(tinyMatchups(), 77, [2], 'ALL')).toBeNull();
+  });
+});
+
+describe('tabela de confrontos gerada (src/data/matchups.json)', () => {
+  it('cabeçalho do patch atual, com as quatro faixas na ordem do app', () => {
+    expect(matchups.patch).toBe('7.42a');
+    expect(matchups.brackets).toEqual([...META_BRACKETS]);
+    expect(matchups.matchesAll).toBeGreaterThan(100_000);
+  });
+
+  it('todo par tem 8 números, vitórias nunca acima das partidas, e id de herói conhecido', () => {
+    for (const [lo, byHi] of Object.entries(matchups.pairs)) {
+      expect(HEROES_MAP[Number(lo)]).toBeDefined();
+      for (const [hi, c] of Object.entries(byHi)) {
+        expect(Number(lo)).toBeLessThan(Number(hi));
+        expect(c).toHaveLength(8);
+        for (let s = 0; s < 4; s++) expect(c[s * 2 + 1]).toBeLessThanOrEqual(c[s * 2]);
+      }
+    }
+  });
+
+  it('cada herói soma 5 confrontos por partida contra o time adversário', () => {
+    // Cada partida em que o herói aparece gera exatamente 5 pares contra ele.
+    const hero = Object.keys(matchups.heroes)[0];
+    let pairGames = 0;
+    for (const [lo, byHi] of Object.entries(matchups.pairs)) {
+      for (const [hi, c] of Object.entries(byHi)) {
+        if (lo === hero || hi === hero) pairGames += c[0] + c[2] + c[4] + c[6];
+      }
+    }
+    const h = matchups.heroes[hero];
+    expect(pairGames).toBe(5 * (h[0] + h[2] + h[4] + h[6]));
+  });
+});
+
+describe('itemRowsFor', () => {
+  const items = tinyItems(8);
+
+  it('posição fora de POSITION_1..5, célula ausente ou célula sem linha dá null, nunca célula vizinha', () => {
+    expect(itemRowsFor(items, 8, 'UNKNOWN')).toBeNull();
+    expect(itemRowsFor(items, 8, undefined)).toBeNull();
+    expect(itemRowsFor(items, 8, 'POSITION_3')).toBeNull();
+    expect(itemRowsFor(items, 8, 'POSITION_2')).toBeNull();
+    expect(itemRowsFor(items, 999, 'POSITION_1')).toBeNull();
+  });
+
+  it('a célula volta no formato do advisor, com a linha de base pronta', () => {
+    const got = itemRowsFor(items, 8, 'POSITION_1')!;
+    expect(got.rows).toHaveLength(3);
+    expect(got.rows[0]).toEqual({ itemId: 116, timeMin: 17, matchCount: 300, winCount: 200 });
+    expect(got.baseline).toEqual({ purchases: 3000, wins: 1500 });
+  });
+});
+
+describe('ALL_BRACKETS_RULES — o rótulo de faixa de cada regra', () => {
+  it('toda regra com {bracket} no texto é da tabela de itens (média geral) ou é o confronto do draft', () => {
+    const dict = translations['pt-BR'] as Record<string, string>;
+    const withBracket = (Object.keys(RULE_TEXT) as RuleId[]).filter((id) =>
+      Object.values(RULE_TEXT[id]).some((key) => typeof key === 'string' && dict[key]?.includes('{bracket}')),
+    );
+    expect(withBracket.length).toBeGreaterThan(0);
+    for (const id of withBracket) {
+      expect(ALL_BRACKETS_RULES.has(id) || id === 'matchupHardCounter', id).toBe(true);
+    }
+    expect(ALL_BRACKETS_RULES.has('matchupHardCounter')).toBe(false);
+  });
+});
+
+describe('metaCoachingInputs sobre a partida real', () => {
+  const match = referenceMatch();
+  const player = match.players[0];
+  const live = (t: { patchStart: number }) => ({ ...t, patchStart: 0 });
+
+  const items = tinyItems(player.heroId);
+
+  it('tabela de outro patch: sem confrontos e sem build', () => {
+    const got = metaCoachingInputs({ matchups, items }, match, player, '6.00');
+    expect(got.build).toBeNull();
+    expect(got.threat?.hardestMatchups ?? []).toEqual([]);
+  });
+
+  it('tabela valendo: os confrontos dos inimigos chegam ao perfil de ameaça', () => {
+    const got = metaCoachingInputs(
+      { matchups: live(matchups) as MatchupTable, items: live(items) as ItemBuildTable },
+      match,
+      player,
+      matchups.patch,
+    );
+    const enemies = new Set(match.players.filter((p) => p.isRadiant !== player.isRadiant).map((p) => p.heroId));
+    expect(got.threat.hardestMatchups.length).toBeGreaterThan(0);
+    for (const m of got.threat.hardestMatchups) expect(enemies.has(m.heroId)).toBe(true);
+    // A build, quando sai, sai como média geral.
+    if (got.build) expect(got.build.bracketIsPlayerSpecific).toBe(false);
+  });
+
+  it('sem tabela de itens (o app hoje): confrontos chegam, build não', () => {
+    const got = metaCoachingInputs({ matchups: live(matchups) as MatchupTable, items: null }, match, player, matchups.patch);
+    expect(got.build).toBeNull();
+    expect(got.threat!.hardestMatchups.length).toBeGreaterThan(0);
+  });
+
+  it('tabelas ainda carregando (null): nada de build nem confronto', () => {
+    const got = metaCoachingInputs(null, match, player, matchups.patch);
+    expect(got.build).toBeNull();
+    expect(got.threat?.hardestMatchups ?? []).toEqual([]);
+  });
+});

@@ -298,8 +298,46 @@ A parte mais fraca. A OpenDota não tem volume: nem `itemPopularity`, nem `itemT
   (847 mil em 26 horas). **Dá para calcular herói contra herói por faixa de ranque com amostra
   real** — é a única métrica de meta em que a OpenDota supera o que a STRATZ entrega hoje.
 
-**Aceite:** concordância com `itemFullPurchase` da fotografia de 7.41 nos 10 itens mais comprados
-de 30 heróis comuns. Sem isso, a aba mostra só confrontos.
+**Aceite original (substituído em 2026-11-30):** concordância com `itemFullPurchase` da fotografia
+de 7.41 nos 10 itens mais comprados de 30 heróis comuns. Não dá para medir: a fotografia de
+`.gabarito/hero-stats/` é de `heroStats.stats` (médias por herói), não de compras, e de 7.41 a
+coleta tem 862 partidas. Sem isso, a aba mostra só confrontos.
+
+**Retomada em 2026-11-30, pedido do dono** ("pode fazer a sugestão dos confrontos e itens
+recomendados"), com a 7.42a estável.
+
+- **Confrontos:** `scripts/collect-matchups.cjs` → `src/data/matchups.json`. 2,76 milhões de
+  partidas ranqueadas em All Draft da 7.42a inteira (25/11 a 30/11), por faixa de ranque;
+  vitória do Radiant entre 50,2% e 51,1% por faixa (a linha recém-inserida, com heróis em 0 e
+  `radiant_win: false`, sai do filtro). Pares com 150 ou mais partidas: 78% em Herald–Guardian,
+  93 a 99,8% nas outras faixas. A regra `matchupHardCounter` foi **refeita**: o critério da
+  STRATZ (limite inferior abaixo de 47%) dispararia para 79,4% dos jogadores com esse volume; o
+  novo é o déficit do confronto contra o próprio herói na faixa (limite superior de Wilson),
+  com limiar de 4 pontos fixado por **taxa de disparo**: 9,5% dos 107.591 jogadores com ranque
+  das partidas de 7.42a da coleta (alvo de 5% a 15%).
+- **Build:** `scripts/build-item-table.cjs` → `src/data/itemBuilds.json`. 10.941 partidas
+  parseadas de 7.42a da coleta, **todas as faixas juntas** (a UI diz "média geral"); 189
+  células herói × posição com 150 ou mais jogadores, 88% dos jogadores. As compras passam pelo
+  `mapOpenDotaMatch` do app, então os ids são os mesmos.
+
+**Aceite da build (escrito antes da medida, 2026-11-30).** Sem gabarito externo de compras, o
+aceite é **estabilidade**: a tabela é dividida em duas metades pela paridade do id da partida
+(`--half even|odd`), e o `computeBuildAdvice` do app roda sobre cada jogador de 7.42a da coleta
+com as duas metades. Para cada veredito (tipo + item) que uma metade emite, conta-se se a outra
+emite o mesmo. Passa se a concordância for **de 70% ou mais nos dois sentidos**, no total dos
+vereditos (`COUNTER_PICK` fica fora: precisa de relatório de dano, que a OpenDota não tem).
+Relatados, sem limiar: a taxa de disparo por tipo com a tabela inteira e a concordância por tipo.
+Falhou: a build volta a ficar escondida (D7) e a aba mostra só confrontos.
+
+**Medida em 2026-11-30 (`scripts/accept-item-builds.cjs`): NÃO PASSOU.** Par→ímpar 36,3%,
+ímpar→par 32,2% (critério 70%). Por tipo: `GOOD` 39,5% / 37,8%, `MISSING` 25,4% / 18,2%;
+`LATE` e `OFF_META` nunca disparam, porque nenhuma janela de 3 minutos de uma célula chega às
+150 partidas do advisor com 10.941 partidas. Com a tabela inteira, 28,6% dos jogadores teriam
+algum veredito (`MISSING` 16,0%, `GOOD` 16,7%) — e metade deles mudaria com outra amostra do
+mesmo tamanho. **A build segue escondida (D7)**: a tabela mora em `.gabarito/items/`, fora do
+app; o caminho de leitura (`itemRowsFor`, a linha de base pronta no `computeBuildAdvice`) fica
+no código, testado. **Os confrontos entraram no app** (`useMetaTables` carrega só eles). Refazer
+a medida quando a coleta dobrar; o critério não muda.
 
 ### Fase 6 — Dashboard e remoção
 
@@ -398,7 +436,7 @@ Fixado antes de ajustar qualquer modelo, para não escolher a régua depois do r
 | D4 | ~~STRATZ removida ou opcional?~~ — **decidido em 2026-11-19: removida por completo, e antecipada para o mesmo dia** | **Etapa 1, feita:** nenhuma tela, hook ou serviço em uso fala com a STRATZ; saíram o token do onboarding e das configurações, o handler `api:stratz-graphql`, `api.stratz.com` da CSP, a fonte STRATZ do hero grid e do resolvedor de patch, e a recomendação de build (escondida). **Etapa 2, feita em 2026-11-19:** `services/stratzGql.ts`, a fixture `match-parsed.json`, os testes do mapper da STRATZ, a escala `IMP` do `awardEngine`, `calculateCustomImp`, os formatadores de IMP e o `stratzQuery?` do `electron.d.ts` saíram. Os testes de coaching e destaques rodam sobre duas fixtures reais da OpenDota (a de referência e `match-uneven-lane-opendota.json`, escolhida pelo que dispara) via `tests/support/fixtureMatches.ts`; o que só a STRATZ tinha entra por sobreposição **sintética e rotulada**. **Sobra, feita em 2026-11-19:** `buildVisionData` (o parser do formato da STRATZ) e `STRATZ_WARD_TYPE_INT` saíram; os testes dos helpers de visão rodam sobre a visão que o `mapOpenDotaMatch` monta das duas fixtures reais, com o uptime conferido segundo a segundo contra os `obs_log` crus. Ficam: o valor `PLAYER_STATS` de `VisionSource` (sem produtor; o `WardMinimapTab` ainda rotula esse caso, e a remoção mexe em UI e dicionário), `MatchPlayer.imp`/`availability.imp` (marcador) e a fixture `match-imp-generator.json` (régua da Fase 4) |
 | D5 | ~~A fotografia de `heroStats.stats` pode ser embarcada?~~ — **decidido em 2026-11-19: não embarcar; colher e usar só como régua interna.** | Embarcar contradiz D4 e o dado já nasce velho no 7.42. Fora do repositório e do app. Ponte: percentis da OpenDota, com coaching por minuto desligado até a Fase 2 fechar |
 | D6 | Chave paga da OpenDota no coletor? | Tira o teto de 3.000 chamadas por dia; é custo recorrente e segredo no CI |
-| D7 | ~~O que fazer com a recomendação de build se a Fase 5 não passar?~~ — **decidido na prática em 2026-11-19: escondida** até a Fase 5 | A seção não renderiza e o hook não chama a rede; `utils/buildAdvisor.ts` fica, puro e testado, para a volta |
+| D7 | ~~O que fazer com a recomendação de build se a Fase 5 não passar?~~ — **decidido na prática em 2026-11-19: escondida** até a Fase 5. **2026-11-30:** a Fase 5 rodou; os confrontos passaram a sair da tabela própria e voltaram, a build **não passou** no aceite por metades e continua escondida | A seção não renderiza e nada chama a rede; `utils/buildAdvisor.ts` e `itemRowsFor` ficam, puros e testados, para a volta |
 | D8 | ~~O Glint tem de reproduzir o IMP da STRATZ?~~ — **decidido em 2026-11-21: não.** "O Glint é uma medida nova e não precisa ser 100% compatível com a STRATZ. É importante que ela seja impactante, mas pode ser da própria forma" | O IMP deixa de ser o **alvo** e passa a ser **uma** referência de sanidade: a concordância com ele continua medida e citada, mas não é mais o que decide se o Glint sai de "experimental". O aceite da Fase 4 (r ≥ 0,85 contra IMP + 50 etc.) foi escrito para imitar o IMP e precisa de régua própria — **proposta** em [PROPOSTA-REGUA-GLINT.md](PROPOSTA-REGUA-GLINT.md). No mesmo dia o dono escolheu a leitura A: impacto = contribuição para a vitória, medida por evento ("para o próprio Dota o MVP sempre vem do time que venceu"). O que não muda: peso e limiar saem de script, procedência no tooltip, percentil faltando ⇒ `null`, sem composição inventada. Consequência prática imediata: a trilha 7.41 da coleta parou no mesmo dia — mais rótulo de IMP já não melhorava a nota |
 
 ---

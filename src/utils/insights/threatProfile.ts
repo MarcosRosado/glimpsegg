@@ -1,5 +1,5 @@
 import { MatchDetails, MatchPlayer } from '../../types/dota';
-import { wilsonLowerBound } from './wilson';
+import { wilsonLowerBound, wilsonUpperBound } from './wilson';
 
 /**
  * Perfil de ameaca DERIVADO DA PARTIDA MEDIDA.
@@ -39,11 +39,24 @@ export interface HardMatchup {
   ourWinRate: number;
   /** Limite inferior de Wilson, para amostra pequena nao virar conclusao. */
   ourWinRateLower: number;
+  /** Limite superior de Wilson: o melhor caso do confronto. */
+  ourWinRateUpper: number;
+  /** Win rate do nosso heroi contra TODOS, na mesma faixa. */
+  heroWinRate: number;
+  /**
+   * Quanto o confronto fica abaixo do proprio heroi, pelo melhor caso:
+   * `heroWinRate - ourWinRateUpper`. Positivo = desfavoravel mesmo no melhor caso.
+   */
+  deficit: number;
   matchCount: number;
-  synergy: number;
 }
 
 export interface ThreatProfile {
+  /**
+   * false = partida sem relatorio de dano: so `hardestMatchups` é medida; os numeros de dano
+   * sao 0 de forma e `archetypes` vem vazio. Ver `buildThreatProfile`.
+   */
+  damageMeasured: boolean;
   physicalPct: number;
   magicalPct: number;
   purePct: number;
@@ -68,7 +81,12 @@ export interface MatchupRow {
   winsAverage: number;
   winCount: number;
   matchCount: number;
-  synergy: number;
+  /**
+   * Win rate do nosso heroi contra todos, na mesma faixa e no mesmo patch. Sem ele o
+   * confronto confunde "este inimigo te vence" com "seu heroi perde de todo mundo".
+   * (O `synergy` da STRATZ saiu: a OpenDota nao tem esse numero, e ninguem o lia.)
+   */
+  heroWinRate: number;
 }
 
 const MAGIC_BURST_PCT = 0.55;
@@ -143,13 +161,57 @@ function meetsCountFloor(count: number, durationMin: number, perMin: number): bo
   return count >= CC_MIN_COUNT && durationMin > 0 && count / durationMin >= perMin;
 }
 
+/**
+ * Os confrontos do jogador contra os cinco inimigos, do mais desfavoravel ao menos, com o
+ * piso de amostra. Nao depende do relatorio de dano: sai so da tabela de confrontos.
+ */
+function hardestMatchupsFor(enemyIds: Set<number>, matchupRows: MatchupRow[] | null): HardMatchup[] {
+  return (matchupRows ?? [])
+    .filter((r) => enemyIds.has(r.heroId2) && r.matchCount >= MATCHUP_MIN_SAMPLE)
+    .map((r) => ({
+      heroId: r.heroId2,
+      ourWinRate: r.winsAverage,
+      ourWinRateLower: wilsonLowerBound(r.winCount, r.matchCount),
+      ourWinRateUpper: wilsonUpperBound(r.winCount, r.matchCount),
+      heroWinRate: r.heroWinRate,
+      deficit: r.heroWinRate - wilsonUpperBound(r.winCount, r.matchCount),
+      matchCount: r.matchCount,
+    }))
+    // Mais dificil primeiro = maior deficit contra o proprio heroi. Ordenar pelo win rate
+    // cru punha no topo o inimigo mais forte do patch, nao o confronto ruim.
+    .sort((a, b) => b.deficit - a.deficit);
+}
+
 export function buildThreatProfile(
   player: MatchPlayer,
   match: MatchDetails,
   matchupRows: MatchupRow[] | null,
 ): ThreatProfile | null {
   const report = player.damageReport;
-  if (!report?.receivedTotal) return null;
+  if (!report?.receivedTotal) {
+    // Sem relatorio de dano (toda partida da OpenDota: ela nao separa fisico/magico/puro nem
+    // conta controle sofrido) o perfil de dano nao existe. Os confrontos existem — saem da
+    // tabela, nao da partida —, entao o perfil volta SO com eles: `damageMeasured: false`,
+    // nenhum arquetipo, nenhuma fonte de dano. Os numeros de dano ficam em 0 apenas como
+    // forma; toda regra que os le exige um arquetipo ou `totalReceived` acima de piso, e
+    // nenhum dos dois existe aqui. Sem tabela tambem, nada a dizer: `null`, como antes.
+    if (!matchupRows) return null;
+    const enemyIds = new Set(match.players.filter((p) => p.isRadiant !== player.isRadiant).map((p) => p.heroId));
+    return {
+      damageMeasured: false,
+      physicalPct: 0,
+      magicalPct: 0,
+      purePct: 0,
+      totalReceived: 0,
+      controlRatio: null,
+      slowRatio: null,
+      topAttacker: null,
+      topAbility: null,
+      topItemSource: null,
+      archetypes: [],
+      hardestMatchups: hardestMatchupsFor(enemyIds, matchupRows),
+    };
+  }
 
   const rt = report.receivedTotal;
   const total = rt.physicalDamage + rt.magicalDamage + rt.pureDamage;
@@ -221,19 +283,10 @@ export function buildThreatProfile(
   const healingPerMin = durationMin > 0 ? enemyHealing / durationMin : 0;
   if (healingPerMin > 350) archetypes.push('HEAL_SUSTAIN');
 
-  const hardestMatchups: HardMatchup[] = (matchupRows ?? [])
-    .filter((r) => enemyIds.has(r.heroId2) && r.matchCount >= MATCHUP_MIN_SAMPLE)
-    .map((r) => ({
-      heroId: r.heroId2,
-      ourWinRate: r.winsAverage,
-      ourWinRateLower: wilsonLowerBound(r.winCount, r.matchCount),
-      matchCount: r.matchCount,
-      synergy: r.synergy,
-    }))
-    // Mais dificil primeiro = menor win rate NOSSO no confronto.
-    .sort((a, b) => a.ourWinRate - b.ourWinRate);
+  const hardestMatchups = hardestMatchupsFor(enemyIds, matchupRows);
 
   return {
+    damageMeasured: true,
     physicalPct,
     magicalPct,
     purePct,

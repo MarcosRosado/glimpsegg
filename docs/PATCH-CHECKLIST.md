@@ -90,7 +90,27 @@ aqui". São constantes estáticas: a API não manda esses valores.
 
 Se o **minimapa** mudar (`public/minimap.png`), `MAP_IMAGE_INSET` precisa ser recalibrado contra a
 imagem nova, e `tests/utils/minimapCoords.test.ts` é quem confere. Não alterar esses números sem
-refazer a calibração descrita no topo do `mapGeometry.ts`.
+refazer a calibração descrita no topo do `mapGeometry.ts` (runas com lupa, escala afinada pela
+nuvem de wards do patch). A arte da 7.42 entrou em 2026-11-30 com o mesmo tamanho da anterior e
+outro enquadramento: tamanho igual não prova calibração igual.
+
+## 5b. Tabela de confrontos — tem script, e some sozinha
+
+`src/data/matchups.json` é do patch em que foi gerada e **some inteira** quando o patch atual
+do jogo muda (`metaTableApplies`): melhor nenhum confronto do que meta de outro patch. Depois de
+um ou dois dias de patch novo (de letra também):
+
+```bash
+node scripts/collect-matchups.cjs --patch <patch>   # ~60 chamadas ao explorer; reserva 500 do dia
+```
+
+Antes, acrescentar a virada do patch em `scripts/lib/patches.cjs` e em `PATCH_STARTS` do coletor.
+Conferir na saída a vitória do Radiant perto de 50% e a fatia de pares com 150+ partidas por
+faixa. O limiar `MATCHUP_DEFICIT_MIN` (`rules/matchup.ts`) traz a taxa de disparo medida; se o
+volume mudar muito, remedir.
+
+A tabela de **build** (`scripts/build-item-table.cjs`) não vai no app: não passou no aceite da
+Fase 5 (`scripts/accept-item-builds.cjs`). Patch novo zera a amostra dela.
 
 ## 6. Limiares calibrados — remedir, nunca ajustar no olho
 
@@ -104,6 +124,7 @@ constante**. Alvo das tags de destaque: 5% a 15%. Foi exatamente assim que o ant
 | `src/utils/awardEngine.ts` | `SUPERLATIVES` (`margin`/`floor` por métrica), `ROUGH_GAME_MAX_IMP`, `ROUGH_GAME_MIN_LEAD` | 60 partidas reais |
 | `src/utils/glint.ts` | `GLINT_MODEL`, `GLINT_THRESHOLDS` | `scripts/fit-glint-experimental.cjs` (pares do gabarito) |
 | `src/utils/laneVerdict.ts` | `LANE_VERDICT_MODEL` (empate, atropelo) | `scripts/fit-lane-verdict.cjs` (pares do gabarito, taxa de disparo) |
+| `src/utils/insights/rules/matchup.ts` | `MATCHUP_DEFICIT_MIN` (confronto ruim no draft) | tabela de 7.42a × 107.591 jogadores da coleta, 9,5% de disparo, 2026-11-30 |
 | `src/constants/baselines.ts` | `ROLE_BASELINES` | curadoria manual |
 | `src/utils/performance.ts` | baselines do radar | curadoria manual |
 | `src/utils/insights/rank.ts` | `IMPROVEMENT_SCORE_FLOOR`, `MAX_PER_CATEGORY`, `MAX_IMPROVEMENTS`, `MAX_STRENGTHS` | corte de relevância |

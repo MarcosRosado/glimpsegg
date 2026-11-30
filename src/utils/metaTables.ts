@@ -1,0 +1,195 @@
+import { buildThreatProfile, type MatchupRow, type ThreatProfile } from './insights/threatProfile';
+import { computeBuildAdvice, type BuildAdvice, type ItemFullPurchaseRow } from './buildAdvisor';
+import { effectivePosition, resolveBracket, type RankBracketBasic } from './rankBracket';
+import type { RuleId } from './insights/types';
+import type { MatchDetails, MatchPlayer } from '../types/dota';
+
+/**
+ * As tabelas de meta da Fase 5 de docs/PLANO-OPENDOTA.md: confrontos herói × herói e compras de
+ * item por herói × posição. Substituem o `heroVsHeroMatchup` e o `itemFullPurchase` da STRATZ,
+ * que saíram em 2026-11-19.
+ *
+ * As tabelas são GERADAS e não se editam à mão:
+ *  - `src/data/matchups.json` por `scripts/collect-matchups.cjs`, de `public_matches` da
+ *    OpenDota (ranqueada, All Draft, 10 min ou mais), POR FAIXA DE RANQUE. No app.
+ *  - `.gabarito/items/<patch>.json` por `scripts/build-item-table.cjs`, das partidas parseadas
+ *    da coleta, TODAS AS FAIXAS juntas. FORA do app: não passou no aceite de 2026-11-30
+ *    (`scripts/accept-item-builds.cjs`), e a build segue escondida. O caminho de leitura fica
+ *    aqui, testado, para o dia em que passar.
+ *
+ * Tudo aqui é puro: recebe a tabela já carregada e devolve as linhas no formato que o motor
+ * já lia. Quem carrega é `hooks/useMetaTables.ts`, sob demanda.
+ */
+
+/** Ordem das faixas nas tabelas; espelha `BRACKETS` de `scripts/collect-matchups.cjs`. */
+export const META_BRACKETS = ['HERALD_GUARDIAN', 'CRUSADER_ARCHON', 'LEGEND_ANCIENT', 'DIVINE_IMMORTAL'] as const;
+
+export interface MetaTableHeader {
+  version: number;
+  /** Patch de letra, no formato de `CURRENT_GAME_PATCH` ("7.42a"). */
+  patch: string;
+  /** Unix (s) da virada do patch, a mesma de `scripts/lib/patches.cjs`. */
+  patchStart: number;
+  source: string;
+  window: { fromStart: number; toStart: number };
+  generatedAt: string;
+}
+
+export interface MatchupTable extends MetaTableHeader {
+  brackets: string[];
+  /** Partidas por faixa, na ordem de `brackets`. */
+  matches: number[];
+  /** Todas as partidas, inclusive sem ranque. */
+  matchesAll: number;
+  /** heroId -> [n, vitórias] por faixa, achatado (8 números). */
+  heroes: Record<string, number[]>;
+  /** menor heroId -> maior heroId -> [n, vitórias do MENOR] por faixa, achatado (8 números). */
+  pairs: Record<string, Record<string, number[]>>;
+}
+
+export interface ItemBuildCell {
+  /** Jogadores da célula e vitórias deles. */
+  n: number;
+  w: number;
+  /**
+   * Soma de TODAS as compras de item de build da célula, [compras, vitórias], antes do corte
+   * de item raro. É a linha de base do `computeBuildAdvice` (vitória ponderada por compra).
+   */
+  base: [number, number];
+  /** [itemId, minuto da primeira compra, partidas, vitórias] */
+  rows: number[][];
+}
+
+export interface ItemBuildTable extends MetaTableHeader {
+  matches: number;
+  /** "heroId:posição" (posição 1..5) -> célula. Só célula com 150+ jogadores. */
+  cells: Record<string, ItemBuildCell>;
+}
+
+/**
+ * A tabela vale para esta partida? Só se a partida começou depois da virada do patch da
+ * tabela E o patch atual do jogo ainda é o dela. A segunda condição existe porque a tabela
+ * não sabe quando o patch dela ACABA: num patch novo, partida nova cairia na tabela velha.
+ * Com o patch atual diferente, a tabela some inteira — inclusive para partida antiga do
+ * patch dela, o que é perda aceitável perto de mostrar meta de outro patch.
+ */
+export function metaTableApplies(
+  table: Pick<MetaTableHeader, 'patch' | 'patchStart'> | null | undefined,
+  matchStartSec: number | null | undefined,
+  currentPatch: string,
+): boolean {
+  if (!table || typeof matchStartSec !== 'number' || !Number.isFinite(matchStartSec)) return false;
+  return matchStartSec >= table.patchStart && currentPatch === table.patch;
+}
+
+function bracketSlots(bracket: RankBracketBasic): number[] {
+  const i = (META_BRACKETS as readonly string[]).indexOf(bracket);
+  // 'ALL' e 'UNCALIBRATED' somam as quatro faixas: é a "média geral" que a UI rotula.
+  return i >= 0 ? [i] : [0, 1, 2, 3];
+}
+
+/**
+ * Confrontos do herói contra cada um dos `enemyIds`, na faixa pedida, no formato
+ * `MatchupRow` que `buildThreatProfile` lê. Inimigo sem par na tabela fica de fora; o piso de
+ * amostra é do consumidor (`MATCHUP_MIN_SAMPLE`).
+ */
+export function matchupRowsFor(
+  table: MatchupTable,
+  heroId: number,
+  enemyIds: number[],
+  bracket: RankBracketBasic,
+): MatchupRow[] | null {
+  const slots = bracketSlots(bracket);
+  const heroRow = table.heroes[String(heroId)];
+  if (!heroRow) return null;
+  let heroN = 0, heroW = 0;
+  for (const s of slots) { heroN += heroRow[s * 2]; heroW += heroRow[s * 2 + 1]; }
+  if (heroN === 0) return null;
+  const heroWinRate = heroW / heroN;
+
+  const rows: MatchupRow[] = [];
+  for (const enemy of enemyIds) {
+    if (enemy === heroId) continue;
+    const lo = Math.min(heroId, enemy), hi = Math.max(heroId, enemy);
+    const cell = table.pairs[String(lo)]?.[String(hi)];
+    if (!cell) continue;
+    let n = 0, loWins = 0;
+    for (const s of slots) { n += cell[s * 2]; loWins += cell[s * 2 + 1]; }
+    if (n === 0) continue;
+    const wins = lo === heroId ? loWins : n - loWins;
+    rows.push({ heroId2: enemy, winsAverage: wins / n, winCount: wins, matchCount: n, heroWinRate });
+  }
+  return rows;
+}
+
+/**
+ * Linhas de compra da célula herói × posição, no formato que `computeBuildAdvice` lê, e a
+ * linha de base que vai pronta. `null` quando a célula não existe (menos de 150 jogadores):
+ * o advisor então não roda, e a seção some — nunca cai em célula vizinha.
+ */
+export function itemRowsFor(
+  table: ItemBuildTable,
+  heroId: number,
+  position: string | undefined,
+): { rows: ItemFullPurchaseRow[]; baseline: { purchases: number; wins: number } } | null {
+  const pos = /^POSITION_([1-5])$/.exec(position ?? '')?.[1];
+  if (!pos) return null;
+  const cell = table.cells[`${heroId}:${pos}`];
+  if (!cell || cell.rows.length === 0) return null;
+  return {
+    rows: cell.rows.map(([itemId, timeMin, matchCount, winCount]) => ({ itemId, timeMin, matchCount, winCount })),
+    baseline: { purchases: cell.base[0], wins: cell.base[1] },
+  };
+}
+
+/**
+ * Regras cujo texto leva `{bracket}` e cujo número sai da tabela de ITENS — todas as faixas
+ * juntas. Para elas a UI tem de dizer "média geral" mesmo quando o jogador tem ranque; só o
+ * confronto (`matchupHardCounter`) é por faixa. Um teste confere que esta lista mais o
+ * confronto cobrem toda chave com `{bracket}` dos dicionários.
+ */
+export const ALL_BRACKETS_RULES: ReadonlySet<RuleId> = new Set<RuleId>([
+  'buildItemLate',
+  'buildItemMissing',
+  'buildItemOffMeta',
+  'buildItemGood',
+  'matchupCounterItem',
+  'compositeBurstNoDispel',
+]);
+
+/**
+ * O que o motor de coaching recebe das tabelas para um jogador: o perfil de ameaça com os
+ * confrontos da faixa dele e o conselho de build da célula herói × posição. Cada metade some
+ * sozinha quando a tabela dela não vale para a partida (`metaTableApplies`) ou não tem a
+ * célula — o perfil de ameaça continua, porque o resto dele sai da própria partida.
+ */
+export function metaCoachingInputs(
+  tables: { matchups: MatchupTable | null; items: ItemBuildTable | null } | null,
+  match: MatchDetails,
+  player: MatchPlayer,
+  currentPatch: string,
+): { threat: ThreatProfile; build: BuildAdvice | null } {
+  const start = match.startDateTime;
+  const enemies = match.players.filter((p) => p.isRadiant !== player.isRadiant).map((p) => p.heroId);
+
+  const matchupRows = tables && metaTableApplies(tables.matchups, start, currentPatch)
+    ? matchupRowsFor(tables.matchups, player.heroId, enemies, resolveBracket(match, player).bracket)
+    : null;
+  const threat = buildThreatProfile(player, match, matchupRows);
+
+  const cell = tables && metaTableApplies(tables.items, start, currentPatch)
+    ? itemRowsFor(tables.items, player.heroId, effectivePosition(player))
+    : null;
+  const build = cell
+    ? computeBuildAdvice({
+        purchases: player.itemTimings,
+        fullPurchase: cell.rows,
+        threat,
+        durationMin: match.durationSeconds / 60,
+        // A tabela de itens junta todas as faixas: a UI tem de dizer "média geral".
+        bracketIsPlayerSpecific: false,
+        baseline: cell.baseline,
+      })
+    : null;
+  return { threat, build };
+}

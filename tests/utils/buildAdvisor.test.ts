@@ -160,6 +160,7 @@ describe('universo de itens de build', () => {
 
 describe('COUNTER_PICK — a lista curada propoe, o win rate aprova', () => {
   const threat = (over: Partial<ThreatProfile> = {}): ThreatProfile => ({
+    damageMeasured: true,
     physicalPct: 0.2,
     magicalPct: 0.65,
     purePct: 0.05,
@@ -233,5 +234,41 @@ describe('degradacao', () => {
       bracketIsPlayerSpecific: false,
     })!;
     expect(advice.bracketIsPlayerSpecific).toBe(false);
+  });
+});
+
+describe('linha de base pronta (tabela própria com item raro cortado)', () => {
+  it('sem baseline, soma as linhas recebidas, como com o itemFullPurchase inteiro', () => {
+    const r = rows();
+    const n = r.reduce((s, x) => s + x.matchCount, 0);
+    const w = r.reduce((s, x) => s + x.winCount, 0);
+    const advice = computeBuildAdvice({ purchases: [], fullPurchase: r, threat: null, durationMin: 40, bracketIsPlayerSpecific: false })!;
+    expect(advice.totalSample).toBe(n);
+    expect(advice.heroBaselineWinRate).toBeCloseTo(w / n, 10);
+  });
+
+  it('com baseline, a linha de base é a dela, não a soma das linhas que sobraram', () => {
+    const advice = computeBuildAdvice({
+      purchases: [],
+      fullPurchase: rows(),
+      threat: null,
+      durationMin: 40,
+      bracketIsPlayerSpecific: false,
+      baseline: { purchases: 40_000, wins: 18_000 },
+    })!;
+    expect(advice.totalSample).toBe(40_000);
+    expect(advice.heroBaselineWinRate).toBeCloseTo(0.45, 10);
+  });
+
+  it('baseline vazia é ignorada (não divide por zero)', () => {
+    const advice = computeBuildAdvice({
+      purchases: [],
+      fullPurchase: rows(),
+      threat: null,
+      durationMin: 40,
+      bracketIsPlayerSpecific: false,
+      baseline: { purchases: 0, wins: 0 },
+    })!;
+    expect(advice.totalSample).toBeGreaterThan(0);
   });
 });

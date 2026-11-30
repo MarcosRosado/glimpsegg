@@ -13,7 +13,7 @@ crus; o texto mora no i18n e a formatação por locale acontece na UI (`Coaching
 | `context.ts` | `buildInsightContext`: posição efetiva, benchmarks já resolvidos **com procedência**, medidas normalizadas, mortes, `threat` e `build` |
 | `rank.ts` | Score, ordenação por severidade e corte: `IMPROVEMENT_SCORE_FLOOR`, `MAX_PER_CATEGORY`, `MAX_IMPROVEMENTS`, `MAX_STRENGTHS`, `toInsight`, `rankAndSelect` |
 | `timeSeries.ts` | O **único** módulo que indexa as séries por minuto: `sumDeltas`, `sumAll`, `cumulativeAt`, `cumulativeLast`, `heroAverageAt`, `HERO_AVERAGE_MIN_SAMPLE`, `hasSeriesData` |
-| `threatProfile.ts` | `ThreatArchetype` (7), `buildThreatProfile`, `MATCHUP_MIN_SAMPLE` — perfil de ameaça derivado da partida medida |
+| `threatProfile.ts` | `ThreatArchetype` (7), `buildThreatProfile`, `MATCHUP_MIN_SAMPLE` — perfil de ameaça derivado da partida medida. Sem relatório de dano (toda partida da OpenDota) volta só com os confrontos (`damageMeasured: false`, nenhum arquétipo); sem dano e sem tabela, `null` |
 | `wilson.ts` | `wilsonLowerBound`/`wilsonUpperBound`, `Z_95`. Impede amostra pequena de virar recomendação confiante |
 | `formatParams.ts` | `formatParams`: params crus → string no locale certo. Convenção de sufixo `*Sec` (relógio m:ss), `*Min` (minuto inteiro), `pct`/`winRate`/`share` |
 | `rules/` | As regras em si ([CLAUDE.md](rules/CLAUDE.md)) |

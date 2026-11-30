@@ -444,7 +444,7 @@ export const translations = {
     coachBuildItemGoodStat: 'Min {playerMin}',
 
     coachMatchupHardCounterTitle: 'Matchup ruim no draft',
-    coachMatchupHardCounterBody: 'Seu herói tem {winRate}% de winrate contra esse inimigo ({bracket}, {matches} partidas). Compre o item de resposta antes do item de luxo.',
+    coachMatchupHardCounterBody: 'Seu herói tem {winRate}% de winrate contra esse inimigo e {baseWinRate}% contra todos ({bracket}, {matches} partidas). Compre o item de resposta antes do item de luxo.',
     coachMatchupHardCounterStat: '{winRate}% de winrate',
     coachMatchupThreatMagicalTitle: 'Você tomou mais dano mágico',
     coachMatchupThreatMagicalBody: '{pct}% do dano que você tomou foi mágico. Um só inimigo causou {attackerPct}% do dano de heróis. Compre resistência mágica ou BKB antes de armadura.',
@@ -1070,7 +1070,10 @@ export const translations = {
     acctApm: 'APM',
     acctHours: '{h} h',
     coachOutOfScopeTitle: 'Fora desta versão',
-    coachOutOfScopeBody: 'Build recomendada e matchups voltam numa próxima versão.',
+    coachOutOfScopeBody: 'A build recomendada ainda não tem amostra para conselho confiável.',
+    coachMetaSourceTitle: 'De onde vêm os matchups',
+    coachMetaSourceMatchups: 'De {matches} partidas ranqueadas do patch {patch} na OpenDota, separadas por rank.',
+    coachMetaOtherPatch: 'Os matchups só valem para partidas do patch {patch}.',
     acctLaneEfficiencyHint: 'Ouro aos 10 min contra uma régua fixa de 4.948 da OpenDota, igual para todo herói e posição.',
   },
 
@@ -1517,7 +1520,7 @@ export const translations = {
     coachBuildItemGoodStat: 'Min {playerMin}',
 
     coachMatchupHardCounterTitle: 'Bad draft matchup',
-    coachMatchupHardCounterBody: 'Your hero has a {winRate}% winrate against this enemy ({bracket}, {matches} games). Buy your answer item before your luxury item.',
+    coachMatchupHardCounterBody: 'Your hero has a {winRate}% winrate against this enemy and {baseWinRate}% against everyone ({bracket}, {matches} games). Buy your answer item before your luxury item.',
     coachMatchupHardCounterStat: '{winRate}% winrate',
     coachMatchupThreatMagicalTitle: 'Mostly magic damage taken',
     coachMatchupThreatMagicalBody: '{pct}% of the damage you took was magic. One enemy dealt {attackerPct}% of all hero damage on you. Get magic resistance or BKB before armor.',
@@ -2144,7 +2147,10 @@ export const translations = {
     acctHours: '{h} h',
     acctLaneEfficiencyHint: 'Gold at 10 min against a fixed OpenDota bar of 4,948, the same for every hero and role.',
     coachOutOfScopeTitle: 'Not in this version',
-    coachOutOfScopeBody: 'Build recommendations and matchups return in a future version.',
+    coachOutOfScopeBody: "Build recommendations don't have enough games yet for reliable advice.",
+    coachMetaSourceTitle: 'Where matchups come from',
+    coachMetaSourceMatchups: 'From {matches} ranked games of patch {patch} on OpenDota, split by rank.',
+    coachMetaOtherPatch: 'Matchups only apply to games from patch {patch}.',
   },
 } as const;
 

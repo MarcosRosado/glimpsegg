@@ -139,6 +139,7 @@ const build: BuildAdvice = {
 
 const enemy = match.players.find((p) => p.isRadiant !== match.players[0].isRadiant)!;
 const threat: ThreatProfile = {
+  damageMeasured: true,
   physicalPct: 0.28,
   magicalPct: 0.66,
   purePct: 0.06,
@@ -150,7 +151,15 @@ const threat: ThreatProfile = {
   topItemSource: { itemId: 1604, amount: 511 },
   archetypes: ['MAGIC_BURST', 'HARD_LOCKDOWN'],
   hardestMatchups: [
-    { heroId: enemy.heroId, ourWinRate: 0.385, ourWinRateLower: 0.37, matchCount: 2621, synergy: -5.1 },
+    {
+      heroId: enemy.heroId,
+      ourWinRate: 0.385,
+      ourWinRateLower: 0.37,
+      ourWinRateUpper: 0.4,
+      heroWinRate: 0.49,
+      deficit: 0.09,
+      matchCount: 2621,
+    },
   ],
 };
 

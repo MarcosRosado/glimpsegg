@@ -14,7 +14,7 @@ que precisa saber disso. O `tsconfig.app.json` inclui `["src", "tests"]`, então
 
 | Pasta | Espelha | O que cobre |
 | --- | --- | --- |
-| `utils/` | `src/utils/` | Motores puros: `awardEngine`, `buildAdvisor`, `dotaFormatters`, `glint`, `heroShare`, `laneResult`, `laneVerdict`, `legacyStorage`, `minimapCoords`, `navigation`, `patchTransition`, `popoverPlacement`, `rankBracket`, `recentFormStats`, `settingsTabs` |
+| `utils/` | `src/utils/` | Motores puros: `awardEngine`, `buildAdvisor`, `dotaFormatters`, `glint`, `heroShare`, `laneResult`, `laneVerdict`, `legacyStorage`, `metaTables` (tabela de confrontos real e de itens à mão), `minimapCoords`, `navigation`, `patchTransition`, `popoverPlacement`, `rankBracket`, `recentFormStats`, `settingsTabs` |
 | `utils/matchMetrics/` | `src/utils/matchMetrics/` | As métricas novas da 2.0 (`fights`, `fightTimeline`, `deathCost`, `itemUsage`, `turningPoint`, `laneEfficiency`) sobre as duas fixtures reais, com oráculo tirado do cru |
 | `utils/insights/` | `src/utils/insights/` | Motor de coaching: `context`, `index`, `threatProfile`, `timeSeries`, `wilson` — mais `placeholders`, também sem fonte homônima |
 | `utils/heroGrid/` | `src/utils/heroGrid/` | Decisões puras do layout espelho: `mirrorBuilder`, `mirrorLayout`, `ranking`, `preferences`, `sourcePrecedence`, `syncScheduler`, `valveJson`, `heroTooltip`, `settingsOptions`, `tabFormat` |
@@ -22,7 +22,7 @@ que precisa saber disso. O `tsconfig.app.json` inclui `["src", "tests"]`, então
 | `support/` | — (não espelha nada) | `fixtureMatches.ts`: as duas partidas reais da OpenDota pelo mapper real, e as sobreposições `withSynthetic*` (média do herói, divisão de dano) para as regras dormentes. Não é teste; ver abaixo |
 | `services/heroGrid/` | `src/services/heroGrid/` | `heroGridBridge` (o caminho browser devolve indisponível **explícito**, nunca sucesso simulado), `openDotaWinrates` — sem rede e sem token |
 | `i18n/` | `src/i18n/` | `translations`: paridade de chaves, nenhuma entrada vazia, mesmos placeholders nas duas locales e o guard de chave órfã |
-| `scripts/` | `scripts/` | `next-version` (o passo de versão do `release.yml`: sem tag, igual, patch maior, minor/major maior, menor que a tag) e `patches` (`lib/patches.cjs`: a 7.42a pela hora de início, a folga depois da notícia, entrada sem hora). `.test.cjs` com globais, como os do main |
+| `scripts/` | `scripts/` | `next-version` (o passo de versão do `release.yml`: sem tag, igual, patch maior, minor/major maior, menor que a tag), `patches` (`lib/patches.cjs`: a 7.42a pela hora de início, a folga depois da notícia, entrada sem hora), `collect-matchups` (que linha entra, faixa, par pelo menor id) e `build-item-table` (o que é item de build, primeira compra). `.test.cjs` com globais, como os do main |
 | `electron/heroGrid/` | `electron/heroGrid/` | Os `.test.cjs` do processo main: `gridFile` (a guarda de imutabilidade, sobre os bytes que vão ao disco), `pathGuard`, `steamPaths`, `dotaProcess` |
 | `electron/` | `electron/` | `steamProfile` (só SteamID64 vira URL; nome e foto do XML; foto fora da Valve descartada; perfil inexistente e resposta desconhecida) e `configMigration` (o arquivo de config renomeado: copia sem o token, antigo intocado, roda uma vez), sobre um diretório temporário real |
 

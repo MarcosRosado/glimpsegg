@@ -8,8 +8,10 @@ import { RuleId } from '../../utils/insights/types';
 import { getHero } from '../../constants/heroes';
 import { getItem } from '../../constants/items';
 import { useLanguage } from '../../context/LanguageContext';
-import { buildThreatProfile } from '../../utils/insights/threatProfile';
 import { resolveBracket } from '../../utils/rankBracket';
+import { ALL_BRACKETS_RULES, metaCoachingInputs, metaTableApplies } from '../../utils/metaTables';
+import { useMetaTables } from '../../hooks/useMetaTables';
+import { getCachedGamePatch } from '../../services/gameVersionService';
 import { formatDuration } from '../../utils/dotaFormatters';
 import { handleHeroImageError, handleItemImageError } from '../../utils/imageFallback';
 import { PatchTransitionNotice } from '../ui/PatchTransitionNotice';
@@ -142,34 +144,42 @@ export const CoachingInsightsTab: React.FC<CoachingInsightsTabProps> = ({
   player,
   match,
 }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const hero = getHero(player.heroId);
-  const bracketLabel = resolveBracket(match, player).isPlayerSpecific
+  const playerBracketLabel = resolveBracket(match, player).isPlayerSpecific
     ? t('coachBracketYours')
     : t('coachBracketGeneric');
+  // Regra que sai da tabela de itens (todas as faixas juntas) diz "média geral" mesmo com
+  // ranque. Só o confronto do draft é por faixa (`utils/metaTables.ts`).
+  const bracketLabelOf = (ruleId: string) =>
+    ALL_BRACKETS_RULES.has(ruleId as RuleId) ? t('coachBracketGeneric') : playerBracketLabel;
 
   /**
-   * A recomendacao de build esta ESCONDIDA, nao "sem dados".
+   * Os confrontos voltaram na Fase 5 (2026-11-30), da tabela própria que o app embarca
+   * (`src/data/matchups.json`, gerada por `scripts/collect-matchups.cjs`). A build segue
+   * ESCONDIDA: a tabela de compras não passou no aceite (`useMetaTables` devolve `items:
+   * null`), então `build` sai `null` e as regras de build não disparam. Enquanto a tabela
+   * carrega, ou quando não vale para a partida (outro patch), a regra de confronto também não
+   * dispara — sem faixa de carregamento e sem número estimado.
    *
-   * Ela saia de `itemFullPurchase`/`heroVsHeroMatchup` da STRATZ (hook `useBuildAdvice` +
-   * `services/stratzHeroStats.ts`, removidos em 2026-11-19, quando o app deixou de falar
-   * com a STRATZ). A OpenDota nao tem volume para sustentar o mesmo agregado por heroi,
-   * posicao e ranque (decisao D7 de `docs/PLANO-OPENDOTA.md`), entao a saida legitima é
-   * esconder: sem faixa de carregamento, sem aviso de "indisponivel", sem numero.
-   *
-   * `build: null` desliga as regras de build no motor. O perfil de ameaca continua, porque
-   * sai só da propria partida — sem matchups (`null`), que tambem vinham da STRATZ.
-   *
-   * `utils/buildAdvisor.ts` e os testes dele seguem no repositorio: a funcao é pura e
-   * volta a ser ligada aqui se a Fase 5 do plano encontrar fonte com procedencia e amostra.
+   * `utils/buildAdvisor.ts`, `itemRowsFor` e os testes seguem no repositório: a build volta a
+   * ser ligada pelo hook quando a tabela de compras passar no aceite da Fase 5.
    */
-  const threat = useMemo(() => buildThreatProfile(player, match, null), [player, match]);
+  const tables = useMetaTables();
+  const currentPatch = getCachedGamePatch();
+  const { threat, build } = useMemo(
+    () => metaCoachingInputs(tables, match, player, currentPatch),
+    [tables, match, player, currentPatch],
+  );
 
   // Antes o motor rodava solto no corpo do render, a cada re-render.
   const insights = useMemo(
-    () => generateMatchInsights(player, match, { threat, build: null }),
-    [player, match, threat],
+    () => generateMatchInsights(player, match, { threat, build }),
+    [player, match, threat, build],
   );
+
+  const matchupsApply = metaTableApplies(tables?.matchups, match.startDateTime, currentPatch);
+  const numberFormat = new Intl.NumberFormat(language);
 
   return (
     <div className="space-y-6">
@@ -212,7 +222,7 @@ export const CoachingInsightsTab: React.FC<CoachingInsightsTabProps> = ({
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
             {insights.strengths.map((insight) => (
-              <InsightCard key={insight.ruleId} insight={insight} kind="STRENGTH" bracketLabel={bracketLabel} />
+              <InsightCard key={insight.ruleId} insight={insight} kind="STRENGTH" bracketLabel={bracketLabelOf(insight.ruleId)} />
             ))}
           </div>
         )}
@@ -232,15 +242,33 @@ export const CoachingInsightsTab: React.FC<CoachingInsightsTabProps> = ({
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
             {insights.improvements.map((insight) => (
-              <InsightCard key={insight.ruleId} insight={insight} kind="IMPROVEMENT" bracketLabel={bracketLabel} />
+              <InsightCard key={insight.ruleId} insight={insight} kind="IMPROVEMENT" bracketLabel={bracketLabelOf(insight.ruleId)} />
             ))}
           </div>
         )}
       </section>
 
-      {/* O que esta FORA desta versao, dito na tela em vez de silencio (§5 da proposta da
-          2.0): build e confrontos vinham de agregados da STRATZ que a OpenDota nao tem em
-          volume. Ficam escondidos, nunca estimados. */}
+      {/* Procedência da tabela de confrontos, dita na tela: de onde veio, com que amostra e
+          com que corte de ranque. Some enquanto a tabela carrega. */}
+      {tables?.matchups && (
+        <div className="glass-card rounded-xl p-4 border border-slate-800 bg-slate-900/40 flex items-start gap-3">
+          <Info className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" aria-hidden />
+          <div>
+            <h4 className="text-xs font-bold text-slate-200 mb-1">{t('coachMetaSourceTitle')}</h4>
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              {matchupsApply
+                ? t('coachMetaSourceMatchups', {
+                    matches: numberFormat.format(tables.matchups.matchesAll),
+                    patch: tables.matchups.patch,
+                  })
+                : t('coachMetaOtherPatch', { patch: tables.matchups.patch })}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* A build segue fora, dito na tela em vez de silêncio (§5 da proposta da 2.0): a
+          tabela de compras própria não passou no aceite da Fase 5. */}
       <div className="glass-card rounded-xl p-4 border border-slate-800 bg-slate-900/40 flex items-start gap-3">
         <Info className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" aria-hidden />
         <div>
