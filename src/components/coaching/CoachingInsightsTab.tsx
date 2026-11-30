@@ -372,7 +372,7 @@ export const CoachingInsightsTab: React.FC<CoachingInsightsTabProps> = ({
       )}
 
       {/* Build EM TESTE, dito na tela: a tabela de compras não passou no aceite da Fase 5
-          (metade dos conselhos muda de uma amostra para outra) e está no app por decisão do
+          (até 1 em cada 3 conselhos muda de uma amostra para outra) e está no app por decisão do
           dono. O aviso diz de onde vem, o tamanho da amostra e a data, e os cartões de build
           levam o selo "Em teste". */}
       {tables?.items && itemsApply && (

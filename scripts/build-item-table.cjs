@@ -28,8 +28,8 @@
  * (`accept-item-builds.cjs`, critério na Fase 5 de docs/PLANO-OPENDOTA.md).
  *
  * SAÍDA: `.gabarito/items/<patch>[-<metade>].json`; com `--app`, também `src/data/itemBuilds.json`,
- * a tabela que o app embarca. A medida de 2026-11-30 NÃO passou no aceite (36% e 32% de
- * concordância entre metades, critério 70%); a build entrou no app assim mesmo, POR DECISÃO DO
+ * a tabela que o app embarca. A medida de 2026-11-30 NÃO passou no aceite (78% e 67% de
+ * concordância entre metades, critério 70% nos dois); a build entrou no app assim mesmo, POR DECISÃO DO
  * DONO, rotulada "em teste" e atualizada a cada release (`npm run meta:refresh`). O critério
  * não mudou: o aceite roda a cada atualização e o resultado fica no log.
  *
@@ -70,6 +70,19 @@ function buildItemIds(constants) {
     if (hasRecipe || BUY_ONLY_BUILD_ITEMS.includes(key)) ids.add(it.id);
   }
   return ids;
+}
+
+/**
+ * O jogador venceu? O `MatchPlayer` do mapper NÃO tem `isVictory` (esse campo é do resumo da
+ * lista de partidas, `PlayerMatchSummary`): ler `p.isVictory` dava `undefined` e zerou as
+ * vitórias de toda a tabela na primeira versão (2026-11-30), sem erro nenhum — `.cjs` não passa
+ * pelo `tsc`. A vitória sai do lado do jogador contra `didRadiantWin`. Pura, testada.
+ */
+function playerWon(p, match) {
+  if (typeof match?.didRadiantWin !== 'boolean' || typeof p?.isRadiant !== 'boolean') {
+    throw new Error('partida sem didRadiantWin/isRadiant: o mapper mudou?');
+  }
+  return p.isRadiant === match.didRadiantWin;
 }
 
 /** Primeira compra de cada item de build, em minutos (piso 0). Pura, testada. */
@@ -119,17 +132,18 @@ async function main() {
     minStart = Math.min(minStart, raw.start_time); maxStart = Math.max(maxStart, raw.start_time);
     for (const p of match.players) {
       if (!p.position || !p.itemTimings) continue;
+      const won = playerWon(p, match);
       const key = `${p.heroId}:${p.position.replace('POSITION_', '')}`;
       const cell = cells.get(key) || { n: 0, w: 0, items: new Map() };
       cells.set(key, cell);
       cell.n += 1;
-      if (p.isVictory) cell.w += 1;
+      if (won) cell.w += 1;
       for (const [itemId, min] of firstBuildPurchases(p.itemTimings, buildIds)) {
         const byMin = cell.items.get(itemId) || new Map();
         cell.items.set(itemId, byMin);
         const slot = byMin.get(min) || [0, 0];
         slot[0] += 1;
-        if (p.isVictory) slot[1] += 1;
+        if (won) slot[1] += 1;
         byMin.set(min, slot);
       }
     }
@@ -153,6 +167,13 @@ async function main() {
     kept++; rowsKept += cell.n;
   }
   const allRows = [...cells.values()].reduce((s, c) => s + c.n, 0);
+  const allWins = [...cells.values()].reduce((s, c) => s + c.w, 0);
+  // Conferência que teria pegado o bug do `isVictory`: a vitória dos jogadores tem de ficar
+  // perto de 50% (metade dos dez vence). Fora de 40–60%, a leitura de vitória está errada.
+  if (allRows > 0 && (allWins / allRows < 0.4 || allWins / allRows > 0.6)) {
+    throw new Error(`vitória dos jogadores em ${(100 * allWins / allRows).toFixed(1)}%: leitura de vitória errada`);
+  }
+  console.log(`vitória dos jogadores: ${(100 * allWins / allRows).toFixed(1)}% (esperado perto de 50%)`);
   const table = {
     version: 1,
     patch,
@@ -181,7 +202,7 @@ async function main() {
   }
 }
 
-module.exports = { buildItemIds, firstBuildPurchases, MIN_CELL_ROWS, MIN_ITEM_ROWS, BUY_ONLY_BUILD_ITEMS, NOT_BUILD };
+module.exports = { buildItemIds, firstBuildPurchases, playerWon, MIN_CELL_ROWS, MIN_ITEM_ROWS, BUY_ONLY_BUILD_ITEMS, NOT_BUILD };
 
 if (require.main === module) {
   main().catch((e) => { console.error(e.message || e); process.exit(1); });

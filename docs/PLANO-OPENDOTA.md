@@ -330,12 +330,17 @@ vereditos (`COUNTER_PICK` fica fora: precisa de relatório de dano, que a OpenDo
 Relatados, sem limiar: a taxa de disparo por tipo com a tabela inteira e a concordância por tipo.
 Falhou: a build volta a ficar escondida (D7) e a aba mostra só confrontos.
 
-**Medida em 2026-11-30 (`scripts/accept-item-builds.cjs`): NÃO PASSOU.** Par→ímpar 36,3%,
-ímpar→par 32,2% (critério 70%). Por tipo: `GOOD` 39,5% / 37,8%, `MISSING` 25,4% / 18,2%;
-`LATE` e `OFF_META` nunca disparam, porque nenhuma janela de 3 minutos de uma célula chega às
-150 partidas do advisor com 10.941 partidas. Com a tabela inteira, 28,6% dos jogadores teriam
-algum veredito (`MISSING` 16,0%, `GOOD` 16,7%) — e metade deles mudaria com outra amostra do
-mesmo tamanho. **A build segue escondida (D7)**: a tabela mora em `.gabarito/items/`, fora do
+**Medida em 2026-11-30 (`scripts/accept-item-builds.cjs`): NÃO PASSOU, por pouco.** Par→ímpar
+78,2%, ímpar→par 67,4% (critério 70% nos dois). Por tipo: `MISSING` 86,2% / 81,7%, `GOOD` 100% /
+100%, `LATE` 88,4% / 52,8%, `OFF_META` 55,2% / 48,8% — o atraso e o "item ruim para o herói"
+são o que oscila. Com a tabela inteira, 20,3% dos jogadores têm algum veredito (`MISSING` 14,4%,
+`LATE` 9,1%, `GOOD` 2,5%, `OFF_META` 2,0%).
+
+*Errata:* a primeira medida do mesmo dia (36,3% e 32,2%) mediu uma tabela **sem vitória
+nenhuma**: o gerador lia `p.isVictory`, campo que o `MatchPlayer` não tem (é do resumo da lista
+de partidas), e toda célula saiu com 0% de vitória. O dono viu na tela (nenhum conselho no
+Spectre) antes de qualquer outra conferência pegar. Agora a vitória sai de `didRadiantWin` e o
+gerador aborta se a vitória dos jogadores fugir de 40–60%. **A build seguia escondida (D7)**: a tabela mora em `.gabarito/items/`, fora do
 app; o caminho de leitura (`itemRowsFor`, a linha de base pronta no `computeBuildAdvice`) fica
 no código, testado. **Os confrontos entraram no app** (`useMetaTables` carrega só eles). Refazer
 a medida quando a coleta dobrar; o critério não muda.
@@ -343,8 +348,9 @@ a medida quando a coleta dobrar; o critério não muda.
 **Decisão do dono, no mesmo dia (2026-11-30):** "pode não estar otimizada, e vale deixar o alerta
 de em transição... mas acho que seria importante colocar e atualizar com alguma frequência". A
 build **entrou no app assim mesmo**, como a v5.3 do Glint: o critério não foi reescrito e
-continua reprovado. O que a segura: o aviso "Build em teste" na aba (amostra, patch, data e "metade
-dos conselhos ainda muda de uma amostra para outra"), o selo "Em teste" em cada cartão de build e
+continua reprovado (67,4% no sentido mais fraco, depois da errata). O que a segura: o aviso
+"Build em teste" na aba (amostra, patch, data e "até 1 em cada 3 conselhos ainda muda de uma
+amostra para outra"), o selo "Em teste" em cada cartão de build e
 a atualização a cada release com `npm run meta:refresh`, que regenera as duas tabelas e **roda o
 aceite de novo** (log em `.gabarito/logs/meta-refresh-<data>.log`). Quando o aceite passar, o
 selo e o aviso saem; enquanto não passar, ficam.

@@ -421,8 +421,9 @@ um perfil só com os confrontos (`damageMeasured: false`, nenhum arquétipo). An
 
 **A build está no app "em teste", por decisão do dono.** `scripts/build-item-table.cjs` monta a
 tabela de compras das partidas parseadas da coleta (passando pelo `mapOpenDotaMatch` do app), e
-ela **não passou** no aceite por metades de 2026-11-30 (`scripts/accept-item-builds.cjs`: 36% e
-32% de concordância, critério 70%). O dono a pôs no ar assim mesmo ("vale deixar o alerta de em
+ela **não passou**, por pouco, no aceite por metades de 2026-11-30 (`scripts/accept-item-builds.cjs`:
+78% e 67% de concordância, critério 70% nos dois). A vitória do jogador sai de `didRadiantWin`
+— o `MatchPlayer` não tem `isVictory`, e ler esse campo zerou a primeira tabela inteira. O dono a pôs no ar assim mesmo ("vale deixar o alerta de em
 transição... importante colocar e atualizar com alguma frequência"), como a v5.3 do Glint: o
 critério não mudou. A aba mostra o aviso "Build em teste" (amostra, patch, data) e cada cartão
 de build leva o selo "Em teste"; os dois saem só quando o aceite passar. **Atualizar a cada

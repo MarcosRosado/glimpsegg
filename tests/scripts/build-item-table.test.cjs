@@ -1,5 +1,5 @@
 // `.cjs` com `globals: true`: describe/it/expect vem do ambiente (ver tests/CLAUDE.md).
-const { buildItemIds, firstBuildPurchases } = require('../../scripts/build-item-table.cjs');
+const { buildItemIds, firstBuildPurchases, playerWon } = require('../../scripts/build-item-table.cjs');
 
 // Recorte da forma de `/constants/items` da OpenDota.
 const constants = {
@@ -50,5 +50,17 @@ describe('firstBuildPurchases — minuto da primeira compra', () => {
   });
   it('sem compras, vazio', () => {
     expect(firstBuildPurchases(undefined, ids).size).toBe(0);
+  });
+});
+
+describe('playerWon — a vitória sai do lado contra didRadiantWin', () => {
+  it('Radiant vence quando didRadiantWin; Dire quando não', () => {
+    expect(playerWon({ isRadiant: true }, { didRadiantWin: true })).toBe(true);
+    expect(playerWon({ isRadiant: false }, { didRadiantWin: true })).toBe(false);
+    expect(playerWon({ isRadiant: false }, { didRadiantWin: false })).toBe(true);
+  });
+  it('sem os campos, lança: foi o `isVictory` ausente que zerou a tabela inteira', () => {
+    expect(() => playerWon({ isRadiant: true, isVictory: true }, {})).toThrow();
+    expect(() => playerWon({}, { didRadiantWin: true })).toThrow();
   });
 });

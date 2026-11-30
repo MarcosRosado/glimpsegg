@@ -15,10 +15,11 @@
  *
  * Uso: node scripts/accept-item-builds.cjs [--patch 7.42a]
  *
- * MEDIDA DE 2026-11-30 (10.941 partidas de 7.42a, 109.378 jogadores): NÃO PASSOU. Par→ímpar
- * 36,3%, ímpar→par 32,2%. GOOD 39,5% / 37,8%, MISSING 25,4% / 18,2%; LATE e OFF_META nunca
- * disparam (nenhuma janela de 3 min chega a 150 partidas numa célula). Com algum veredito pela
- * tabela inteira: 28,6% dos jogadores (MISSING 16,0%, GOOD 16,7%).
+ * MEDIDA DE 2026-11-30 (10.941 partidas de 7.42a, 109.378 jogadores): NÃO PASSOU, por pouco.
+ * Par→ímpar 78,2%, ímpar→par 67,4%. MISSING 86,2% / 81,7%, GOOD 100% / 100%, LATE 88,4% /
+ * 52,8%, OFF_META 55,2% / 48,8%. Com algum veredito pela tabela inteira: 20,3% dos jogadores.
+ * (A primeira medida do dia, 36% e 32%, mediu uma tabela sem vitória nenhuma — ver o
+ * `playerWon` de build-item-table.cjs.)
  */
 const fs = require('fs');
 const path = require('path');
