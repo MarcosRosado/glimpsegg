@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { AlertTriangle, CheckCircle, Info, Lightbulb } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Info, Lightbulb, Swords } from 'lucide-react';
 import { CoachingInsight, MatchDetails, MatchPlayer } from '../../types/dota';
 import { generateMatchInsights } from '../../utils/insights';
 import { CATEGORY_LABEL, RULE_TEXT, SOURCE_LABEL } from '../../utils/insights/ruleText';
@@ -9,12 +9,32 @@ import { getHero } from '../../constants/heroes';
 import { getItem } from '../../constants/items';
 import { useLanguage } from '../../context/LanguageContext';
 import { resolveBracket } from '../../utils/rankBracket';
-import { ALL_BRACKETS_RULES, metaCoachingInputs, metaTableApplies } from '../../utils/metaTables';
+import {
+  ALL_BRACKETS_RULES,
+  matchupView,
+  metaCoachingInputs,
+  metaTableApplies,
+  type MatchupStanding,
+} from '../../utils/metaTables';
+import { MATCHUP_DEFICIT_MIN } from '../../utils/insights/rules/matchup';
+import type { TranslationKey } from '../../i18n/translations';
 import { useMetaTables } from '../../hooks/useMetaTables';
 import { getCachedGamePatch } from '../../services/gameVersionService';
 import { formatDuration } from '../../utils/dotaFormatters';
 import { handleHeroImageError, handleItemImageError } from '../../utils/imageFallback';
 import { PatchTransitionNotice } from '../ui/PatchTransitionNotice';
+
+/**
+ * Cor e rótulo de cada marcação do quadro de confrontos. Vermelho e verde só onde o
+ * intervalo de Wilson exclui o winrate do herói (`matchupView`); o resto fica neutro.
+ */
+const MATCHUP_STANDING_STYLE: Record<MatchupStanding, { label: TranslationKey; text: string; chip: string }> = {
+  HARD: { label: 'coachMatchupHard', text: 'text-rose-300', chip: 'text-rose-300 border-rose-500/40 bg-rose-950/40' },
+  BELOW: { label: 'coachMatchupBelow', text: 'text-rose-300/80', chip: 'text-rose-300/80 border-rose-500/20 bg-transparent' },
+  EVEN: { label: 'coachMatchupEven', text: 'text-slate-300', chip: 'text-slate-400 border-slate-700 bg-transparent' },
+  ABOVE: { label: 'coachMatchupAbove', text: 'text-emerald-300', chip: 'text-emerald-300 border-emerald-500/30 bg-transparent' },
+  LOW_SAMPLE: { label: 'coachMatchupLowSample', text: 'text-slate-500', chip: 'text-slate-500 border-slate-800 bg-transparent' },
+};
 
 interface CoachingInsightsTabProps {
   player: MatchPlayer;
@@ -179,7 +199,12 @@ export const CoachingInsightsTab: React.FC<CoachingInsightsTabProps> = ({
   );
 
   const matchupsApply = metaTableApplies(tables?.matchups, match.startDateTime, currentPatch);
+  const view = useMemo(
+    () => matchupView(tables?.matchups, match, player, currentPatch, MATCHUP_DEFICIT_MIN),
+    [tables, match, player, currentPatch],
+  );
   const numberFormat = new Intl.NumberFormat(language);
+  const pctFormat = new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
   return (
     <div className="space-y-6">
@@ -248,20 +273,80 @@ export const CoachingInsightsTab: React.FC<CoachingInsightsTabProps> = ({
         )}
       </section>
 
-      {/* Procedência da tabela de confrontos, dita na tela: de onde veio, com que amostra e
-          com que corte de ranque. Some enquanto a tabela carrega. */}
-      {tables?.matchups && (
+      {/* Os cinco inimigos, sempre que a tabela vale: o cartão de "matchup ruim" só aparece
+          para ~1 em 10 jogadores, e confronto que não é alerta também é informação. A
+          procedência vai no rodapé do quadro. */}
+      {view && tables?.matchups && (
+        <section className="glass-card rounded-xl p-4 border border-slate-800 bg-slate-900/40 space-y-3">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Swords className="w-4 h-4 text-slate-300" aria-hidden />
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200">
+                {t('coachMatchupsTitle')}
+              </h4>
+            </div>
+            <p className="text-[11px] text-slate-400">
+              {t('coachMatchupsHero', {
+                hero: hero.displayName,
+                winRate: pctFormat.format(view.heroWinRate * 100),
+                bracket: view.isPlayerSpecific ? t('coachBracketYours') : t('coachBracketGeneric'),
+              })}
+            </p>
+          </div>
+          <ul className="divide-y divide-slate-800/80">
+            {view.rows.map((r) => {
+              const enemy = getHero(r.heroId);
+              const style = MATCHUP_STANDING_STYLE[r.standing];
+              const deltaPts = r.delta * 100;
+              return (
+                <li key={r.heroId} className="flex items-center gap-3 py-2">
+                  <img
+                    src={enemy.iconUrl}
+                    alt=""
+                    onError={handleHeroImageError}
+                    className="w-7 h-7 rounded-full border border-slate-700 object-cover shrink-0"
+                  />
+                  <span className="text-xs text-slate-200 font-semibold min-w-0 truncate flex-1">
+                    {enemy.displayName}
+                  </span>
+                  <span className={`text-xs font-mono tabular-nums ${style.text}`}>
+                    {pctFormat.format(r.winRate * 100)}%
+                  </span>
+                  <span className={`text-[11px] font-mono tabular-nums w-16 text-right ${style.text}`}>
+                    {t('coachMatchupsDelta', {
+                      delta: `${deltaPts > 0 ? '+' : deltaPts < 0 ? '−' : ''}${pctFormat.format(Math.abs(deltaPts))}`,
+                    })}
+                  </span>
+                  <span className="text-[10px] text-slate-500 tabular-nums w-24 text-right hidden sm:inline">
+                    {t('coachMatchupsGames', { n: numberFormat.format(r.matchCount) })}
+                  </span>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.5 rounded border w-28 text-center shrink-0 cursor-help ${style.chip}`}
+                    title={t('coachMatchupStandingHint')}
+                  >
+                    {t(style.label)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="text-[10px] text-slate-500 leading-relaxed">
+            {t('coachMetaSourceMatchups', {
+              matches: numberFormat.format(tables.matchups.matchesAll),
+              patch: tables.matchups.patch,
+            })}
+          </p>
+        </section>
+      )}
+
+      {/* Tabela de outro patch: dito na tela, em vez de o quadro sumir sem motivo. */}
+      {tables?.matchups && !matchupsApply && (
         <div className="glass-card rounded-xl p-4 border border-slate-800 bg-slate-900/40 flex items-start gap-3">
           <Info className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" aria-hidden />
           <div>
             <h4 className="text-xs font-bold text-slate-200 mb-1">{t('coachMetaSourceTitle')}</h4>
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              {matchupsApply
-                ? t('coachMetaSourceMatchups', {
-                    matches: numberFormat.format(tables.matchups.matchesAll),
-                    patch: tables.matchups.patch,
-                  })
-                : t('coachMetaOtherPatch', { patch: tables.matchups.patch })}
+              {t('coachMetaOtherPatch', { patch: tables.matchups.patch })}
             </p>
           </div>
         </div>

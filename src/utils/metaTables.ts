@@ -1,4 +1,5 @@
-import { buildThreatProfile, type MatchupRow, type ThreatProfile } from './insights/threatProfile';
+import { buildThreatProfile, MATCHUP_MIN_SAMPLE, type MatchupRow, type ThreatProfile } from './insights/threatProfile';
+import { wilsonLowerBound, wilsonUpperBound } from './insights/wilson';
 import { computeBuildAdvice, type BuildAdvice, type ItemFullPurchaseRow } from './buildAdvisor';
 import { effectivePosition, resolveBracket, type RankBracketBasic } from './rankBracket';
 import type { RuleId } from './insights/types';
@@ -192,4 +193,69 @@ export function metaCoachingInputs(
       })
     : null;
   return { threat, build };
+}
+
+/** Como o quadro de confrontos marca cada inimigo. */
+export type MatchupStanding =
+  /** Mesmo critério do cartão `matchupHardCounter`: déficit acima de `MATCHUP_DEFICIT_MIN`. */
+  | 'HARD'
+  /** O intervalo de Wilson do confronto fica todo abaixo do herói, mas sem chegar ao corte. */
+  | 'BELOW'
+  /** O intervalo fica todo acima do winrate do herói. */
+  | 'ABOVE'
+  /** O intervalo contém o winrate do herói: a diferença pode ser ruído. */
+  | 'EVEN'
+  /** Menos de `MATCHUP_MIN_SAMPLE` partidas: o número aparece, a conclusão não. */
+  | 'LOW_SAMPLE';
+
+export interface MatchupViewRow {
+  heroId: number;
+  winRate: number;
+  matchCount: number;
+  /** winRate - heroWinRate, em fração. */
+  delta: number;
+  standing: MatchupStanding;
+}
+
+export interface MatchupView {
+  bracket: RankBracketBasic;
+  isPlayerSpecific: boolean;
+  heroWinRate: number;
+  /** Do confronto mais desfavorável ao mais favorável; inimigo sem par na tabela fica de fora. */
+  rows: MatchupViewRow[];
+}
+
+/**
+ * O quadro "matchups desta partida": o jogador contra cada um dos cinco inimigos, na faixa
+ * dele. A cor da tela só sai de `standing`, e `standing` só afirma diferença quando o
+ * intervalo de Wilson do confronto não contém o winrate do herói — nenhum limiar novo aqui
+ * além do corte do cartão, que já tem taxa de disparo medida (`MATCHUP_DEFICIT_MIN`).
+ * `null` quando a tabela não vale para a partida ou não tem o herói.
+ */
+export function matchupView(
+  table: MatchupTable | null | undefined,
+  match: MatchDetails,
+  player: MatchPlayer,
+  currentPatch: string,
+  deficitMin: number,
+): MatchupView | null {
+  if (!table || !metaTableApplies(table, match.startDateTime, currentPatch)) return null;
+  const { bracket, isPlayerSpecific } = resolveBracket(match, player);
+  const enemies = match.players.filter((p) => p.isRadiant !== player.isRadiant).map((p) => p.heroId);
+  const rows = matchupRowsFor(table, player.heroId, enemies, bracket);
+  if (!rows || rows.length === 0) return null;
+  const heroWinRate = rows[0].heroWinRate;
+  const out: MatchupViewRow[] = rows.map((r) => {
+    const lower = wilsonLowerBound(r.winCount, r.matchCount);
+    const upper = wilsonUpperBound(r.winCount, r.matchCount);
+    let standing: MatchupStanding;
+    if (r.matchCount < MATCHUP_MIN_SAMPLE) standing = 'LOW_SAMPLE';
+    else if (heroWinRate - upper > deficitMin) standing = 'HARD';
+    else if (upper < heroWinRate) standing = 'BELOW';
+    else if (lower > heroWinRate) standing = 'ABOVE';
+    else standing = 'EVEN';
+    return { heroId: r.heroId2, winRate: r.winsAverage, matchCount: r.matchCount, delta: r.winsAverage - heroWinRate, standing };
+  });
+  out.sort((a, b) => a.delta - b.delta);
+  return { bracket, isPlayerSpecific, heroWinRate, rows: out };
 }

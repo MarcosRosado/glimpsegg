@@ -6,6 +6,7 @@ import {
   matchupRowsFor,
   metaCoachingInputs,
   metaTableApplies,
+  matchupView,
   type ItemBuildTable,
   type MatchupTable,
 } from '../../src/utils/metaTables';
@@ -211,5 +212,74 @@ describe('metaCoachingInputs sobre a partida real', () => {
     const got = metaCoachingInputs(null, match, player, matchups.patch);
     expect(got.build).toBeNull();
     expect(got.threat?.hardestMatchups ?? []).toEqual([]);
+  });
+});
+
+describe('matchupView — o quadro dos cinco inimigos', () => {
+  const match = referenceMatch();
+  const player = match.players[0];
+  const live = { ...matchups, patchStart: 0 } as MatchupTable;
+
+  it('tabela que não vale para a partida: null', () => {
+    expect(matchupView(matchups, match, player, '6.00', 0.04)).toBeNull();
+    expect(matchupView(null, match, player, matchups.patch, 0.04)).toBeNull();
+  });
+
+  it('só inimigos, do mais desfavorável ao mais favorável, delta contra o próprio herói', () => {
+    const v = matchupView(live, match, player, matchups.patch, 0.04)!;
+    const enemies = new Set(match.players.filter((p) => p.isRadiant !== player.isRadiant).map((p) => p.heroId));
+    expect(v.rows.length).toBeGreaterThan(0);
+    expect(v.rows.length).toBeLessThanOrEqual(5);
+    for (const r of v.rows) {
+      expect(enemies.has(r.heroId)).toBe(true);
+      expect(r.delta).toBeCloseTo(r.winRate - v.heroWinRate, 10);
+    }
+    for (let i = 1; i < v.rows.length; i++) expect(v.rows[i].delta).toBeGreaterThanOrEqual(v.rows[i - 1].delta);
+  });
+
+  it('a marcação só afirma diferença quando o intervalo de Wilson exclui o herói', () => {
+    const t = tinyMatchups();
+    // Herói 1 contra 2 na faixa Crusader–Archon: 45 de 60 (75%), herói a 60% (120/200).
+    const m = {
+      ...match,
+      startDateTime: 5000,
+      players: [
+        { ...player, heroId: 1, isRadiant: true, seasonRank: 35 },
+        { ...player, heroId: 2, isRadiant: false },
+      ],
+    } as typeof match;
+    const v = matchupView(t, m, m.players[0], '7.42a', 0.04)!;
+    // 60 partidas < 150: o número aparece, a conclusão não.
+    expect(v.rows[0].standing).toBe('LOW_SAMPLE');
+  });
+});
+
+describe('matchupView — marcação por intervalo, com amostra grande', () => {
+  it('HARD só no corte do cartão; BELOW e ABOVE só com o intervalo fora do herói; EVEN no resto', () => {
+    const match = referenceMatch();
+    const base = match.players[0];
+    // Herói 1 a 50% na faixa Legend–Ancient; 2000 partidas contra cada inimigo.
+    const pair = (wins1: number) => [0, 0, 0, 0, 2000, wins1, 0, 0];
+    const t: MatchupTable = {
+      ...tinyMatchups(),
+      heroes: { '1': [0, 0, 0, 0, 10000, 5000, 0, 0] },
+      pairs: { '1': { '2': pair(800), '3': pair(900), '4': pair(1000), '5': pair(1100) } },
+    };
+    const m = {
+      ...match,
+      startDateTime: 5000,
+      players: [
+        { ...base, heroId: 1, isRadiant: true, seasonRank: 55 },
+        ...[2, 3, 4, 5].map((h) => ({ ...base, heroId: h, isRadiant: false })),
+      ],
+    } as typeof match;
+    const v = matchupView(t, m, m.players[0], '7.42a', 0.04)!;
+    expect(v.isPlayerSpecific).toBe(true);
+    expect(v.rows.map((r) => [r.heroId, r.standing])).toEqual([
+      [2, 'HARD'], // 40%: o melhor caso fica ~8 pontos abaixo
+      [3, 'BELOW'], // 45%: abaixo com certeza, mas a menos de 4 pontos no melhor caso
+      [4, 'EVEN'],
+      [5, 'ABOVE'],
+    ]);
   });
 });
