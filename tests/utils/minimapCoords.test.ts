@@ -74,11 +74,12 @@ describe('stratzCellToPercent — cantos da AREA JOGAVEL', () => {
  * MAP_IMAGE_INSET sem recalibrar, este teste avisa.
  */
 describe('calibracao do enquadramento do PNG', () => {
-  it('as 128 celulas cobrem ~82% da imagem, nao 100%', () => {
-    // Calibrado a mao com lupa: 6,593 px/celula em 1024. A arte tem uma faixa de
-    // arvores fora-de-jogo larga, entao a area jogavel fica bem dentro do terreno.
-    expect(MAP_PLAYABLE_WIDTH_PCT).toBeCloseTo(82.41, 2);
-    expect(MAP_PLAYABLE_HEIGHT_PCT).toBeCloseTo(82.41, 2);
+  it('as 128 celulas cobrem ~85% da imagem, nao 100%', () => {
+    // Arte da 7.42, calibrada a mao (runas + nuvem de wards): 6,808 px/celula em 1024. A
+    // moldura preta da arte ocupa ~6% de cada lado, entao a area jogavel nao vai de borda
+    // a borda da imagem.
+    expect(MAP_PLAYABLE_WIDTH_PCT).toBeCloseTo(85.11, 2);
+    expect(MAP_PLAYABLE_HEIGHT_PCT).toBeCloseTo(85.11, 2);
   });
 
   it('a escala é praticamente isotropica (o mapa e a imagem sao quadrados)', () => {

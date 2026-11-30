@@ -74,9 +74,28 @@ export const MAP_LANDMARKS = {
 /**
  * Onde as celulas 64..192 caem DENTRO de public/minimap.png, em % da imagem.
  *
- * CALIBRADO A MAO, com lupa de 6x, posicionando as quatro ancoras de runa sobre a arte
- * e resolvendo escala + deslocamento por minimos quadrados com escala UNICA para os
- * dois eixos. Span resultante: 82,41% nos dois eixos (6,593 px/celula em 1024).
+ * ARTE DA 7.42 (2026-11-30). A arte trocou junto com o terreno do patch: mesmo tamanho
+ * (1024) e mesma moldura preta (terreno de 62 a 964 px), mas outro enquadramento — as
+ * bases encostam na borda. A calibracao da arte anterior (left 9.07, right 8.52, top
+ * 7.43, bottom 10.16; span 82,41%) jogaria toda ward fora do lugar.
+ *
+ * CALIBRADO A MAO, em dois passos, na ferramenta de calibragem (artefato da sessao de
+ * 2026-11-30): as quatro ancoras de runa marcadas com lupa de ate 32x e ajuste isotropico
+ * por minimos quadrados; depois a escala afinada a olho contra a NUVEM de 353 mil wards
+ * reais de 7.42 da coleta, girando em torno do centro do mapa. Span resultante: 85,11% nos
+ * dois eixos (6,808 px/celula em 1024). Residuo RMS das quatro runas: 6,6 px, dentro da
+ * quantizacao da API. Wards de 7.42 que cairiam na moldura preta: 0,018%.
+ *
+ * POR QUE A NUVEM DE WARDS. As quatro runas ficam a menos de 40 celulas do centro: so
+ * com elas, 1 a 2 celulas de erro de quantizacao viram ~5% de escala nas bordas. A
+ * primeira marcacao so por runas (span 86,29%, RMS 12,1 px) punha 0,5% das wards na
+ * moldura preta. A nuvem tem referencia no mapa inteiro (rampas, bordas de high ground,
+ * a linha do rio) e "ward fora da arte" é um teste que a escala errada nao passa.
+ *
+ * TENTATIVAS AUTOMATICAS DESTA VEZ, que falharam e nao valem repetir: registro SIFT da
+ * arte nova contra a antiga casou so o icone do ancient Dire (desenhado no mesmo tamanho
+ * nas duas artes, entao nao mede escala); encaixe da densidade de wards contra pixels
+ * escuros nao reproduziu nem a calibracao antiga na arte antiga.
  *
  * O QUE ESTE RETANGULO É: as celulas 64 e 192 delimitam a area jogavel. A arte do
  * asset inclui uma faixa de arvores fora-de-jogo bem mais larga do que aparenta, entao
@@ -107,14 +126,16 @@ export const MAP_LANDMARKS = {
  * PARA RECALIBRAR (novo patch, novo asset): use a ferramenta de calibragem — mapa em
  * tamanho grande, lupa no arraste, ajuste isotropico e as constantes prontas na saida.
  * Ancore primeiro nas duas de BOUNTY DA JUNGLE (base de 73 celulas, menor erro
- * relativo) e depois nas de PODER, que ficam dentro da agua do rio. NAO use a borda da
- * arte como referencia, e mantenha o span igual nos dois eixos.
+ * relativo) e depois nas de PODER, que ficam dentro da agua do rio; afine a escala pela
+ * nuvem de wards do patch ate "fora da arte" ficar perto de 0%. NAO use a borda da arte
+ * como referencia, e mantenha o span igual nos dois eixos. As celulas das runas sao de
+ * patch anterior: se o patch mover os spots, corrija MAP_LANDMARKS junto.
  */
 export const MAP_IMAGE_INSET = {
-  left: 9.07,
-  right: 8.52,
-  top: 7.43,
-  bottom: 10.16,
+  left: 7.56,
+  right: 7.33,
+  top: 6.72,
+  bottom: 8.17,
 } as const;
 
 /** Fracao da largura/altura da imagem ocupada pelas 128 celulas jogaveis. */
