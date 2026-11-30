@@ -8,7 +8,7 @@ Os três hooks com estado assíncrono do app. Nenhum deles é testado (o vitest 
 | Arquivo | Papel | Consumido por |
 | --- | --- | --- |
 | `useGamePatch.ts` | Envolve `gameVersionService`: devolve `{ patch, isLoading, isDynamic, refreshPatch }`, assina `subscribeToPatchUpdates` e dispara um refresh silencioso na montagem | `layout/Navbar.tsx`, `settings/SettingsModal.tsx` |
-| `useMetaTables.ts` | Carrega sob demanda as tabelas de meta de `src/data/` (`import()` dinâmico, pedaço separado do bundle, sem rede, promessa única por sessão). Hoje só `matchups`; `items` é `null` de propósito (a tabela de compras não passou no aceite da Fase 5) | `coaching/CoachingInsightsTab.tsx` |
+| `useMetaTables.ts` | Carrega sob demanda as tabelas de meta de `src/data/` (`import()` dinâmico, pedaço separado do bundle, sem rede, promessa única por sessão). Confrontos e compras; a de compras está no app "em teste" por decisão do dono (não passou no aceite da Fase 5) | `coaching/CoachingInsightsTab.tsx` |
 | `useHeroGridSync.ts` | Orquestra a sincronização inteira do layout espelho: preferências, agendamento, as duas buscas de winrate (meta da OpenDota e histórico pessoal), construção do espelho e escrita pela ponte. Expõe `UseHeroGridSyncResult` (fases, `blocker`, `scores`, `groups`, `mirrorSnapshot`, `syncNow`, `removeMirrorNow`, `restoreLatestBackup`…) | `App.tsx` (cria) → prop `sync` de `heroGrid/HeroGridTab.tsx` e `heroGrid/HeroGridMirrorScreen.tsx`; o `settings/SettingsModal.tsx` só recebe callbacks presos a ela |
 
 ## Regras locais
@@ -17,7 +17,7 @@ Os três hooks com estado assíncrono do app. Nenhum deles é testado (o vitest 
   saiu em 2026-11-19. O sucessor é `useMetaTables` (Fase 5 de
   [docs/PLANO-OPENDOTA.md](../../docs/PLANO-OPENDOTA.md)), que lê arquivo do próprio app em vez de
   rede. Ele continua sendo chamado só pela aba de coaching, nunca no `handleSelectMatch` — senão
-  toda partida aberta paga o carregamento. Os confrontos voltaram; a build segue escondida.
+  toda partida aberta paga o carregamento. Os confrontos voltaram; a build voltou "em teste".
 - **O primeiro parâmetro de `useHeroGridSync` é ignorado.** Era o token da STRATZ; fica na
   assinatura enquanto o `App.tsx` chamar por posição (tirar deslocaria o token para
   `steamAccountId`, e os dois são `string`). `useGamePatch` já não recebe token.

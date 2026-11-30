@@ -94,15 +94,19 @@ refazer a calibração descrita no topo do `mapGeometry.ts` (runas com lupa, esc
 nuvem de wards do patch). A arte da 7.42 entrou em 2026-11-30 com o mesmo tamanho da anterior e
 outro enquadramento: tamanho igual não prova calibração igual.
 
-## 5b. Tabela de confrontos — tem script, e some sozinha
+## 5b. Tabelas de confrontos e de build — têm script, e somem sozinhas
 
-`src/data/matchups.json` é do patch em que foi gerada e **some inteira** quando o patch atual
-do jogo muda (`metaTableApplies`): melhor nenhum confronto do que meta de outro patch. Depois de
-um ou dois dias de patch novo (de letra também):
+`src/data/matchups.json` e `src/data/itemBuilds.json` são do patch em que foram geradas e **somem
+inteiras** quando o patch atual do jogo muda (`metaTableApplies`): melhor nenhum conselho do que
+meta de outro patch. Depois de um ou dois dias de patch novo (de letra também), e **a cada
+release** no meio do patch:
 
 ```bash
-node scripts/collect-matchups.cjs --patch <patch>   # ~60 chamadas ao explorer; reserva 500 do dia
+PATCH=<patch> npm run meta:refresh   # ~60 chamadas ao explorer (reserva 500 do dia) + build offline + aceite
 ```
+
+A build nova depende da coleta diária ter partidas do patch novo: nos primeiros dias, poucas
+células passam de 150 jogadores e a build quase não aparece. Isso é o esperado.
 
 Antes, acrescentar a virada do patch em `scripts/lib/patches.cjs` e em `PATCH_STARTS` do coletor.
 Conferir na saída a vitória do Radiant perto de 50% e a fatia de pares com 150+ partidas por
@@ -111,8 +115,8 @@ faixa. Remedir o limiar `MATCHUP_DEFICIT_MIN` (`rules/matchup.ts`) com
 15% em todas. `tests/utils/metaTables.test.ts` crava o patch da tabela (`'7.42a'`): tabela nova
 deixa o teste vermelho de propósito — atualizar o patch esperado junto.
 
-A tabela de **build** (`scripts/build-item-table.cjs`) não vai no app: não passou no aceite da
-Fase 5 (`scripts/accept-item-builds.cjs`). Patch novo zera a amostra dela.
+A **build** está no app "em teste" por decisão do dono (não passou no aceite da Fase 5); o
+`meta:refresh` roda o aceite de novo a cada vez, e o selo sai quando passar.
 
 ## 6. Limiares calibrados — remedir, nunca ajustar no olho
 

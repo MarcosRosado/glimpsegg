@@ -18,6 +18,7 @@
     "test:watch": "vitest",
     "icons:generate": "node scripts/generate-glimpse-icons.cjs",
     "icons:check": "node scripts/generate-glimpse-icons.cjs --check",
+    "meta:refresh": "bash scripts/refresh-meta-tables.sh",
     "electron:dev": "concurrently -k \"cross-env NODE_ENV=development vite\" \"wait-on tcp:5173 && electron .\"",
     "electron:start": "cross-env NODE_ENV=production electron .",
     "electron:test-clean": "cross-env NODE_ENV=development electron . --user-data-dir=/tmp/glimpsegg-clean-test",

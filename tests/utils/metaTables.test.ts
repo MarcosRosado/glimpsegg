@@ -11,6 +11,8 @@ import {
   type MatchupTable,
 } from '../../src/utils/metaTables';
 import matchupsJson from '../../src/data/matchups.json';
+import itemBuildsJson from '../../src/data/itemBuilds.json';
+import { ITEMS_MAP } from '../../src/constants/items';
 import { translations } from '../../src/i18n/translations';
 import { RULE_TEXT } from '../../src/utils/insights/ruleText';
 import { HEROES_MAP } from '../../src/constants/heroes';
@@ -18,11 +20,9 @@ import { referenceMatch } from '../support/fixtureMatches';
 import type { RuleId } from '../../src/utils/insights/types';
 
 const matchups = matchupsJson as unknown as MatchupTable;
-/**
- * Tabela de itens mínima à mão. A real não vai no app (não passou no aceite da Fase 5) e mora
- * em `.gabarito/`, fora do git; o que ela garante sobre catálogo e consumíveis é testado no
- * gerador (`tests/scripts/build-item-table.test.cjs`).
- */
+const itemBuilds = itemBuildsJson as unknown as ItemBuildTable;
+
+/** Tabela de itens mínima à mão, para os casos de borda que a real não exercita. */
 function tinyItems(heroId: number): ItemBuildTable {
   return {
     version: 1,
@@ -281,5 +281,35 @@ describe('matchupView — marcação por intervalo, com amostra grande', () => {
       [4, 'EVEN'],
       [5, 'ABOVE'],
     ]);
+  });
+});
+
+describe('tabela de itens gerada (src/data/itemBuilds.json, no app "em teste")', () => {
+  it('mesmo patch da tabela de confrontos', () => {
+    expect(itemBuilds.patch).toBe(matchups.patch);
+    expect(itemBuilds.matches).toBeGreaterThan(1000);
+  });
+
+  it('todo item existe no catálogo do app (mesmos ids do mapper)', () => {
+    const ids = new Set<number>();
+    for (const c of Object.values(itemBuilds.cells)) for (const r of c.rows) ids.add(r[0]);
+    for (const id of ids) expect(ITEMS_MAP[id], `item ${id}`).toBeDefined();
+  });
+
+  it('nenhum consumível ou componente de base entra como item de build', () => {
+    const banned = ['item_branches', 'item_tango', 'item_tpscroll', 'item_ward_observer', 'item_flask', 'item_ultimate_orb'];
+    const bannedIds = Object.values(ITEMS_MAP).filter((i) => banned.includes(i.name)).map((i) => i.id);
+    expect(bannedIds.length).toBe(banned.length);
+    for (const c of Object.values(itemBuilds.cells)) for (const r of c.rows) expect(bannedIds).not.toContain(r[0]);
+  });
+
+  it('só célula com 150+ jogadores e item com 150+ compras; a base cobre o que sobrou', () => {
+    for (const c of Object.values(itemBuilds.cells)) {
+      expect(c.n).toBeGreaterThanOrEqual(150);
+      const perItem = new Map<number, number>();
+      for (const r of c.rows) perItem.set(r[0], (perItem.get(r[0]) ?? 0) + r[2]);
+      for (const n of perItem.values()) expect(n).toBeGreaterThanOrEqual(150);
+      expect(c.base[0]).toBeGreaterThanOrEqual([...perItem.values()].reduce((a, b) => a + b, 0));
+    }
   });
 });

@@ -340,6 +340,15 @@ app; o caminho de leitura (`itemRowsFor`, a linha de base pronta no `computeBuil
 no código, testado. **Os confrontos entraram no app** (`useMetaTables` carrega só eles). Refazer
 a medida quando a coleta dobrar; o critério não muda.
 
+**Decisão do dono, no mesmo dia (2026-11-30):** "pode não estar otimizada, e vale deixar o alerta
+de em transição... mas acho que seria importante colocar e atualizar com alguma frequência". A
+build **entrou no app assim mesmo**, como a v5.3 do Glint: o critério não foi reescrito e
+continua reprovado. O que a segura: o aviso "Build em teste" na aba (amostra, patch, data e "metade
+dos conselhos ainda muda de uma amostra para outra"), o selo "Em teste" em cada cartão de build e
+a atualização a cada release com `npm run meta:refresh`, que regenera as duas tabelas e **roda o
+aceite de novo** (log em `.gabarito/logs/meta-refresh-<data>.log`). Quando o aceite passar, o
+selo e o aviso saem; enquanto não passar, ficam.
+
 ### Fase 6 — Dashboard e remoção
 
 Perfil, histórico e companheiros por `/players/{id}`, `/matches`, `/peers`, `/wl`. Badges de rota

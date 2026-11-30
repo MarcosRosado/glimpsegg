@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { AlertTriangle, CheckCircle, Info, Lightbulb, Swords } from 'lucide-react';
+import { AlertTriangle, CheckCircle, FlaskConical, Info, Lightbulb, Swords } from 'lucide-react';
 import { CoachingInsight, MatchDetails, MatchPlayer } from '../../types/dota';
 import { generateMatchInsights } from '../../utils/insights';
 import { CATEGORY_LABEL, RULE_TEXT, SOURCE_LABEL } from '../../utils/insights/ruleText';
@@ -99,7 +99,9 @@ const InsightCard: React.FC<{
   kind: 'STRENGTH' | 'IMPROVEMENT';
   /** Frase de ranque ja traduzida, para o marcador {bracket} dos textos de build. */
   bracketLabel: string;
-}> = ({ insight, kind, bracketLabel }) => {
+  /** Conselho que sai da tabela de compras, no app "em teste" por decisão do dono. */
+  testing?: boolean;
+}> = ({ insight, kind, bracketLabel, testing }) => {
   const { t, language } = useLanguage();
   const text = RULE_TEXT[insight.ruleId as RuleId];
   if (!text) return null;
@@ -125,6 +127,14 @@ const InsightCard: React.FC<{
             {insight.timestampSec !== undefined && insight.timestampSec > 0 && (
               <span className="text-[10px] font-mono text-slate-400">
                 {formatDuration(insight.timestampSec)}
+              </span>
+            )}
+            {testing && (
+              <span
+                className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300 cursor-help"
+                title={t('coachBuildTestingChipHint')}
+              >
+                {t('coachBuildTestingChip')}
               </span>
             )}
             {insight.impact === 'HIGH' && (
@@ -173,6 +183,8 @@ export const CoachingInsightsTab: React.FC<CoachingInsightsTabProps> = ({
   // ranque. Só o confronto do draft é por faixa (`utils/metaTables.ts`).
   const bracketLabelOf = (ruleId: string) =>
     ALL_BRACKETS_RULES.has(ruleId as RuleId) ? t('coachBracketGeneric') : playerBracketLabel;
+  // As mesmas regras são as que saem da tabela de compras: levam o selo "em teste".
+  const isBuildRule = (ruleId: string) => ALL_BRACKETS_RULES.has(ruleId as RuleId);
 
   /**
    * Os confrontos voltaram na Fase 5 (2026-11-30), da tabela própria que o app embarca
@@ -205,6 +217,12 @@ export const CoachingInsightsTab: React.FC<CoachingInsightsTabProps> = ({
   );
   const numberFormat = new Intl.NumberFormat(language);
   const pctFormat = new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const dateFormat = new Intl.DateTimeFormat(language, { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const tableDate = (iso: string) => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? iso : dateFormat.format(d);
+  };
+  const itemsApply = metaTableApplies(tables?.items, match.startDateTime, currentPatch);
 
   return (
     <div className="space-y-6">
@@ -247,7 +265,7 @@ export const CoachingInsightsTab: React.FC<CoachingInsightsTabProps> = ({
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
             {insights.strengths.map((insight) => (
-              <InsightCard key={insight.ruleId} insight={insight} kind="STRENGTH" bracketLabel={bracketLabelOf(insight.ruleId)} />
+              <InsightCard key={insight.ruleId} insight={insight} kind="STRENGTH" bracketLabel={bracketLabelOf(insight.ruleId)} testing={isBuildRule(insight.ruleId)} />
             ))}
           </div>
         )}
@@ -267,7 +285,7 @@ export const CoachingInsightsTab: React.FC<CoachingInsightsTabProps> = ({
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
             {insights.improvements.map((insight) => (
-              <InsightCard key={insight.ruleId} insight={insight} kind="IMPROVEMENT" bracketLabel={bracketLabelOf(insight.ruleId)} />
+              <InsightCard key={insight.ruleId} insight={insight} kind="IMPROVEMENT" bracketLabel={bracketLabelOf(insight.ruleId)} testing={isBuildRule(insight.ruleId)} />
             ))}
           </div>
         )}
@@ -334,6 +352,7 @@ export const CoachingInsightsTab: React.FC<CoachingInsightsTabProps> = ({
             {t('coachMetaSourceMatchups', {
               matches: numberFormat.format(tables.matchups.matchesAll),
               patch: tables.matchups.patch,
+              date: tableDate(tables.matchups.generatedAt),
             })}
           </p>
         </section>
@@ -352,15 +371,25 @@ export const CoachingInsightsTab: React.FC<CoachingInsightsTabProps> = ({
         </div>
       )}
 
-      {/* A build segue fora, dito na tela em vez de silêncio (§5 da proposta da 2.0): a
-          tabela de compras própria não passou no aceite da Fase 5. */}
-      <div className="glass-card rounded-xl p-4 border border-slate-800 bg-slate-900/40 flex items-start gap-3">
-        <Info className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" aria-hidden />
-        <div>
-          <h4 className="text-xs font-bold text-slate-200 mb-1">{t('coachOutOfScopeTitle')}</h4>
-          <p className="text-[11px] text-slate-400 leading-relaxed">{t('coachOutOfScopeBody')}</p>
+      {/* Build EM TESTE, dito na tela: a tabela de compras não passou no aceite da Fase 5
+          (metade dos conselhos muda de uma amostra para outra) e está no app por decisão do
+          dono. O aviso diz de onde vem, o tamanho da amostra e a data, e os cartões de build
+          levam o selo "Em teste". */}
+      {tables?.items && itemsApply && (
+        <div className="glass-card rounded-xl p-4 border border-amber-500/25 bg-amber-950/15 flex items-start gap-3">
+          <FlaskConical className="w-4 h-4 text-amber-300 mt-0.5 shrink-0" aria-hidden />
+          <div>
+            <h4 className="text-xs font-bold text-amber-200 mb-1">{t('coachBuildTestingTitle')}</h4>
+            <p className="text-[11px] text-slate-300 leading-relaxed">
+              {t('coachBuildTestingBody', {
+                matches: numberFormat.format(tables.items.matches),
+                patch: tables.items.patch,
+                date: tableDate(tables.items.generatedAt),
+              })}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

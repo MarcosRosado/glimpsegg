@@ -12,7 +12,7 @@ nenhum número aparece na tela sem procedência (ver a doutrina em [../CLAUDE.md
 | `index.css` | Tema global: variáveis CSS, scrollbar, `.glass-card`, `.glow-*` |
 | `components/` | Toda a UI, agrupada por tela ([CLAUDE.md](components/CLAUDE.md)) |
 | `constants/` | Metadados estáticos do Dota e constantes de domínio ([CLAUDE.md](constants/CLAUDE.md)) — **é aqui que patch novo dá trabalho** |
-| `data/` | Tabelas **geradas** que o app embarca e carrega sob demanda. Hoje só `matchups.json` (`scripts/collect-matchups.cjs`, lido por `utils/metaTables.ts` via `hooks/useMetaTables.ts`). Não se edita à mão; patch novo = rodar o script (`docs/PATCH-CHECKLIST.md`, 5b). Pasta de um arquivo só, sem CLAUDE.md próprio |
+| `data/` | Tabelas **geradas** que o app embarca e carrega sob demanda. `matchups.json` (`scripts/collect-matchups.cjs`) e `itemBuilds.json` (`scripts/build-item-table.cjs --app`, no app "em teste"), lidos por `utils/metaTables.ts` via `hooks/useMetaTables.ts`. Não se editam à mão: `npm run meta:refresh` a cada release e no patch novo (`docs/PATCH-CHECKLIST.md`, 5b). Sem CLAUDE.md próprio: esta linha é a documentação |
 | `context/` | `LanguageContext.tsx` — provider de i18n (`t()`, `language`, `setLanguage`), persiste em `window.api.store` ou `localStorage`. Pasta de um arquivo só, sem CLAUDE.md próprio |
 | `hooks/` | Os três hooks com estado assíncrono ([CLAUDE.md](hooks/CLAUDE.md)) |
 | `i18n/` | Os dois dicionários e os testes que os seguram ([CLAUDE.md](i18n/CLAUDE.md)) |

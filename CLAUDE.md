@@ -419,12 +419,15 @@ confronto ruim. O limiar saiu por taxa de disparo (9,5%), como todo limiar do pr
 um perfil só com os confrontos (`damageMeasured: false`, nenhum arquétipo). Antes devolvia
 `null`, e confronto nenhum chegaria à tela.
 
-**A build segue escondida** (D7). `scripts/build-item-table.cjs` monta a tabela de compras das
-partidas parseadas da coleta (passando pelo `mapOpenDotaMatch` do app), mas ela **não passou**
-no aceite por metades de 2026-11-30 (`scripts/accept-item-builds.cjs`: 36% e 32% de
-concordância, critério 70%) e mora em `.gabarito/items/`, fora do app. O `useMetaTables`
-devolve `items: null`; o caminho de leitura (`itemRowsFor`, a linha de base pronta em
-`computeBuildAdvice`) fica no código, testado, e a aba diz "Fora desta versão" para a build.
+**A build está no app "em teste", por decisão do dono.** `scripts/build-item-table.cjs` monta a
+tabela de compras das partidas parseadas da coleta (passando pelo `mapOpenDotaMatch` do app), e
+ela **não passou** no aceite por metades de 2026-11-30 (`scripts/accept-item-builds.cjs`: 36% e
+32% de concordância, critério 70%). O dono a pôs no ar assim mesmo ("vale deixar o alerta de em
+transição... importante colocar e atualizar com alguma frequência"), como a v5.3 do Glint: o
+critério não mudou. A aba mostra o aviso "Build em teste" (amostra, patch, data) e cada cartão
+de build leva o selo "Em teste"; os dois saem só quando o aceite passar. **Atualizar a cada
+release:** `npm run meta:refresh` regenera as duas tabelas de `src/data/` e roda o aceite de novo
+(log em `.gabarito/logs/`).
 
 `utils/buildAdvisor.ts` define "item de build" como "item presente no conjunto de compras
 daquele herói/posição" — por isso não precisa de grafo de componentes — e usa `wilson.ts` para

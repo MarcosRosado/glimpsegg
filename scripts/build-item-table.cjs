@@ -27,11 +27,13 @@
  * `--half even|odd` grava só as partidas de id par ou ímpar, para o aceite por metades
  * (`accept-item-builds.cjs`, critério na Fase 5 de docs/PLANO-OPENDOTA.md).
  *
- * SAÍDA: `.gabarito/items/<patch>[-<metade>].json`, fora do app. A tabela só vai para
- * `src/data/` depois de passar no aceite — a medida de 2026-11-30 NÃO passou (36% e 32% de
- * concordância entre metades, critério 70%), e a build segue escondida (D7).
+ * SAÍDA: `.gabarito/items/<patch>[-<metade>].json`; com `--app`, também `src/data/itemBuilds.json`,
+ * a tabela que o app embarca. A medida de 2026-11-30 NÃO passou no aceite (36% e 32% de
+ * concordância entre metades, critério 70%); a build entrou no app assim mesmo, POR DECISÃO DO
+ * DONO, rotulada "em teste" e atualizada a cada release (`npm run meta:refresh`). O critério
+ * não mudou: o aceite roda a cada atualização e o resultado fica no log.
  *
- * Uso: node scripts/build-item-table.cjs [--patch 7.42a] [--half even|odd]
+ * Uso: node scripts/build-item-table.cjs [--patch 7.42a] [--half even|odd] [--app]
  * Offline, sem token. Precisa de `.gabarito/opendota-constants-items-*.json` (constantes de
  * item da OpenDota; o mais recente vale).
  */
@@ -164,6 +166,11 @@ async function main() {
   const target = path.join(gab, 'items', half ? `${patch}-${half}.json` : `${patch}.json`);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, JSON.stringify(table) + '\n');
+  if (process.argv.includes('--app') && !half) {
+    const appPath = path.join(root, 'src', 'data', 'itemBuilds.json');
+    fs.writeFileSync(appPath, JSON.stringify(table) + '\n');
+    console.log(`tabela do app: ${path.relative(root, appPath)}`);
+  }
 
   console.log(`${matches} partidas de ${patch}${half ? ` (metade ${half})` : ''}; ${buildIds.size} itens de build`);
   console.log(`células herói × posição: ${cells.size}, com ${MIN_CELL_ROWS}+ jogadores: ${kept} (${(100 * rowsKept / allRows).toFixed(1)}% dos jogadores)`);
