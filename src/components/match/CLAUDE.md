@@ -14,7 +14,7 @@ montados pelo `App.tsx` quando há `selectedMatch`.
 | `TeamOverviewCard.tsx` | Pódio de destaques (MVP, melhor core, melhor suporte, superlativos), melhor por posição e comparativo entre times. `variant="scoreboard"` mostra só os destaques de papel |
 | `AdvantageTimeline.tsx` | Curva de vantagem de ouro e XP (`recharts`) |
 | `TurningPointNote.tsx` | Nota acima da curva: o maior déficit do vencedor (`utils/matchMetrics/turningPoint.ts`). Só diz "Virada" com `isComeback` (piso medido por taxa de disparo, no `title`); vencedor que nunca esteve atrás some |
-| `FightsTab.tsx` | Aba "Lutas" (`summarizeFights`): por luta, mortes, buybacks, ouro e xp de cada lado, o que o jogador fez e os objetivos até a luta seguinte. Só existe com `availability.teamfights` |
+| `FightsTab.tsx` | Aba "Lutas" (`summarizeFights` + `buildFightTimeline`), redesenhada em 2026-11-30 como infográfico: **linha do tempo** da partida com cada luta no minuto (mortes de cada lado empilhadas, Radiant acima do eixo e Dire abaixo; a morte do jogador escolhido com anel; o trecho real da luta no eixo; objetivos numa faixa própria, coloridos por quem levou) e **um cartão por luta** com mortes, buybacks, ouro e XP de cada lado (barra de ouro na escala da partida), o jogador e os objetivos até a luta seguinte. O cartão abre os dez heróis com o dano de cada um. Clicar na luta da linha do tempo abre o cartão dela. Só existe com `availability.teamfights` |
 | `objectiveLabels.ts` | `OBJECTIVE_LABEL`: rótulo i18n de cada tipo de objetivo, usado por Lutas e pelo cartão de tempo morto |
 | `ScoreboardTable.tsx` | Tabela dos 10 jogadores com itens e tempo de compra |
 | `NeutralItemSlot.tsx` | O neutro do fim da partida com o **encantamento** no canto, como no HUD, e um `Tooltip` com os dois nomes e as trocas da partida (`neutralHistory`). Linha do histórico só com encantamento não herda o item da anterior. Usado também no inventário de "Meu jogo" |
@@ -34,7 +34,10 @@ montados pelo `App.tsx` quando há `selectedMatch`.
 - **Lista de destaques vazia é resultado válido.** Superlativo exige margem sobre o segundo
   colocado; "o primeiro de uma lista empatada" não é destaque.
 - **Lutas é descritiva.** Não existe "luta vencida" nem "convertida": nenhum limiar foi medido.
-  A tela põe os números dos dois lados juntos. A OpenDota lista os 10 jogadores em toda luta, então
+  A tela põe os números dos dois lados juntos. O infográfico também não tem **cor de vencedor**:
+  mortes e ouro são marcas separadas, cada lado com a sua, e a luta em que as duas discordam
+  aparece como discorda. No detalhe, os heróis saem ordenados por dano, sem selo de "mais dano"
+  (ordenar não é premiar). A OpenDota lista os 10 jogadores em toda luta, então
   a coluna do jogador diz "Morreu"/"Não morreu", nunca "participou".
 - **Modo placar é recorte, não aviso.** Sem análise, `TeamOverviewCard` sai em `scoreboard` e o
   placar perde o botão "Ver análise completa" (`onNavigateToPerformance` ausente): a aba que ele

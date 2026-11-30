@@ -36,6 +36,20 @@ export interface FightObjectiveAfter {
   secondsAfterEnd: number;
 }
 
+/** Um jogador numa luta, com o heroi e o lado ja resolvidos. */
+export interface FightPlayerLine {
+  playerSlot: number;
+  /** `null` quando o slot da luta nao aparece em `match.players` (nao acontece nas fixtures). */
+  heroId: number | null;
+  isRadiant: boolean;
+  deaths: number;
+  buybacks: number;
+  damage: number;
+  healing: number;
+  goldDelta: number;
+  xpDelta: number;
+}
+
 export interface FightSummary {
   /** Posicao da luta na partida, a partir de 1. */
   index: number;
@@ -45,6 +59,11 @@ export interface FightSummary {
   dire: FightSide;
   /** Objetivos entre o inicio desta luta e o inicio da proxima (ou o fim da partida). */
   objectivesAfter: FightObjectiveAfter[];
+  /**
+   * Os jogadores da luta, na ordem da resposta. A OpenDota lista os DEZ em toda luta, inclusive
+   * quem estava do outro lado do mapa: zero de dano nao quer dizer "fora da luta" sem medida.
+   */
+  players: FightPlayerLine[];
   /** O que o jogador pedido fez nesta luta; `null` se nao foi pedido ou nao esta na luta. */
   player: { deaths: number; buybacks: number; goldDelta: number; xpDelta: number; damage: number; healing: number } | null;
 }
@@ -54,6 +73,7 @@ const emptySide = (): FightSide => ({ deaths: 0, buybacks: 0, goldDelta: 0, xpDe
 export function summarizeFights(match: MatchDetails, playerSlot?: number): FightSummary[] | null {
   if (!match.availability.teamfights || !match.teamfights) return null;
   const radiantSlots = new Set(match.players.filter((p) => p.isRadiant).map((p) => p.playerSlot));
+  const heroBySlot = new Map(match.players.map((p) => [p.playerSlot, p.heroId] as const));
   const fights = [...match.teamfights].sort((a, b) => a.start - b.start);
   const objectives = match.availability.objectives && match.objectives ? match.objectives : [];
 
@@ -61,8 +81,21 @@ export function summarizeFights(match: MatchDetails, playerSlot?: number): Fight
     const radiant = emptySide();
     const dire = emptySide();
     let player: FightSummary['player'] = null;
+    const players: FightPlayerLine[] = [];
     for (const fp of f.players) {
-      const side = radiantSlots.has(fp.playerSlot) ? radiant : dire;
+      const isRadiant = radiantSlots.has(fp.playerSlot);
+      const side = isRadiant ? radiant : dire;
+      players.push({
+        playerSlot: fp.playerSlot,
+        heroId: heroBySlot.get(fp.playerSlot) ?? null,
+        isRadiant,
+        deaths: fp.deaths,
+        buybacks: fp.buybacks,
+        damage: fp.damage,
+        healing: fp.healing,
+        goldDelta: fp.goldDelta,
+        xpDelta: fp.xpDelta,
+      });
       side.deaths += fp.deaths;
       side.buybacks += fp.buybacks;
       side.goldDelta += fp.goldDelta;
@@ -84,6 +117,6 @@ export function summarizeFights(match: MatchDetails, playerSlot?: number): Fight
     const objectivesAfter = objectives
       .filter((o) => o.time >= f.start && o.time < windowEnd)
       .map((objective) => ({ objective, secondsAfterEnd: objective.time - f.end }));
-    return { index: i + 1, start: f.start, end: f.end, radiant, dire, objectivesAfter, player };
+    return { index: i + 1, start: f.start, end: f.end, radiant, dire, objectivesAfter, players, player };
   });
 }

@@ -34,6 +34,21 @@ describe.each([
     });
   });
 
+  it('os dez jogadores de cada luta, com heroi e lado do cru', () => {
+    raw.teamfights.forEach((f: any, i: number) => {
+      expect(fights[i].players).toHaveLength(raw.players.length);
+      f.players.forEach((p: any, j: number) => {
+        const line = fights[i].players[j];
+        expect(line.playerSlot).toBe(raw.players[j].player_slot);
+        expect(line.heroId).toBe(raw.players[j].hero_id);
+        expect(line.isRadiant).toBe(raw.players[j].player_slot < 128);
+        expect([line.deaths, line.damage, line.healing, line.goldDelta, line.xpDelta, line.buybacks]).toEqual([
+          p.deaths, p.damage, p.healing, p.gold_delta, p.xp_delta, p.buybacks,
+        ]);
+      });
+    });
+  });
+
   it('objetivos depois da luta: do inicio dela ao inicio da proxima, cada um uma vez', () => {
     const brutos = raw.objectives.filter((o: any) => OBJECTIVE_TYPES.includes(o.type));
     const primeiraLuta = Math.min(...raw.teamfights.map((f: any) => f.start));
