@@ -425,8 +425,8 @@ ela **não passou**, por pouco, no aceite por metades de 2026-11-30 (`scripts/ac
 78% e 67% de concordância, critério 70% nos dois). A vitória do jogador sai de `didRadiantWin`
 — o `MatchPlayer` não tem `isVictory`, e ler esse campo zerou a primeira tabela inteira. O dono a pôs no ar assim mesmo ("vale deixar o alerta de em
 transição... importante colocar e atualizar com alguma frequência"), como a v5.3 do Glint: o
-critério não mudou. A aba mostra o aviso "Build em teste" (amostra, patch, data) e cada cartão
-de build leva o selo "Em teste"; os dois saem só quando o aceite passar. **Atualizar a cada
+critério não mudou. A aba abre com o quadro "Build típica" no topo, com o rodapé "em teste" (amostra,
+patch, data), e cada cartão de build leva o selo "Em teste"; os dois saem só quando o aceite passar. **Atualizar a cada
 release:** `npm run meta:refresh` regenera as duas tabelas de `src/data/` e roda o aceite de novo
 (log em `.gabarito/logs/`).
 

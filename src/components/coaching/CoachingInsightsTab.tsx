@@ -227,7 +227,6 @@ export const CoachingInsightsTab: React.FC<CoachingInsightsTabProps> = ({
     const d = new Date(iso);
     return Number.isNaN(d.getTime()) ? iso : dateFormat.format(d);
   };
-  const itemsApply = metaTableApplies(tables?.items, match.startDateTime, currentPatch);
 
   return (
     <div className="space-y-6">
@@ -252,6 +251,83 @@ export const CoachingInsightsTab: React.FC<CoachingInsightsTabProps> = ({
 
       {/* O aviso de partida nao parseada que morava aqui saiu na 2.0: sem analise a partida
           abre no "modo placar", que nao tem a aba Coaching. */}
+
+      {/* A build típica, no TOPO da aba (pedido do dono, 2026-11-30: "mais relevante que as
+          sugestões"), sempre que a tabela tem a célula. Os cartões de build só aparecem quando
+          há desvio (~1 em 5 jogadores); o que o herói costuma comprar é informação em toda
+          partida. Só frequência e minuto — o julgamento fica nos cartões. */}
+      {typicalBuild && (
+        <section className="glass-card rounded-xl p-4 border border-slate-800 bg-slate-900/40 space-y-3">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2">
+              <ShoppingBag className="w-4 h-4 text-slate-300" aria-hidden />
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200">
+                {t('coachBuildViewTitle', {
+                  hero: hero.displayName,
+                  pos: (effectivePosition(player) ?? '').replace('POSITION_', ''),
+                })}
+              </h4>
+              <span
+                className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300 cursor-help"
+                title={t('coachBuildTestingChipHint')}
+              >
+                {t('coachBuildTestingChip')}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-400 cursor-help" title={t('coachBuildViewHint')}>
+              {t('coachBuildViewSubtitle', { players: numberFormat.format(typicalBuild.players) })}
+            </p>
+          </div>
+          <ul className="divide-y divide-slate-800/80">
+            {typicalBuild.items.map((it) => {
+              const item = getItem(it.itemId);
+              return (
+                <li key={it.itemId} className="flex items-center gap-3 py-2">
+                  <img
+                    src={item.imageUrl}
+                    alt=""
+                    onError={handleItemImageError}
+                    className="w-9 h-7 rounded border border-slate-700 object-cover shrink-0"
+                  />
+                  <span className="text-xs text-slate-200 font-semibold min-w-0 truncate flex-1">
+                    {item.displayName}
+                  </span>
+                  <span className="text-[11px] text-slate-400 tabular-nums w-24 text-right hidden sm:inline">
+                    {t('coachBuildViewShare', { pct: Math.round(Math.min(1, it.share) * 100) })}
+                  </span>
+                  <span className="text-[11px] font-mono text-slate-300 tabular-nums w-28 text-right">
+                    {t('coachBuildViewMedian', { min: it.medianMin })}
+                  </span>
+                  <span
+                    className={`text-[11px] font-mono tabular-nums w-32 text-right ${
+                      it.playerMin === null ? 'text-slate-500' : 'text-cyan-300'
+                    }`}
+                  >
+                    {it.playerMin === null
+                      ? t('coachBuildViewNotBought')
+                      : t('coachBuildViewYou', { min: it.playerMin })}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          {/* Build EM TESTE, dito no próprio quadro: a tabela de compras não passou no aceite da
+              Fase 5 (até 1 em cada 3 conselhos muda de uma amostra para outra) e está no app por
+              decisão do dono. O rodapé diz de onde vem, o tamanho da amostra e a data. */}
+          {tables?.items && (
+            <p className="flex items-start gap-2 text-[11px] text-amber-200/90 leading-relaxed border-t border-slate-800/80 pt-2">
+              <FlaskConical className="w-3.5 h-3.5 text-amber-300 mt-0.5 shrink-0" aria-hidden />
+              <span>
+                {t('coachBuildTestingBody', {
+                  matches: numberFormat.format(tables.items.matches),
+                  patch: tables.items.patch,
+                  date: tableDate(tables.items.generatedAt),
+                })}
+              </span>
+            </p>
+          )}
+        </section>
+      )}
 
       {/* Forças e melhorias em blocos de largura inteira, cada um com os cartões em grade de 2.
           Lado a lado, as colunas tinham alturas sem relação (1 força contra 4 melhorias deixava
@@ -371,87 +447,6 @@ export const CoachingInsightsTab: React.FC<CoachingInsightsTabProps> = ({
             <h4 className="text-xs font-bold text-slate-200 mb-1">{t('coachMetaSourceTitle')}</h4>
             <p className="text-[11px] text-slate-400 leading-relaxed">
               {t('coachMetaOtherPatch', { patch: tables.matchups.patch })}
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* A build típica, sempre que a tabela tem a célula: os cartões de build só aparecem
-          quando há desvio (~1 em 5 jogadores), e o que o herói costuma comprar também é
-          informação. Só frequência e minuto — o julgamento fica nos cartões. */}
-      {typicalBuild && (
-        <section className="glass-card rounded-xl p-4 border border-slate-800 bg-slate-900/40 space-y-3">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-2">
-              <ShoppingBag className="w-4 h-4 text-slate-300" aria-hidden />
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                {t('coachBuildViewTitle', {
-                  hero: hero.displayName,
-                  pos: (effectivePosition(player) ?? '').replace('POSITION_', ''),
-                })}
-              </h4>
-              <span
-                className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300 cursor-help"
-                title={t('coachBuildTestingChipHint')}
-              >
-                {t('coachBuildTestingChip')}
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-400 cursor-help" title={t('coachBuildViewHint')}>
-              {t('coachBuildViewSubtitle', { players: numberFormat.format(typicalBuild.players) })}
-            </p>
-          </div>
-          <ul className="divide-y divide-slate-800/80">
-            {typicalBuild.items.map((it) => {
-              const item = getItem(it.itemId);
-              return (
-                <li key={it.itemId} className="flex items-center gap-3 py-2">
-                  <img
-                    src={item.imageUrl}
-                    alt=""
-                    onError={handleItemImageError}
-                    className="w-9 h-7 rounded border border-slate-700 object-cover shrink-0"
-                  />
-                  <span className="text-xs text-slate-200 font-semibold min-w-0 truncate flex-1">
-                    {item.displayName}
-                  </span>
-                  <span className="text-[11px] text-slate-400 tabular-nums w-24 text-right hidden sm:inline">
-                    {t('coachBuildViewShare', { pct: Math.round(Math.min(1, it.share) * 100) })}
-                  </span>
-                  <span className="text-[11px] font-mono text-slate-300 tabular-nums w-28 text-right">
-                    {t('coachBuildViewMedian', { min: it.medianMin })}
-                  </span>
-                  <span
-                    className={`text-[11px] font-mono tabular-nums w-32 text-right ${
-                      it.playerMin === null ? 'text-slate-500' : 'text-cyan-300'
-                    }`}
-                  >
-                    {it.playerMin === null
-                      ? t('coachBuildViewNotBought')
-                      : t('coachBuildViewYou', { min: it.playerMin })}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
-      {/* Build EM TESTE, dito na tela: a tabela de compras não passou no aceite da Fase 5
-          (até 1 em cada 3 conselhos muda de uma amostra para outra) e está no app por decisão do
-          dono. O aviso diz de onde vem, o tamanho da amostra e a data, e os cartões de build
-          levam o selo "Em teste". */}
-      {tables?.items && itemsApply && (
-        <div className="glass-card rounded-xl p-4 border border-amber-500/25 bg-amber-950/15 flex items-start gap-3">
-          <FlaskConical className="w-4 h-4 text-amber-300 mt-0.5 shrink-0" aria-hidden />
-          <div>
-            <h4 className="text-xs font-bold text-amber-200 mb-1">{t('coachBuildTestingTitle')}</h4>
-            <p className="text-[11px] text-slate-300 leading-relaxed">
-              {t('coachBuildTestingBody', {
-                matches: numberFormat.format(tables.items.matches),
-                patch: tables.items.patch,
-                date: tableDate(tables.items.generatedAt),
-              })}
             </p>
           </div>
         </div>
