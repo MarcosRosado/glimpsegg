@@ -583,6 +583,16 @@ janela nova à parte. O que fica de olho: a posição 4 da lista está a 1 ponto
 44–54), o defeito do suporte de herói misto. Reajuste daqui em diante exige quinto congelamento e,
 se a nota mudar de forma visível, nota de versão.
 
+**2026-12-01: a v5.3 fica.** A v5.3 (escala por posição + rota no histórico, no ar desde
+2026-11-29 por decisão do dono, release 2.0.8) passou os quatro itens da regra escrita antes da
+coleta ([PROPOSTA-REGUA-GLINT.md](PROPOSTA-REGUA-GLINT.md), "v5.3: regra para ficar") na primeira
+medida depois do quinto congelamento: 2.393 partidas de 7.42a do log de 2026-11-30, R5 0,523 no
+detalhe e 0,497 na lista contra 0,398 do KDA (a v5.1 nas mesmas: 0,537 e 0,491), caudas do
+detalhe entre 2,5% e 3,7% em toda posição, pos 4 da lista 1,6× (a v5.1, 3,0×). `GLINT_MODEL.check`
+virou a medida oficial; a nota não mudou. A v5.1 deixa de ser a volta. Fica de olho: a lista sem
+rota (partida não parseada) segue desigual na pos 2 e na pos 4, fora da regra; reajuste exige
+sexto congelamento.
+
 Pendências menores da referência, se alguém mexer nela **antes** da medida oficial: a morte
 fora de luta não penaliza quem morreu (limitação declarada em `lib/impact.cjs`); torre, barracks
 e Roshan só entram pelo ouro.

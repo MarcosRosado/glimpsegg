@@ -414,3 +414,27 @@ congelamento, a partir de 500 partidas, nas duas seções do log diário ("Glint
 Passou: a v5.3 fica, `GLINT_MODEL.check` vira a medida oficial (`kind: 'official'`, e o tooltip
 volta ao texto "partidas que o ajuste não viu"). Falhou qualquer item: volta a v5.1 (o mesmo
 `GLINT_MODEL` sem `positionScale` e `laneGivenPosition`, e os limiares dela), com nota de versão.
+
+### Resultado: a v5.3 fica (log de 2026-11-30, lido em 2026-12-01)
+
+Primeira coleta depois do quinto congelamento: 2.393 partidas de 7.42a, todas jogadas entre ~16h
+e ~19h UTC de 30/11 (a trilha voltou ao topo e desce a partir dele). Passou os quatro itens:
+
+| Item | Medida | Limite | |
+| --- | --- | --- | --- |
+| 1. Régua | R1–R5, R8 e R9 passam em `glint` e `glint-any`; lista × detalhe r 0,990 | todos | passa |
+| 2. Caudas no detalhe (≤ 16 / ≥ 80) | pos 1 2,9/3,7 · pos 2 2,7/3,2 · pos 3 2,5/3,2 · pos 4 2,8/3,2 · pos 5 3,5/3,3 | 1,5%–4,5% | passa |
+| 3. Caudas no histórico com rota | pos 1 1,3× · pos 2 1,2× · pos 3 1,6× · pos 5 1,3× · pos 4 3,9/2,5 = 1,6× (v5.1 nas mesmas: 3,0/1,0 = 3,0×) | 2× / 2,5× e menor que a v5.1 | passa |
+| 4. R5 contra a v5.1 | lista 0,497 vs 0,491 (+0,006) · detalhe 0,523 vs 0,537 (−0,014); KDA 0,398, as duas acima pelo IC95 | −0,005 / −0,02 | passa |
+
+A folga mais curta é a do item 4 no detalhe (0,006 do teto). `GLINT_MODEL.check` passou a esta
+medida (`kind: 'official'`). A parte da regra que mandava o tooltip voltar ao texto "partidas que o
+ajuste não viu" **não se aplica mais**: desde 2026-11-29, por pedido do dono, o tooltip fala em
+linguagem de jogador e não cita tipo de medida; o `check` só segura a frase sobre o KDA.
+
+Ressalvas, nenhuma de bloqueio: R2 sobre 46 heróis (a amostra por herói ainda é curta); uma janela
+de ~3 horas de um dia só; e o histórico **sem rota** (`glint-norota`, o caminho de partida não
+parseada), que fica fora da regra, saiu desigual — pos 2 com 1,9% de caveira para 4,5% de estrela
+(2,4×) e pos 4 com 5,1% para 2,2% (2,3×). A rota é o que equilibra a pos 4; sem ela, a v5.3 repete a
+v5.2. Mexer nisso seria reajuste: sexto congelamento (com estas 2.393 partidas dentro) e decisão
+do dono.

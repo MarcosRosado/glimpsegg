@@ -107,7 +107,8 @@ parado).
 > as seções do log passaram a ser "Glint no ar (v5.3) em 7.42a, depois do quinto congelamento" e
 > "v5.1 (a volta, se a v5.3 falhar) nas mesmas partidas", que decidem se a v5.3 fica
 > (`docs/PROPOSTA-REGUA-GLINT.md`, "v5.3: regra para ficar"); as seções antigas da v5.1 medem pelo
-> bloco travado (`--model`).
+> bloco travado (`--model`). O log de 30/11 decidiu: a v5.3 **passou** e fica (2.393 partidas). As
+> duas seções seguem no log, para o registro.
 >
 > **Desligado em 2026-11-28** (decisão do dono, depois do Glint sair do experimental):
 > `systemctl --user disable --now glimpsegg-gabarito.timer`. As unidades continuam em

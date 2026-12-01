@@ -246,15 +246,20 @@ nem pos 1 de pos 5. **O dono a pôs no app assim mesmo** ("Pode subir a 5.3 para
 2.0.8), com a estrela em 80 em vez dos 81 do script. A exceção fica no bloco
 (`.gabarito/glint-candidate-2026-11-29-v5.3.json`, `ownerDecision`), não numa regra reescrita;
 o que decide se ela **fica** é a medida em partidas novas, com a regra escrita antes da coleta
-(`docs/PROPOSTA-REGUA-GLINT.md`, "v5.3: regra para ficar"). Falhou, volta a v5.1 — o mesmo
-`GLINT_MODEL` sem `positionScale` e `laneGivenPosition`. Sem o rótulo, o que segura a nota é isto:
+(`docs/PROPOSTA-REGUA-GLINT.md`, "v5.3: regra para ficar"). **E ela ficou:** a primeira medida
+depois do quinto congelamento (log de 2026-11-30, 2.393 partidas de 7.42a de ~16h–19h UTC de
+30/11) passou os quatro itens — R5 0,523 no detalhe e 0,497 na lista contra 0,398 do KDA (a v5.1
+nas mesmas: 0,537 e 0,491), caudas do detalhe entre 2,5% e 3,7% em toda posição, pos 4 da lista
+1,6× —, e `GLINT_MODEL.check` virou a medida oficial (2026-12-01). A v5.1 deixou de ser a volta.
+De olho: a lista **sem** rota (partida não parseada) segue desigual na pos 2 e na pos 4, fora da
+regra; reajuste agora exige **sexto** congelamento. Sem o rótulo, o que segura a nota é isto:
 
 - **A procedência mora no badge.** O `GlintBadge` (`components/ui/`) carrega o tooltip, desde
   2026-11-29 em linguagem de jogador (pedido do dono): com quem a nota compara (o mesmo herói, em
   qualquer rank), onde fica o meio e o que a medida achou ("aponta quem decidiu o jogo melhor do
   que o KDA"), sem ρ, percentil nem contagem de partidas. A frase do KDA é segurada por teste
-  (`GLINT_MODEL.check.teamRhoList > teamRhoKda`); o tipo de medida (`check.kind`, conferência
-  interna na v5.3) fica nos docs e no bloco, não no app. Desde 2026-11-29, por
+  (`GLINT_MODEL.check.teamRhoList > teamRhoKda`); o tipo de medida (`check.kind`, medida
+  oficial desde 2026-12-01) fica nos docs e no bloco, não no app. Desde 2026-11-29, por
   decisão do dono, **só ele** carrega o texto: repetido em cartão de hover, média, coluna e
   rótulo, enchia a tela à toa. Não recolocar `useGlintHint()` fora do badge. O selo "beta" saiu;
   a procedência no badge, não. O badge tem cinco faixas por taxa de disparo (pedido do dono,

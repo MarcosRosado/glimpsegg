@@ -32,11 +32,14 @@
  * uma tarde (14h-19h UTC de 25/11); a rotina diaria mede a janela nova desde o quarto
  * congelamento.
  *
- * MEDIDA OFICIAL (a da v5.1; o `check` do modelo no ar segura a frase do tooltip sobre o KDA): 7.42a fora dos tres congelamentos,
- * `measure-glint.cjs --patch 7.42a`, log de 2026-11-28:
- *   ordem dentro do time contra a referencia (Spearman): detalhe 0,533 | lista 0,478 | KDA 0,389
- *   lista x detalhe r 0,974 | correlacao com a duracao 0,00 | mediana por posicao 52 51 51 49 48
- *   (lista 52 53 50 45 47) | R2 em 98% de 121 herois
+ * MEDIDA OFICIAL DA v5.3 (a que esta em `check`, e que segura a frase do tooltip sobre o KDA):
+ * 7.42a fora dos cinco congelamentos, log de 2026-11-30, 2.393 partidas jogadas entre ~16h e ~19h
+ * UTC de 30/11. PASSOU os quatro itens da "regra para ficar" (docs/PROPOSTA-REGUA-GLINT.md):
+ *   ordem dentro do time contra a referencia (Spearman): detalhe 0,523 | lista 0,497 | KDA 0,398
+ *   (v5.1 nas mesmas partidas: 0,537 | 0,491) | lista x detalhe r 0,990 | duracao r -0,03
+ *   mediana por posicao 51 50 51 49 49 (lista 51 50 51 46 48) | caudas do detalhe (<= 16 / >= 80)
+ *   entre 2,5% e 3,7% em toda posicao | pos 4 da lista 3,9% / 2,5% (v5.1: 3,0% / 1,0%)
+ * A da v5.1 (log de 2026-11-28, 9.724 partidas): detalhe 0,533 | lista 0,478 | KDA 0,389.
  *
  * REFAZER. `node scripts/fit-glint-experimental.cjs --target contrib --json <arquivo>` gera um
  * reajuste completo; `--refine` so o ajuste fino sobre um candidato travado. Novo candidato so
@@ -76,24 +79,24 @@ export const GLINT_MODEL = {
   target: 'contrib',
   trainMatches: 17333,
   /**
-   * A medida do modelo no ar. `kind: 'internal'`: a CONFERENCIA INTERNA da v5.3 — 3,386 partidas
-   * (id % 5 === 0) fora da parte em que os nos, a tabela de rota e os limiares foram tirados, mas
-   * dentro do bloco final. Vira `'official'` quando a medida em partidas novas passar. Desde
-   * 2026-11-29 o tooltip nao cita numero nem tipo de medida (pedido do dono): so diz que a nota
-   * aponta quem decidiu o jogo melhor do que o KDA, o que exige `teamRhoList > teamRhoKda` (teste).
-   * `teamRho*`: Spearman dentro do time contra a referencia. A medida oficial da v5.1
-   * (2026-11-28, 9.724 partidas de 7.42a) dava 0,533 | 0,478 | 0,389.
+   * A medida do modelo no ar. `kind: 'official'` desde 2026-12-01: a medida em partidas novas
+   * (log de 2026-11-30, 7.42a fora dos cinco congelamentos) passou a "regra para ficar" da v5.3.
+   * Ate ali guardava a conferencia interna (3.386 partidas, id % 5 === 0, dentro do bloco final:
+   * 0,51 | 0,483 | 0,376). Desde 2026-11-29 o tooltip nao cita numero nem tipo de medida (pedido
+   * do dono): so diz que a nota aponta quem decidiu o jogo melhor do que o KDA, o que exige
+   * `teamRhoList > teamRhoKda` (teste). `teamRho*`: Spearman dentro do time contra a referencia;
+   * `teamRhoList` é a lista COM rota (`glint-any` no log), a mesma perna da conferencia interna.
    */
   check: {
-    kind: 'internal' as 'internal' | 'official',
-    matches: 3386,
-    patch: '7.41 + 7.42 + 7.42a',
-    measuredAt: '2026-11-29',
-    teamRhoDetail: 0.51,
-    teamRhoList: 0.483,
-    teamRhoKda: 0.376,
-    listVsDetailR: 0.989,
-    durationR: -0.024,
+    kind: 'official' as 'internal' | 'official',
+    matches: 2393,
+    patch: '7.42a',
+    measuredAt: '2026-11-30',
+    teamRhoDetail: 0.523,
+    teamRhoList: 0.497,
+    teamRhoKda: 0.398,
+    listVsDetailR: 0.99,
+    durationR: -0.03,
   },
   /**
    * Escala por posicao (v5.3): a mediana da posicao vai a 50; abaixo dela a distancia é
