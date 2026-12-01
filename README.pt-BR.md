@@ -152,19 +152,18 @@ ele mesmo ganhou. A referência desconta a média da posição. Detalhes em
 [`docs/PROPOSTA-REGUA-GLINT.md`](docs/PROPOSTA-REGUA-GLINT.md).
 
 **Como foi conferido.** A v5.3 entrou no ar em 2026-11-29 por decisão do mantenedor, antes da
-medida dela em partidas novas, que roda todo dia a partir de 2026-11-30 (a regra que ela precisa
-passar está em [`docs/PROPOSTA-REGUA-GLINT.md`](docs/PROPOSTA-REGUA-GLINT.md), "v5.3: regra para
-ficar"). A conferência interna dela, em 3.386 partidas separadas do ajuste das partes novas: ρ
-0,510 na partida, 0,483 na lista, 0,376 do KDA; lista contra partida r 0,989. A medida oficial
-abaixo é a da v5.1, em 9.724 partidas do patch 7.42a que o ajuste nunca viu:
+medida dela em partidas novas. A medida saiu em 2026-11-30, em 2.393 partidas do patch 7.42a que
+o ajuste nunca viu, e a v5.3 passou na regra escrita antes da coleta
+([`docs/PROPOSTA-REGUA-GLINT.md`](docs/PROPOSTA-REGUA-GLINT.md), "v5.3: regra para ficar"):
 
 | | Glint (partida) | Glint (lista de partidas) | KDA |
 | --- | --- | --- | --- |
-| Ordena os jogadores do time pela contribuição (ρ de Spearman) | 0,533 | 0,478 | 0,389 |
+| Ordena os jogadores do time pela contribuição (ρ de Spearman) | 0,523 | 0,497 | 0,398 |
 
-Lista contra partida: r 0,974. Correlação com a duração da partida: 0,00. Mediana por posição
-entre 48 e 52 na partida e entre 45 e 53 na lista. Calibrado em 98% dos 121 heróis com partidas
-suficientes.
+Lista contra partida: r 0,990. Correlação com a duração da partida: −0,03. Mediana por posição
+entre 49 e 51 na partida e entre 46 e 51 na lista. Calibrado em 96% a 98% dos 46 heróis com
+partidas suficientes. As partidas são de uma janela só, de ~3 horas de 2026-11-30, e a medida
+diária continua.
 
 **Limites.** O percentil é por herói, não por posição nem por rank: 50 é o meio de todo mundo que
 jogou aquele herói, não "o esperado no seu rank". Na lista de partidas, uma partida não analisada

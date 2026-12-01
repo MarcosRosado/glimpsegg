@@ -417,8 +417,8 @@ volta ao texto "partidas que o ajuste não viu"). Falhou qualquer item: volta a 
 
 ### Resultado: a v5.3 fica (log de 2026-11-30, lido em 2026-12-01)
 
-Primeira coleta depois do quinto congelamento: 2.393 partidas de 7.42a, todas jogadas entre ~16h
-e ~19h UTC de 30/11 (a trilha voltou ao topo e desce a partir dele). Passou os quatro itens:
+Primeira coleta depois do quinto congelamento: 2.393 partidas de 7.42a, quase todas jogadas entre
+~16h e ~19h UTC de 30/11 (a trilha voltou ao topo e desce a partir dele). Passou os quatro itens:
 
 | Item | Medida | Limite | |
 | --- | --- | --- | --- |
@@ -427,7 +427,10 @@ e ~19h UTC de 30/11 (a trilha voltou ao topo e desce a partir dele). Passou os q
 | 3. Caudas no histórico com rota | pos 1 1,3× · pos 2 1,2× · pos 3 1,6× · pos 5 1,3× · pos 4 3,9/2,5 = 1,6× (v5.1 nas mesmas: 3,0/1,0 = 3,0×) | 2× / 2,5× e menor que a v5.1 | passa |
 | 4. R5 contra a v5.1 | lista 0,497 vs 0,491 (+0,006) · detalhe 0,523 vs 0,537 (−0,014); KDA 0,398, as duas acima pelo IC95 | −0,005 / −0,02 | passa |
 
-A folga mais curta é a do item 4 no detalhe (0,006 do teto). `GLINT_MODEL.check` passou a esta
+A folga mais curta é a do item 4 no detalhe (0,006 do teto). No item 3, "menor que a da v5.1"
+foi lido como a **razão** entre as caudas (1,6× contra 3,0×), que é o que a regra mede nas outras
+posições; a caveira da pos 4, sozinha, subiu de 3,0% para 3,9%, porque a escala da v5.3 alarga o
+lado de baixo do suporte de propósito. `GLINT_MODEL.check` passou a esta
 medida (`kind: 'official'`). A parte da regra que mandava o tooltip voltar ao texto "partidas que o
 ajuste não viu" **não se aplica mais**: desde 2026-11-29, por pedido do dono, o tooltip fala em
 linguagem de jogador e não cita tipo de medida; o `check` só segura a frase sobre o KDA.

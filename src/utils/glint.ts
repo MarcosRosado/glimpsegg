@@ -2,7 +2,8 @@
  * GLINT — a nota de impacto do app desde que a STRATZ saiu (2026-11-19). Experimental ate
  * 2026-11-28, quando a v5.1 passou a regua tambem na 7.42a e o dono tirou o rotulo.
  *
- * O QUE ELA É (v5.1, no ar desde 2026-11-24; v5 de 2026-11-22). Uma regressao linear sobre oito
+ * O QUE ELA É (v5.3 no ar desde 2026-11-29, mantida pela medida oficial de 2026-11-30; sobre a v5.1
+ * de 2026-11-24 e a v5 de 2026-11-22 — ver `GLINT_MODEL`). Uma regressao linear sobre oito
  * PERCENTIS da OpenDota — onde o jogador ficou, em cada estatistica, entre partidas do MESMO
  * HEROI (partida inteira, todos os ranques) — mais um termo de duracao e um deslocamento por
  * posicao. Desde a v5 o alvo NAO é mais o IMP da STRATZ (decisao D8): os pesos reproduzem a
@@ -33,8 +34,8 @@
  * congelamento.
  *
  * MEDIDA OFICIAL DA v5.3 (a que esta em `check`, e que segura a frase do tooltip sobre o KDA):
- * 7.42a fora dos cinco congelamentos, log de 2026-11-30, 2.393 partidas jogadas entre ~16h e ~19h
- * UTC de 30/11. PASSOU os quatro itens da "regra para ficar" (docs/PROPOSTA-REGUA-GLINT.md):
+ * 7.42a fora dos cinco congelamentos, log de 2026-11-30, 2.393 partidas, quase todas jogadas entre ~16h e
+ * ~19h UTC de 30/11. PASSOU os quatro itens da "regra para ficar" (docs/PROPOSTA-REGUA-GLINT.md):
  *   ordem dentro do time contra a referencia (Spearman): detalhe 0,523 | lista 0,497 | KDA 0,398
  *   (v5.1 nas mesmas partidas: 0,537 | 0,491) | lista x detalhe r 0,990 | duracao r -0,03
  *   mediana por posicao 51 50 51 49 49 (lista 51 50 51 46 48) | caudas do detalhe (<= 16 / >= 80)
@@ -68,9 +69,9 @@ export type GlintRole = 'core' | 'support';
  * reajuste — mais a escala por posicao (`positionScale`) e a rota na lista
  * (`laneGivenPosition`). NAO travou na regra dela (pos 4 da lista 2,03 vezes, teto 2,0) e entrou
  * por DECISAO DO DONO ("Pode subir a 5.3 para o app"; `ownerDecision` no bloco). A regra para
- * FICAR é a da medida oficial em partidas novas (docs/PROPOSTA-REGUA-GLINT.md, "v5.3: regra para
- * ficar"); se falhar, volta a v5.1 (`.gabarito/glint-candidate-2026-11-24-v5.1.json`, a mesma
- * sem os dois campos novos).
+ * FICAR era a da medida oficial em partidas novas (docs/PROPOSTA-REGUA-GLINT.md, "v5.3: regra para
+ * ficar"), e ela PASSOU no log de 2026-11-30 (ver `check`): a v5.3 fica, e a v5.1
+ * (`.gabarito/glint-candidate-2026-11-24-v5.1.json`) deixou de ser a volta.
  * `weights`: [intercepto, ...um peso por metrica, na ordem de GLINT_METRICS]; percentil em 0..1.
  */
 export const GLINT_MODEL = {

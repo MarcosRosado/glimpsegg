@@ -153,19 +153,18 @@ and XP they earned. The reference subtracts the position average. Details in
 [`docs/PROPOSTA-REGUA-GLINT.md`](docs/PROPOSTA-REGUA-GLINT.md) (pt-BR).
 
 **How it was checked.** v5.3 went live on 2026-11-29 by the maintainer's decision, before its own
-measurement on new matches, which runs daily from 2026-11-30 (the rule it has to pass is in
-[`docs/PROPOSTA-REGUA-GLINT.md`](docs/PROPOSTA-REGUA-GLINT.md), "v5.3: regra para ficar"). Its
-internal check, on 3,386 matches held out of the fit of the new parts: ρ 0.510 in the match,
-0.483 in the list, 0.376 for KDA; list against match r 0.989. The official measure below is
-v5.1's, on 9,724 matches from patch 7.42a that the fit never saw:
+measurement on new matches. That measurement came on 2026-11-30, on 2,393 matches from patch 7.42a
+that the fit never saw, and v5.3 passed the rule written before they were collected
+([`docs/PROPOSTA-REGUA-GLINT.md`](docs/PROPOSTA-REGUA-GLINT.md), "v5.3: regra para ficar"):
 
 | | Glint (match) | Glint (match list) | KDA |
 | --- | --- | --- | --- |
-| Orders players within a team by contribution (Spearman ρ) | 0.533 | 0.478 | 0.389 |
+| Orders players within a team by contribution (Spearman ρ) | 0.523 | 0.497 | 0.398 |
 
-Match list against match: r 0.974. Correlation with match duration: 0.00. Median by position
-between 48 and 52 in the match and between 45 and 53 in the list. Calibrated on 98% of the 121
-heroes with enough matches.
+Match list against match: r 0.990. Correlation with match duration: −0.03. Median by position
+between 49 and 51 in the match and between 46 and 51 in the list. Calibrated on 96–98% of the 46
+heroes with enough matches. The matches come from a single ~3-hour window on 2026-11-30, and the
+daily measurement keeps running.
 
 **Limits.** The percentile is per hero, not per position or rank: 50 is the middle of everyone
 who played that hero, not "expected for your rank". In the match list, a match that was not
