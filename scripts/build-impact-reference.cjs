@@ -24,8 +24,15 @@ const TEST = '7.42';
 /** Minutos em que a validacao abre a acuracia: o modelo tem de ganhar informacao com o tempo. */
 const CHECK_MINUTES = [5, 10, 20, 30];
 
-function loadAll() {
-  const out = [];
+/**
+ * Percorre as partidas em disco uma a uma, sem guardar nenhuma. A versao anterior carregava o
+ * `od` inteiro de todas (~20 mil partidas parseadas, com os logs) antes de comecar, e desde
+ * 2026-11-25 estourava o heap de 4 GB do node na rotina diaria: o `wp-model.json` ficou parado
+ * em 2026-11-24 sem ninguem ver, so com o FATAL ERROR no log. Agora sao duas passadas (o modelo
+ * de vitoria antes, a atribuicao depois, que precisa dos pesos), e cada uma so guarda linhas.
+ * A ordem dos arquivos é a mesma nas duas, e a mesma de antes: pares, depois volume.
+ */
+function forEachMatch(cb) {
   for (const dir of ['pairs', 'matches']) {
     let names = [];
     try {
@@ -34,15 +41,15 @@ function loadAll() {
       continue;
     }
     for (const n of names) {
+      let p;
       try {
-        const p = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(ROOT, dir, n))).toString('utf-8'));
-        if (p.od && PATCH_BY_OD_ID[p.od.patch]) out.push({ od: p.od, st: p.st || null, patch: PATCH_BY_OD_ID[p.od.patch] });
+        p = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(ROOT, dir, n))).toString('utf-8'));
       } catch {
-        // arquivo truncado: fora
+        continue; // arquivo truncado: fora
       }
+      if (p.od && PATCH_BY_OD_ID[p.od.patch]) cb({ od: p.od, st: p.st || null, patch: PATCH_BY_OD_ID[p.od.patch] });
     }
   }
-  return out;
 }
 
 const logLoss = (rows, w) => -rows.reduce((s, r) => { const p = Math.min(1 - 1e-9, Math.max(1e-9, sigmoid(dot(w, r.f)))); return s + (r.y ? Math.log(p) : Math.log(1 - p)); }, 0) / rows.length;
@@ -58,17 +65,19 @@ function corr(x, y) {
 }
 
 (() => {
-  const all = loadAll();
-  const train = all.filter((m) => m.patch === TRAIN);
-  const test = all.filter((m) => m.patch === TEST);
+  // ---- 1. Modelo de probabilidade de vitoria (primeira passada: so as linhas por minuto)
+  const train = { length: 0 };
+  const test = { length: 0 };
+  const trRows = [];
+  const teRows = [];
+  forEachMatch((m) => {
+    if (m.patch === TRAIN) { train.length++; for (const r of wpRows([m.od])) trRows.push(r); }
+    else if (m.patch === TEST) { test.length++; for (const r of wpRows([m.od])) teRows.push(r); }
+  });
   if (train.length < 200 || test.length < 100) {
     console.log(`partidas insuficientes: ${TRAIN} ${train.length}, ${TEST} ${test.length}.`);
     process.exit(1);
   }
-
-  // ---- 1. Modelo de probabilidade de vitoria
-  const trRows = wpRows(train.map((m) => m.od));
-  const teRows = wpRows(test.map((m) => m.od));
   const w = fitLogistic(trRows);
   // Linha de base: so a vantagem de ouro, peso constante no tempo. O modelo tem de bater.
   const goldOnly = fitLogistic(trRows.map((r) => ({ f: [1, r.f[1]], y: r.y })));
@@ -102,11 +111,11 @@ function corr(x, y) {
   console.log('    ' + cal.join('  '));
   console.log(`  maior desvio de calibracao entre decis com 30+ minutos: ${(100 * worst).toFixed(1)} pontos`);
 
-  // ---- 2. Atribuicao, sobre todas as partidas atribuiveis
+  // ---- 2. Atribuicao, sobre todas as partidas atribuiveis (segunda passada, com os pesos)
   const rows = [];
   let totalAbs = 0, fightAbs = 0, linRes = 0, nonFightAbs = 0, teamSumErr = 0, nMatches = 0;
-  for (const m of all) {
-    if (!attributable(m.od)) continue;
+  forEachMatch((m) => {
+    if (!attributable(m.od)) return;
     const { contrib, diag } = attribute(w, m.od);
     nMatches++;
     totalAbs += diag.totalAbs;
@@ -127,7 +136,7 @@ function corr(x, y) {
         gpm: p.benchmarks?.gold_per_min?.pct,
       });
     });
-  }
+  });
   console.log(`\n2. ATRIBUICAO — ${nMatches} partidas, ${rows.length} linhas de jogador`);
   console.log(`  variacao total de probabilidade que caiu em luta: ${(100 * fightAbs / totalAbs).toFixed(0)}% | fora de luta: ${(100 * nonFightAbs / totalAbs).toFixed(0)}%`);
   console.log(`  residuo da linearizacao fora de luta: ${(100 * linRes / nonFightAbs).toFixed(1)}% da variacao fora de luta`);
