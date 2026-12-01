@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { AlertTriangle, CheckCircle, FlaskConical, Info, Lightbulb, Swords } from 'lucide-react';
+import { AlertTriangle, CheckCircle, FlaskConical, Info, Lightbulb, ShoppingBag, Swords } from 'lucide-react';
 import { CoachingInsight, MatchDetails, MatchPlayer } from '../../types/dota';
 import { generateMatchInsights } from '../../utils/insights';
 import { CATEGORY_LABEL, RULE_TEXT, SOURCE_LABEL } from '../../utils/insights/ruleText';
@@ -8,10 +8,11 @@ import { RuleId } from '../../utils/insights/types';
 import { getHero } from '../../constants/heroes';
 import { getItem } from '../../constants/items';
 import { useLanguage } from '../../context/LanguageContext';
-import { resolveBracket } from '../../utils/rankBracket';
+import { effectivePosition, resolveBracket } from '../../utils/rankBracket';
 import {
   ALL_BRACKETS_RULES,
   matchupView,
+  buildView,
   metaCoachingInputs,
   metaTableApplies,
   type MatchupStanding,
@@ -215,6 +216,10 @@ export const CoachingInsightsTab: React.FC<CoachingInsightsTabProps> = ({
     () => matchupView(tables?.matchups, match, player, currentPatch, MATCHUP_DEFICIT_MIN),
     [tables, match, player, currentPatch],
   );
+  const typicalBuild = useMemo(
+    () => buildView(tables?.items, match, player, currentPatch),
+    [tables, match, player, currentPatch],
+  );
   const numberFormat = new Intl.NumberFormat(language);
   const pctFormat = new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const dateFormat = new Intl.DateTimeFormat(language, { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -369,6 +374,67 @@ export const CoachingInsightsTab: React.FC<CoachingInsightsTabProps> = ({
             </p>
           </div>
         </div>
+      )}
+
+      {/* A build típica, sempre que a tabela tem a célula: os cartões de build só aparecem
+          quando há desvio (~1 em 5 jogadores), e o que o herói costuma comprar também é
+          informação. Só frequência e minuto — o julgamento fica nos cartões. */}
+      {typicalBuild && (
+        <section className="glass-card rounded-xl p-4 border border-slate-800 bg-slate-900/40 space-y-3">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2">
+              <ShoppingBag className="w-4 h-4 text-slate-300" aria-hidden />
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200">
+                {t('coachBuildViewTitle', {
+                  hero: hero.displayName,
+                  pos: (effectivePosition(player) ?? '').replace('POSITION_', ''),
+                })}
+              </h4>
+              <span
+                className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300 cursor-help"
+                title={t('coachBuildTestingChipHint')}
+              >
+                {t('coachBuildTestingChip')}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-400 cursor-help" title={t('coachBuildViewHint')}>
+              {t('coachBuildViewSubtitle', { players: numberFormat.format(typicalBuild.players) })}
+            </p>
+          </div>
+          <ul className="divide-y divide-slate-800/80">
+            {typicalBuild.items.map((it) => {
+              const item = getItem(it.itemId);
+              return (
+                <li key={it.itemId} className="flex items-center gap-3 py-2">
+                  <img
+                    src={item.imageUrl}
+                    alt=""
+                    onError={handleItemImageError}
+                    className="w-9 h-7 rounded border border-slate-700 object-cover shrink-0"
+                  />
+                  <span className="text-xs text-slate-200 font-semibold min-w-0 truncate flex-1">
+                    {item.displayName}
+                  </span>
+                  <span className="text-[11px] text-slate-400 tabular-nums w-24 text-right hidden sm:inline">
+                    {t('coachBuildViewShare', { pct: Math.round(Math.min(1, it.share) * 100) })}
+                  </span>
+                  <span className="text-[11px] font-mono text-slate-300 tabular-nums w-28 text-right">
+                    {t('coachBuildViewMedian', { min: it.medianMin })}
+                  </span>
+                  <span
+                    className={`text-[11px] font-mono tabular-nums w-32 text-right ${
+                      it.playerMin === null ? 'text-slate-500' : 'text-cyan-300'
+                    }`}
+                  >
+                    {it.playerMin === null
+                      ? t('coachBuildViewNotBought')
+                      : t('coachBuildViewYou', { min: it.playerMin })}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
       {/* Build EM TESTE, dito na tela: a tabela de compras não passou no aceite da Fase 5

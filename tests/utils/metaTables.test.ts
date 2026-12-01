@@ -7,6 +7,8 @@ import {
   metaCoachingInputs,
   metaTableApplies,
   matchupView,
+  buildView,
+  BUILD_VIEW_MAX_ITEMS,
   type ItemBuildTable,
   type MatchupTable,
 } from '../../src/utils/metaTables';
@@ -311,5 +313,41 @@ describe('tabela de itens gerada (src/data/itemBuilds.json, no app "em teste")',
       for (const n of perItem.values()) expect(n).toBeGreaterThanOrEqual(150);
       expect(c.base[0]).toBeGreaterThanOrEqual([...perItem.values()].reduce((a, b) => a + b, 0));
     }
+  });
+});
+
+describe('buildView — o quadro "Build típica"', () => {
+  const match = referenceMatch();
+  const base = match.players[0];
+
+  it('itens por compradores, em ordem de compra, com o minuto do jogador ou null', () => {
+    const t = tinyItems(base.heroId);
+    const m = { ...match, startDateTime: 5000 } as typeof match;
+    const p = { ...base, position: 'POSITION_1', itemTimings: [{ itemId: 116, time: 19 * 60 + 30, isCoreItem: true }, { itemId: 116, time: 25 * 60, isCoreItem: true }] } as typeof base;
+    const v = buildView(t, m, p, '7.42a')!;
+    expect(v.players).toBe(400);
+    // BKB (500 compradores, mediana 17) e Blink (160, minuto 12): em ordem de compra.
+    expect(v.items.map((i) => i.itemId)).toEqual([1, 116]);
+    expect(v.items[1]).toMatchObject({ itemId: 116, medianMin: 17, playerMin: 19 });
+    expect(v.items[1].share).toBeCloseTo(500 / 400, 10);
+    expect(v.items[0].playerMin).toBeNull();
+  });
+
+  it('tabela de outro patch, posição desconhecida ou célula ausente: null', () => {
+    const t = tinyItems(base.heroId);
+    const m = { ...match, startDateTime: 5000 } as typeof match;
+    expect(buildView(t, m, { ...base, position: 'POSITION_1' } as typeof base, '6.00')).toBeNull();
+    expect(buildView(t, m, { ...base, position: undefined, role: 'UNKNOWN' } as typeof base, '7.42a')).toBeNull();
+    expect(buildView(t, m, { ...base, position: 'POSITION_4' } as typeof base, '7.42a')).toBeNull();
+  });
+
+  it('na tabela real: no máximo BUILD_VIEW_MAX_ITEMS, ordem de compra crescente', () => {
+    const [key] = Object.keys(itemBuilds.cells);
+    const [heroId, pos] = key.split(':');
+    const p = { ...base, heroId: Number(heroId), position: `POSITION_${pos}`, itemTimings: [] } as typeof base;
+    const v = buildView({ ...itemBuilds, patchStart: 0 }, match, p, itemBuilds.patch)!;
+    expect(v.items.length).toBeGreaterThan(0);
+    expect(v.items.length).toBeLessThanOrEqual(BUILD_VIEW_MAX_ITEMS);
+    for (let i = 1; i < v.items.length; i++) expect(v.items[i].medianMin).toBeGreaterThanOrEqual(v.items[i - 1].medianMin);
   });
 });

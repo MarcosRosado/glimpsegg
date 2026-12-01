@@ -259,3 +259,72 @@ export function matchupView(
   out.sort((a, b) => a.delta - b.delta);
   return { bracket, isPlayerSpecific, heroWinRate, rows: out };
 }
+
+export interface BuildViewItem {
+  itemId: number;
+  /** Fração dos jogadores da célula que compraram o item. */
+  share: number;
+  /** Minuto mediano da primeira compra, entre quem comprou. */
+  medianMin: number;
+  /** Minuto da primeira compra do jogador desta partida; `null` = não comprou. */
+  playerMin: number | null;
+}
+
+export interface BuildView {
+  /** Jogadores da célula herói × posição. */
+  players: number;
+  items: BuildViewItem[];
+}
+
+/** Itens mostrados no quadro "Build típica". */
+export const BUILD_VIEW_MAX_ITEMS = 8;
+
+/**
+ * O quadro "Build típica": os itens que mais jogadores daquele herói e posição compram, em
+ * ordem de compra (minuto mediano), e quando o jogador desta partida comprou cada um.
+ *
+ * É DESCRITIVO de propósito: frequência e minuto, nada de winrate por item. Winrate de item
+ * tem viés de duração (quem fecha o 6º item é quem chegou ao fim do jogo), e o julgamento —
+ * atrasado, faltou, fora do meta — já é do `computeBuildAdvice`, com intervalo e piso de
+ * amostra. Sem limiar novo: entra o que tem mais compradores, até `BUILD_VIEW_MAX_ITEMS`.
+ * `null` quando a tabela não vale para a partida ou não tem a célula.
+ */
+export function buildView(
+  table: ItemBuildTable | null | undefined,
+  match: MatchDetails,
+  player: MatchPlayer,
+  currentPatch: string,
+): BuildView | null {
+  if (!table || !metaTableApplies(table, match.startDateTime, currentPatch)) return null;
+  const pos = /^POSITION_([1-5])$/.exec(effectivePosition(player) ?? '')?.[1];
+  const cell = pos ? table.cells[`${player.heroId}:${pos}`] : undefined;
+  if (!cell || cell.rows.length === 0) return null;
+
+  const byItem = new Map<number, Array<[number, number]>>();
+  for (const [itemId, min, n] of cell.rows) {
+    const list = byItem.get(itemId) ?? [];
+    list.push([min, n]);
+    byItem.set(itemId, list);
+  }
+  const firstBuy = new Map<number, number>();
+  for (const t of player.itemTimings ?? []) {
+    const min = Math.max(0, Math.floor(t.time / 60));
+    const prev = firstBuy.get(t.itemId);
+    if (prev === undefined || min < prev) firstBuy.set(t.itemId, min);
+  }
+
+  const items: BuildViewItem[] = [...byItem].map(([itemId, mins]) => {
+    mins.sort((a, b) => a[0] - b[0]);
+    const buyers = mins.reduce((s, [, n]) => s + n, 0);
+    let acc = 0;
+    let medianMin = mins[mins.length - 1][0];
+    for (const [min, n] of mins) {
+      acc += n;
+      if (acc >= buyers / 2) { medianMin = min; break; }
+    }
+    return { itemId, share: buyers / cell.n, medianMin, playerMin: firstBuy.get(itemId) ?? null };
+  });
+  items.sort((a, b) => b.share - a.share || a.itemId - b.itemId);
+  const top = items.slice(0, BUILD_VIEW_MAX_ITEMS).sort((a, b) => a.medianMin - b.medianMin || b.share - a.share);
+  return { players: cell.n, items: top };
+}
