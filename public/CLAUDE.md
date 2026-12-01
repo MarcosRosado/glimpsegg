@@ -18,9 +18,10 @@ os três têm dono diferente: um é arte calibrada, dois são derivados do maste
   descrevem onde as células 64..192 caem **dentro desta imagem**, em porcentagem. Imagem nova
   com outra margem de arte = todas as wards plotadas fora do lugar, sem erro nenhum na tela.
   `tests/utils/minimapCoords.test.ts` é o que transforma isso em teste vermelho.
-- A recalibração está documentada no topo do `mapGeometry.ts`: ancorar primeiro nas duas runas
-  de **bounty** da jungle e depois nas de poder, manter o span igual nos dois eixos, e **não**
-  usar a borda da arte como referência. A primeira versão esticava 64..192 de borda a borda e
+- A recalibração está documentada no topo do `mapGeometry.ts` e se faz na ferramenta de
+  [`tools/minimap-calibration/`](../tools/CLAUDE.md): ancorar primeiro nas duas runas de
+  **bounty** da jungle e depois nas de poder, afinar a escala pela nuvem de wards do patch,
+  manter o span igual nos dois eixos, e **não** usar a borda da arte como referência. A primeira versão esticava 64..192 de borda a borda e
   errava até 4,5% da largura do mapa — visível a olho nu.
 - **`favicon.svg` e `favicon-32.png` são gerados: não editar aqui.** Mexer neles direto faz
   `npm run icons:check` falhar no CI, porque o sha256 deixa de bater com

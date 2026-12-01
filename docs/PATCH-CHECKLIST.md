@@ -91,7 +91,7 @@ aqui". São constantes estáticas: a API não manda esses valores.
 Se o **minimapa** mudar (`public/minimap.png`), `MAP_IMAGE_INSET` precisa ser recalibrado contra a
 imagem nova, e `tests/utils/minimapCoords.test.ts` é quem confere. Não alterar esses números sem
 refazer a calibração descrita no topo do `mapGeometry.ts` (runas com lupa, escala afinada pela
-nuvem de wards do patch). A arte da 7.42 entrou em 2026-11-30 com o mesmo tamanho da anterior e
+nuvem de wards do patch), na ferramenta de [`tools/minimap-calibration/`](../tools/CLAUDE.md). A arte da 7.42 entrou em 2026-11-30 com o mesmo tamanho da anterior e
 outro enquadramento: tamanho igual não prova calibração igual.
 
 ## 5b. Tabelas de confrontos e de build — têm script, e somem sozinhas

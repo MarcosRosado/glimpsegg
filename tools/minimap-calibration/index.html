@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calibragem do minimapa</title>
+<!--
+  Ferramenta de calibragem do minimapa do GlimpseGG. Abre direto do disco (file://), sem
+  servidor: a arte vem de ../../public/minimap.png e as wards de wards.js (gerado por
+  build-wards.cjs). Saída: o bloco MAP_IMAGE_INSET de src/constants/mapGeometry.ts.
+  Guia em tools/CLAUDE.md.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: mapa grande à esquerda, coluna de precisão (lupa, âncoras, resultado) à direita; empilha no celular. */
+:root {
+  color-scheme: dark;
+  --bg: #11151b;
+  --panel: #181e27;
+  --line: #2a3340;
+  --fg: #e4e8ee;
+  --muted: #8b96a6;
+  --accent: #e8b23a;      /* ouro de runa de bounty */
+  --accent-ink: #1a1408;
+  --power: #5cc8f0;       /* azul de runa de poder */
+  --ok: #5fd08a;
+  --warn: #f08a5c;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 14px; line-height: 1.5;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2 { font-family: var(--display); font-weight: 600; text-wrap: balance; margin: 0; }
+h1 { font-size: 1.45rem; letter-spacing: -0.01em; }
+h2 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 500; }
+p { margin: 0; }
+.wrap { max-width: 1280px; margin: 0 auto; display: grid; gap: 16px; }
+header { display: grid; gap: 6px; }
+header p { color: var(--muted); max-width: 72ch; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.mapbox { position: relative; min-width: 0; }
+#map { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; max-width: 100%; border-radius: 6px; cursor: crosshair; touch-action: none; background: #000; }
+.side { display: grid; gap: 14px; min-width: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: grid; gap: 10px; min-width: 0; }
+.loupe-wrap { position: relative; }
+#loupe { display: block; width: 100%; aspect-ratio: 1 / 1; height: auto; border-radius: 6px; background: #000; cursor: none; touch-action: none; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row.between { justify-content: space-between; }
+label { color: var(--muted); font-size: 12px; }
+button, select, input[type=number], input[type=text] {
+  font: inherit; color: var(--fg); background: #222a35; border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px;
+}
+button { cursor: pointer; }
+button:hover { border-color: #3d4a5c; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=number] { width: 70px; font-family: var(--mono); font-size: 12px; }
+input[type=range] { accent-color: var(--accent); }
+.anchors { display: grid; gap: 6px; }
+.anchor { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 6px; border: 1px solid transparent; cursor: pointer; }
+.anchor:hover { background: #1f2631; }
+.anchor.sel { border-color: var(--accent); background: #221f17; }
+.dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; }
+.anchor .name { font-weight: 500; }
+.anchor .meta { font-family: var(--mono); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.anchor .cells { display: flex; gap: 4px; align-items: center; }
+.pill { font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.pill.on { color: var(--ok); border-color: #2f5c40; }
+.pill.bad { color: var(--warn); border-color: #6b3d29; }
+pre { margin: 0; font-family: var(--mono); font-size: 12px; background: #0c0f14; border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow-x: auto; white-space: pre; font-variant-numeric: tabular-nums; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stat { display: grid; gap: 2px; }
+.stat b { font-family: var(--mono); font-size: 15px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 11px; color: var(--muted); }
+.keys { color: var(--muted); font-size: 12px; display: grid; gap: 3px; }
+kbd { font-family: var(--mono); font-size: 11px; background: #222a35; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: var(--fg); }
+.zoomtag { position: absolute; top: 8px; left: 8px; font-family: var(--mono); font-size: 11px; background: rgba(12,15,20,.8); padding: 2px 7px; border-radius: 4px; pointer-events: none; }
+.status { font-size: 12px; color: var(--muted); min-height: 1.5em; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Calibragem do minimapa</h1>
+    <p class="status" id="sources"></p>
+    <p>Escolha uma âncora, clique perto dela no mapa e acerte o ponto na lupa: clicar ou arrastar ali move com precisão de fração de pixel, e as setas empurram 0,25 px. Com duas âncoras ou mais, o ajuste isotrópico (escala única nos dois eixos) já sai em <code>MAP_IMAGE_INSET</code>. Comece pelas duas de bounty, depois as de poder.</p>
+    <div class="row">
+      <label for="art">Outra arte (patch novo):</label>
+      <input id="art" type="file" accept="image/png,image/jpeg,image/webp">
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="mapbox">
+      <canvas id="map" tabindex="0" aria-label="Minimapa 7.42; clique para posicionar a âncora selecionada"></canvas>
+    </div>
+
+    <div class="side">
+      <section class="card" aria-labelledby="h-loupe">
+        <div class="row between">
+          <h2 id="h-loupe">Lupa</h2>
+          <div class="row">
+            <label for="zoom">Zoom</label>
+            <input id="zoom" type="range" min="4" max="32" step="1" value="12">
+            <label class="row" for="smooth"><input id="smooth" type="checkbox"> suavizar</label>
+          </div>
+        </div>
+        <div class="loupe-wrap">
+          <canvas id="loupe" tabindex="0" aria-label="Lupa: clique ou arraste para posicionar com precisão"></canvas>
+          <span class="zoomtag" id="zoomtag">12×</span>
+        </div>
+        <div class="keys">
+          <div><kbd>←↑→↓</kbd> 0,25 px · <kbd>Shift</kbd> 2 px · <kbd>Alt</kbd> 0,05 px</div>
+          <div><kbd>1</kbd>–<kbd>9</kbd> seleciona âncora · roda do mouse na lupa muda o zoom · <kbd>Tab</kbd> próxima</div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="h-anchors">
+        <div class="row between">
+          <h2 id="h-anchors">Âncoras (célula da API)</h2>
+          <button id="add" type="button">+ âncora</button>
+        </div>
+        <div class="anchors" id="anchors"></div>
+        <p class="status">Célula é a coordenada da OpenDota (64 a 192, Y cresce para o norte). As de runa vêm de <code>MAP_LANDMARKS</code>; se o spot mudou na 7.42, corrija aqui.</p>
+      </section>
+
+      <section class="card" aria-labelledby="h-fit">
+        <h2 id="h-fit">Ajuste</h2>
+        <div class="stats">
+          <div class="stat"><b id="s-n">0</b><span>âncoras usadas</span></div>
+          <div class="stat"><b id="s-span">–</b><span>span (% da imagem)</span></div>
+          <div class="stat"><b id="s-rms">–</b><span>resíduo RMS (px)</span></div>
+        </div>
+        <p class="status" id="fit-note">Posicione ao menos duas âncoras. Até lá, o mapa usa a calibração atual do app.</p>
+        <div class="row">
+          <label class="row" for="wards"><input id="wards" type="checkbox" checked> wards reais de 7.42</label>
+          <input id="wardop" type="range" min="0" max="100" value="55" aria-label="Opacidade das wards">
+          <label class="row" for="ghost"><input id="ghost" type="checkbox" checked> previsto</label>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="h-tune">
+        <div class="row between">
+          <h2 id="h-tune">Afinar pela nuvem de wards</h2>
+          <span class="pill" id="out-share" title="Wards que cairiam na moldura preta, fora do terreno">fora da arte: –</span>
+        </div>
+        <p class="status">As quatro runas ficam perto do centro, e a API arredonda posição em passos de 2 células: um erro pequeno nelas vira erro grande de escala nas bordas. A nuvem de 350 mil wards tem referência no mapa inteiro. Encaixe as concentrações nas rampas, nas bordas de high ground e na linha do rio, com <b>fora da arte</b> perto de 0%.</p>
+        <div class="row" role="radiogroup" aria-label="O que as setas movem">
+          <label class="row" for="mode-anchor"><input type="radio" name="mode" id="mode-anchor" value="anchor" checked> setas movem a âncora</label>
+          <label class="row" for="mode-wards"><input type="radio" name="mode" id="mode-wards" value="wards"> setas movem a nuvem</label>
+        </div>
+        <div class="row">
+          <button type="button" id="s-minus" title="Diminuir escala (tecla -)">− escala</button>
+          <button type="button" id="s-plus" title="Aumentar escala (tecla +)">+ escala</button>
+          <button type="button" id="tune-reset">Zerar afinação</button>
+        </div>
+        <div class="meta" id="tune-read" style="font-family:var(--mono);font-size:12px;color:var(--muted)"></div>
+        <div class="keys"><div>Modo nuvem: <kbd>←↑→↓</kbd> 0,25 px · <kbd>Shift</kbd> 2 px · <kbd>+</kbd>/<kbd>−</kbd> escala 0,2% (<kbd>Shift</kbd> 1%)</div></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-result">
+        <h2 id="h-result">Resultado</h2>
+        <pre id="out"></pre>
+        <div class="row">
+          <button class="primary" id="copy" type="button">Copiar resultado</button>
+          <button id="reset" type="button">Recomeçar</button>
+          <span class="status" id="copied"></span>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="wards.js"></script>
+<script>
+(() => {
+  const IMG = 1024;
+  // Calibração atual do app (MAP_IMAGE_INSET de src/constants/mapGeometry.ts) — ponto de
+  // partida e comparação. Recalibrou? Atualize aqui também.
+  const OLD = { left: 7.56, right: 7.33, top: 6.72, bottom: 8.17 };
+  const DEFAULT_ANCHORS = [
+    { id: 'bountyRuneA', name: 'Bounty A (sul)', cx: 132, cy: 90, kind: 'bounty' },
+    { id: 'bountyRuneB', name: 'Bounty B (norte)', cx: 120, cy: 162, kind: 'bounty' },
+    { id: 'powerRuneNorth', name: 'Poder norte', cx: 114, cy: 136, kind: 'power' },
+    { id: 'powerRuneSouth', name: 'Poder sul', cx: 136, cy: 118, kind: 'power' },
+  ];
+  const COLORS = { bounty: '#e8b23a', power: '#5cc8f0', custom: '#d98cf2' };
+  const STORE = 'glimpse-minimap-calib';
+
+  const map = document.getElementById('map');
+  const loupe = document.getElementById('loupe');
+  const mctx = map.getContext('2d');
+  const lctx = loupe.getContext('2d');
+  const $ = (id) => document.getElementById(id);
+
+  let anchors = load() || DEFAULT_ANCHORS.map((a) => ({ ...a, px: null, py: null }));
+  let sel = 0;
+  let zoom = 12;
+  let view = null; // centro da lupa em px de imagem
+  let wards = [];
+  let wardMax = 1;
+  const img = new Image();
+
+  function load() {
+    try { const v = JSON.parse(localStorage.getItem(STORE)); return Array.isArray(v) && v.length ? v : null; } catch { return null; }
+  }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(anchors)); } catch {} }
+
+  // --- modelo: px = tx + s*(cx-64); py = ty + s*(192-cy) ---
+  function fromInset(ins) {
+    const s = (100 - ins.left - ins.right) / 100 * IMG / 128;
+    return { s, tx: ins.left / 100 * IMG, ty: ins.top / 100 * IMG };
+  }
+  const OLD_FIT = fromInset(OLD);
+
+  function fit() {
+    const pts = anchors.filter((a) => a.px != null);
+    if (pts.length < 2) return null;
+    const u = pts.map((a) => a.cx - 64), v = pts.map((a) => 192 - a.cy);
+    const mean = (xs) => xs.reduce((p, c) => p + c, 0) / xs.length;
+    const ub = mean(u), vb = mean(v), xb = mean(pts.map((a) => a.px)), yb = mean(pts.map((a) => a.py));
+    let num = 0, den = 0;
+    pts.forEach((a, i) => { num += (u[i] - ub) * (a.px - xb) + (v[i] - vb) * (a.py - yb); den += (u[i] - ub) ** 2 + (v[i] - vb) ** 2; });
+    if (den === 0) return null;
+    const s = num / den;
+    const f = { s, tx: xb - s * ub, ty: yb - s * vb, n: pts.length };
+    let se = 0;
+    pts.forEach((a) => { const p = project(f, a.cx, a.cy); se += (p.x - a.px) ** 2 + (p.y - a.py) ** 2; });
+    f.rms = Math.sqrt(se / pts.length);
+    return f;
+  }
+  function project(f, cx, cy) { return { x: f.tx + f.s * (cx - 64), y: f.ty + f.s * (192 - cy) }; }
+
+  // Afinação pela nuvem de wards: deslocamento e escala aplicados POR CIMA do ajuste das
+  // âncoras. A escala gira em torno do centro do mapa (célula 128), então mexer nela não
+  // desloca o rio.
+  let tune = loadTune();
+  let mode = 'anchor';
+  function loadTune() {
+    try { const v = JSON.parse(localStorage.getItem(STORE + '-tune')); if (v && typeof v.ds === 'number') return v; } catch {}
+    return { ds: 0, dx: 0, dy: 0 };
+  }
+  function saveTune() { try { localStorage.setItem(STORE + '-tune', JSON.stringify(tune)); } catch {} }
+  const tuned = () => tune.ds !== 0 || tune.dx !== 0 || tune.dy !== 0;
+  function applyTune(f) {
+    const s = f.s + tune.ds;
+    const cx = f.tx + 64 * f.s, cy = f.ty + 64 * f.s;
+    return { ...f, s, tx: cx - 64 * s + tune.dx, ty: cy - 64 * s + tune.dy };
+  }
+  function current() { return applyTune(fit() || OLD_FIT); }
+
+  // Moldura preta da arte: na da 7.42 o terreno vai de 62 a 964 px. Ward fora disso é ajuste
+  // errado. Arte nova com outra moldura: medir (magick ... -trim) e trocar aqui.
+  const ART = { x0: 62, x1: 964, y0: 62, y1: 964 };
+  function outsideShare(f) {
+    let out = 0, tot = 0;
+    for (const [cx, cy, n] of wards) {
+      const p = project(f, cx, cy); tot += n;
+      if (p.x < ART.x0 || p.x > ART.x1 || p.y < ART.y0 || p.y > ART.y1) out += n;
+    }
+    return tot ? out / tot : null;
+  }
+
+  // --- desenho ---
+  function sizeCanvas(c) {
+    const r = c.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.max(1, Math.round(r.width * dpr));
+    if (c.width !== w || c.height !== w) { c.width = w; c.height = w; }
+    return w;
+  }
+
+  function drawWards(ctx, f, toScreen, rect) {
+    if (!$('wards').checked || !wards.length) return;
+    const op = $('wardop').value / 100;
+    for (const [cx, cy, n] of wards) {
+      const p = project(f, cx, cy);
+      if (rect && (p.x < rect.x0 || p.x > rect.x1 || p.y < rect.y0 || p.y > rect.y1)) continue;
+      const q = toScreen(p.x, p.y);
+      const t = Math.log1p(n) / Math.log1p(wardMax);
+      ctx.fillStyle = `rgba(255, 70, 200, ${(0.15 + 0.85 * t) * op})`;
+      ctx.fillRect(q.x - q.r, q.y - q.r, q.r * 2, q.r * 2);
+    }
+  }
+
+  function drawMap() {
+    if (!img.complete || !img.naturalWidth) return;
+    const w = sizeCanvas(map);
+    const k = w / IMG;
+    mctx.imageSmoothingEnabled = true;
+    mctx.drawImage(img, 0, 0, w, w);
+    const f = current();
+    drawWards(mctx, f, (x, y) => ({ x: x * k, y: y * k, r: Math.max(1, 0.55 * f.s * k) }));
+    // retângulo jogável (células 64..192)
+    mctx.strokeStyle = 'rgba(232,178,58,.55)';
+    mctx.setLineDash([6 * k * 2, 4 * k * 2]);
+    mctx.lineWidth = Math.max(1, k * 1.5);
+    mctx.strokeRect(f.tx * k, f.ty * k, 128 * f.s * k, 128 * f.s * k);
+    mctx.setLineDash([]);
+    anchors.forEach((a, i) => {
+      const col = COLORS[a.kind] || COLORS.custom;
+      if ($('ghost').checked) {
+        const g = project(f, a.cx, a.cy);
+        mctx.strokeStyle = col; mctx.globalAlpha = 0.6; mctx.lineWidth = Math.max(1, k * 1.2);
+        mctx.beginPath(); mctx.arc(g.x * k, g.y * k, 7 * k * 1.4, 0, Math.PI * 2); mctx.stroke();
+        mctx.globalAlpha = 1;
+      }
+      if (a.px != null) {
+        const x = a.px * k, y = a.py * k, r = 9 * k * 1.4;
+        mctx.strokeStyle = '#000'; mctx.lineWidth = Math.max(2, k * 4);
+        cross(mctx, x, y, r);
+        mctx.strokeStyle = col; mctx.lineWidth = Math.max(1, k * (i === sel ? 2.2 : 1.4));
+        cross(mctx, x, y, r);
+      }
+    });
+    if (view) {
+      const half = loupeHalf();
+      mctx.strokeStyle = 'rgba(255,255,255,.8)'; mctx.lineWidth = 1;
+      mctx.strokeRect((view.x - half) * k, (view.y - half) * k, half * 2 * k, half * 2 * k);
+    }
+  }
+
+  function cross(ctx, x, y, r) {
+    ctx.beginPath();
+    ctx.moveTo(x - r, y); ctx.lineTo(x - r * 0.3, y);
+    ctx.moveTo(x + r * 0.3, y); ctx.lineTo(x + r, y);
+    ctx.moveTo(x, y - r); ctx.lineTo(x, y - r * 0.3);
+    ctx.moveTo(x, y + r * 0.3); ctx.lineTo(x, y + r);
+    ctx.stroke();
+  }
+
+  function loupeHalf() { return loupe.getBoundingClientRect().width / zoom / 2; }
+
+  let hover = null; // posição do cursor na lupa, px de imagem
+  function drawLoupe() {
+    if (!img.complete || !img.naturalWidth) return;
+    const w = sizeCanvas(loupe);
+    const a = anchors[sel];
+    if (!view) view = a.px != null ? { x: a.px, y: a.py } : project(current(), a.cx, a.cy);
+    const span = w / (zoom * (window.devicePixelRatio || 1)); // px de imagem visíveis
+    const x0 = view.x - span / 2, y0 = view.y - span / 2;
+    const k = w / span; // px de tela por px de imagem
+    lctx.fillStyle = '#000'; lctx.fillRect(0, 0, w, w);
+    lctx.imageSmoothingEnabled = $('smooth').checked;
+    lctx.drawImage(img, x0, y0, span, span, 0, 0, w, w);
+    const toS = (x, y) => ({ x: (x - x0) * k, y: (y - y0) * k });
+    const f = current();
+    drawWards(lctx, f, (x, y) => ({ ...toS(x, y), r: Math.max(1.5, 0.55 * f.s * k) }), { x0: x0 - 4, x1: x0 + span + 4, y0: y0 - 4, y1: y0 + span + 4 });
+    // grade de 1 px de imagem quando o zoom deixa ver
+    if (zoom >= 16) {
+      lctx.strokeStyle = 'rgba(255,255,255,.07)'; lctx.lineWidth = 1;
+      for (let gx = Math.ceil(x0); gx < x0 + span; gx++) { const sx = Math.round((gx - x0) * k) + 0.5; lctx.beginPath(); lctx.moveTo(sx, 0); lctx.lineTo(sx, w); lctx.stroke(); }
+      for (let gy = Math.ceil(y0); gy < y0 + span; gy++) { const sy = Math.round((gy - y0) * k) + 0.5; lctx.beginPath(); lctx.moveTo(0, sy); lctx.lineTo(w, sy); lctx.stroke(); }
+    }
+    anchors.forEach((b, i) => {
+      const col = COLORS[b.kind] || COLORS.custom;
+      if ($('ghost').checked) {
+        const g = toS(...Object.values(project(f, b.cx, b.cy)));
+        lctx.strokeStyle = col; lctx.globalAlpha = 0.55; lctx.setLineDash([4, 4]); lctx.lineWidth = 1.5;
+        lctx.beginPath(); lctx.arc(g.x, g.y, 2 * f.s * k / 2 + 6, 0, Math.PI * 2); lctx.stroke();
+        lctx.setLineDash([]); lctx.globalAlpha = 1;
+      }
+      if (b.px == null) return;
+      const p = toS(b.px, b.py);
+      const dpr = window.devicePixelRatio || 1;
+      const r = 22 * dpr;
+      lctx.strokeStyle = 'rgba(0,0,0,.85)'; lctx.lineWidth = 3 * dpr; cross(lctx, p.x, p.y, r);
+      lctx.strokeStyle = col; lctx.lineWidth = (i === sel ? 1.5 : 1) * dpr; cross(lctx, p.x, p.y, r);
+      // ponto central de 1 px de tela: o alvo exato
+      lctx.fillStyle = col; lctx.fillRect(Math.round(p.x) - dpr, Math.round(p.y) - dpr, 2 * dpr, 2 * dpr);
+      // anel do erro de quantização da API (±1 passo de 2 células)
+      if (i === sel) {
+        lctx.strokeStyle = 'rgba(255,255,255,.25)'; lctx.lineWidth = dpr;
+        lctx.beginPath(); lctx.arc(p.x, p.y, 2 * f.s * k, 0, Math.PI * 2); lctx.stroke();
+      }
+    });
+    if (hover) {
+      const p = toS(hover.x, hover.y), dpr = window.devicePixelRatio || 1;
+      lctx.strokeStyle = 'rgba(255,255,255,.9)'; lctx.lineWidth = dpr;
+      lctx.beginPath(); lctx.moveTo(p.x, 0); lctx.lineTo(p.x, w); lctx.moveTo(0, p.y); lctx.lineTo(w, p.y); lctx.stroke();
+    }
+  }
+
+  // --- lista de âncoras ---
+  function renderList() {
+    const box = $('anchors');
+    box.innerHTML = '';
+    const f = fit();
+    anchors.forEach((a, i) => {
+      const el = document.createElement('div');
+      el.className = 'anchor' + (i === sel ? ' sel' : '');
+      el.style.color = COLORS[a.kind] || COLORS.custom;
+      let res = '';
+      if (a.px != null && f) {
+        const p = project(f, a.cx, a.cy);
+        const d = Math.hypot(p.x - a.px, p.y - a.py);
+        res = `<span class="pill ${d > 2 * f.s ? 'bad' : 'on'}" title="Distância entre o ponto marcado e o previsto pelo ajuste">${d.toFixed(1)} px</span>`;
+      } else if (a.px == null) {
+        res = '<span class="pill">sem ponto</span>';
+      }
+      el.innerHTML = `
+        <span class="dot"></span>
+        <div style="min-width:0;color:var(--fg)">
+          <div class="name">${i + 1}. ${escapeHtml(a.name)}</div>
+          <div class="meta">${a.px != null ? `px ${a.px.toFixed(2)}, ${a.py.toFixed(2)}` : 'clique no mapa'}</div>
+        </div>
+        <div class="row" style="color:var(--fg)">
+          <span class="cells">
+            <input type="number" id="cx-${a.id}" value="${a.cx}" step="1" aria-label="Célula x de ${escapeHtml(a.name)}">
+            <input type="number" id="cy-${a.id}" value="${a.cy}" step="1" aria-label="Célula y de ${escapeHtml(a.name)}">
+          </span>
+          ${res}
+          ${a.px != null ? `<button type="button" data-clear="${i}" title="Tirar do ajuste">×</button>` : ''}
+        </div>`;
+      el.addEventListener('click', (e) => { if (e.target.closest('input,button')) return; select(i); });
+      el.querySelector(`#cx-${CSS.escape(a.id)}`).addEventListener('change', (e) => { a.cx = Number(e.target.value); changed(); });
+      el.querySelector(`#cy-${CSS.escape(a.id)}`).addEventListener('change', (e) => { a.cy = Number(e.target.value); changed(); });
+      const clr = el.querySelector('[data-clear]');
+      if (clr) clr.addEventListener('click', () => { a.px = a.py = null; changed(); });
+      box.appendChild(el);
+    });
+  }
+  function escapeHtml(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  function renderTune() {
+    const f = current();
+    const share = outsideShare(f);
+    const pill = $('out-share');
+    pill.textContent = 'fora da arte: ' + (share == null ? '–' : (share * 100).toFixed(2) + '%');
+    pill.className = 'pill ' + (share == null ? '' : share > 0.0005 ? 'bad' : 'on');
+    $('tune-read').textContent = tuned()
+      ? `afinação: escala ${(tune.ds / (f.s - tune.ds) * 100).toFixed(2)}% · x ${tune.dx.toFixed(2)} px · y ${tune.dy.toFixed(2)} px`
+      : 'sem afinação (só o ajuste das âncoras)';
+  }
+
+  function renderFit() {
+    renderTune();
+    const raw = fit();
+    $('s-n').textContent = raw ? raw.n : 0;
+    const out = $('out');
+    if (!raw && !tuned()) {
+      $('s-span').textContent = '–'; $('s-rms').textContent = '–';
+      $('fit-note').textContent = 'Posicione ao menos duas âncoras. Até lá, o mapa usa a calibração atual do app.';
+      out.textContent = '// sem ajuste ainda';
+      return;
+    }
+    const f = { n: 0, rms: 0, ...current() };
+    if (raw) {
+      let se = 0; const pts = anchors.filter((a) => a.px != null);
+      pts.forEach((a) => { const p = project(f, a.cx, a.cy); se += (p.x - a.px) ** 2 + (p.y - a.py) ** 2; });
+      f.rms = Math.sqrt(se / pts.length);
+    }
+    const share = outsideShare(f);
+    const left = f.tx / IMG * 100, top = f.ty / IMG * 100, span = f.s * 128 / IMG * 100;
+    const right = 100 - left - span, bottom = 100 - top - span;
+    $('s-span').textContent = span.toFixed(2) + '%';
+    $('s-rms').textContent = f.n > 2 ? f.rms.toFixed(1) : '–';
+    const quant = 2 * f.s; // ±1 passo de 2 células
+    $('fit-note').textContent = !raw
+      ? 'Sem âncoras marcadas: a afinação parte da calibração atual do app.'
+      : f.n === 2
+      ?'Duas âncoras definem o ajuste exatamente; marque a terceira e a quarta para ver o resíduo.'
+      : `Resíduo abaixo de ~${quant.toFixed(0)} px está dentro da quantização da API (passo de 2 células). Pill laranja = âncora fora disso; confira o ponto ou a célula.`;
+    const r2 = (v) => v.toFixed(2);
+    const lm = anchors.map((a) => `  ${a.id}: { x: ${a.cx}, y: ${a.cy} },`).join('\n');
+    const px = anchors.filter((a) => a.px != null).map((a) => `//   ${a.id}: ${a.px.toFixed(2)}, ${a.py.toFixed(2)}`).join('\n');
+    out.textContent =
+`export const MAP_IMAGE_INSET = {
+  left: ${r2(left)},
+  right: ${r2(right)},
+  top: ${r2(top)},
+  bottom: ${r2(bottom)},
+};
+// span ${span.toFixed(3)}% nos dois eixos (${f.s.toFixed(3)} px/célula em 1024)
+// ${f.n} âncoras, RMS ${f.n > 2 ? f.rms.toFixed(2) + ' px' : 'n/d'}${tuned() ? ' (medido depois da afinação)' : ''}
+// afinação pela nuvem: ${tuned() ? `escala ${tune.ds.toFixed(4)} px/célula · x ${tune.dx.toFixed(2)} · y ${tune.dy.toFixed(2)}` : 'nenhuma'}
+// wards de 7.42 fora da arte: ${share == null ? 'n/d' : (share * 100).toFixed(3) + '%'}
+// antes (no app): left ${OLD.left} · right ${OLD.right} · top ${OLD.top} · bottom ${OLD.bottom}
+
+export const MAP_LANDMARKS = {
+${lm}
+} as const;
+
+// pontos marcados (px na imagem de 1024):
+${px}`;
+  }
+
+  function changed() { save(); renderList(); renderFit(); drawMap(); drawLoupe(); }
+
+  function select(i) { sel = i; const a = anchors[i]; view = a.px != null ? { x: a.px, y: a.py } : project(current(), a.cx, a.cy); renderList(); drawMap(); drawLoupe(); }
+
+  // --- interação no mapa: posição grossa ---
+  function mapPoint(e) {
+    const r = map.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width * IMG, y: (e.clientY - r.top) / r.height * IMG };
+  }
+  map.addEventListener('pointerdown', (e) => {
+    const p = mapPoint(e);
+    const a = anchors[sel]; a.px = p.x; a.py = p.y; view = { ...p };
+    changed(); loupe.focus({ preventScroll: true });
+  });
+
+  // --- interação na lupa: posição fina ---
+  function loupePoint(e) {
+    const r = loupe.getBoundingClientRect();
+    const span = r.width / zoom;
+    return { x: view.x - span / 2 + (e.clientX - r.left) / zoom, y: view.y - span / 2 + (e.clientY - r.top) / zoom };
+  }
+  let dragging = false;
+  loupe.addEventListener('pointerdown', (e) => {
+    if (!view) return;
+    dragging = true; loupe.setPointerCapture(e.pointerId);
+    const p = loupePoint(e); const a = anchors[sel]; a.px = p.x; a.py = p.y;
+    renderList(); renderFit(); drawMap(); drawLoupe();
+  });
+  loupe.addEventListener('pointermove', (e) => {
+    if (!view) return;
+    hover = loupePoint(e);
+    if (dragging) { const a = anchors[sel]; a.px = hover.x; a.py = hover.y; renderFit(); drawMap(); }
+    drawLoupe();
+  });
+  loupe.addEventListener('pointerup', () => { if (!dragging) return; dragging = false; changed(); });
+  loupe.addEventListener('pointerleave', () => { hover = null; drawLoupe(); });
+  loupe.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    zoom = Math.min(32, Math.max(4, zoom + (e.deltaY < 0 ? 1 : -1)));
+    $('zoom').value = zoom; $('zoomtag').textContent = zoom + '×'; drawMap(); drawLoupe();
+  }, { passive: false });
+  // a lupa recentra quando o ponto chega perto da borda, nunca durante o arraste
+  function keepInView() {
+    const a = anchors[sel]; if (a.px == null || !view) return;
+    const half = loupeHalf();
+    if (Math.abs(a.px - view.x) > half * 0.7 || Math.abs(a.py - view.y) > half * 0.7) view = { x: a.px, y: a.py };
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target.matches('input, select, textarea')) return;
+    const n = Number(e.key);
+    if (n >= 1 && n <= anchors.length) { select(n - 1); return; }
+    if (e.key === 'Tab' && (document.activeElement === loupe || document.activeElement === map)) {
+      e.preventDefault(); select((sel + (e.shiftKey ? anchors.length - 1 : 1)) % anchors.length); return;
+    }
+    const dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    if (mode === 'wards') {
+      if (e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        scaleBy((e.key === '+' || e.key === '=' ? 1 : -1) * (e.shiftKey ? 0.01 : 0.002));
+        return;
+      }
+      if (!dirs[e.key]) return;
+      e.preventDefault();
+      const st = e.altKey ? 0.05 : e.shiftKey ? 2 : 0.25;
+      tune.dx += dirs[e.key][0] * st; tune.dy += dirs[e.key][1] * st;
+      tuneChanged(); return;
+    }
+    if (!dirs[e.key]) return;
+    e.preventDefault();
+    const a = anchors[sel];
+    if (a.px == null) { const p = project(current(), a.cx, a.cy); a.px = p.x; a.py = p.y; }
+    const step = e.altKey ? 0.05 : e.shiftKey ? 2 : 0.25;
+    a.px += dirs[e.key][0] * step; a.py += dirs[e.key][1] * step;
+    keepInView(); changed();
+  });
+
+  $('zoom').addEventListener('input', (e) => { zoom = Number(e.target.value); $('zoomtag').textContent = zoom + '×'; drawMap(); drawLoupe(); });
+  ['smooth', 'wards', 'wardop', 'ghost'].forEach((id) => $(id).addEventListener('input', () => { drawMap(); drawLoupe(); }));
+  $('add').addEventListener('click', () => {
+    const id = 'custom' + (anchors.length + 1);
+    anchors.push({ id, name: 'Âncora ' + (anchors.length + 1), cx: 128, cy: 128, kind: 'custom', px: null, py: null });
+    sel = anchors.length - 1; view = null; changed();
+  });
+  $('reset').addEventListener('click', () => {
+    anchors = DEFAULT_ANCHORS.map((a) => ({ ...a, px: null, py: null })); sel = 0; view = null; changed();
+  });
+  $('copy').addEventListener('click', async () => {
+    const text = $('out').textContent;
+    try { await navigator.clipboard.writeText(text); $('copied').textContent = 'Copiado.'; }
+    catch {
+      const r = document.createRange(); r.selectNodeContents($('out'));
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      $('copied').textContent = 'Texto selecionado; use Ctrl+C.';
+    }
+    setTimeout(() => { $('copied').textContent = ''; }, 3000);
+  });
+
+  function tuneChanged() { saveTune(); renderFit(); drawMap(); drawLoupe(); }
+  function scaleBy(rel) { const base = (fit() || OLD_FIT).s; tune.ds = (base + tune.ds) * (1 + rel) - base; tuneChanged(); }
+  document.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', () => {
+    mode = r.value; r.blur(); map.focus({ preventScroll: true });
+  }));
+  $('s-plus').addEventListener('click', () => scaleBy(0.002));
+  $('s-minus').addEventListener('click', () => scaleBy(-0.002));
+  $('tune-reset').addEventListener('click', () => { tune = { ds: 0, dx: 0, dy: 0 }; tuneChanged(); });
+
+  window.addEventListener('resize', () => { drawMap(); drawLoupe(); });
+
+  img.onload = () => { changed(); };
+  img.onerror = () => { $('sources').textContent = 'Não achei ../../public/minimap.png: abra este arquivo de dentro do repositório, ou escolha a arte em "Outra arte".'; };
+  img.src = '../../public/minimap.png';
+  $('art').addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { img.src = r.result; $('sources').textContent = `Arte: ${f.name}. ` + wardsNote; };
+    r.readAsDataURL(f);
+  });
+
+  // `wards.js` (gerado por build-wards.cjs) define window.CALIB_WARDS. É script, e não JSON,
+  // porque fetch() não funciona em página aberta do disco (file://).
+  const src = window.CALIB_WARDS;
+  let wardsNote = 'Sem wards.js: rode node tools/minimap-calibration/build-wards.cjs.';
+  if (src && Array.isArray(src.wards)) {
+    wards = src.wards;
+    wardMax = wards.reduce((m, x) => Math.max(m, x[2]), 1);
+    const total = wards.reduce((s, x) => s + x[2], 0);
+    wardsNote = `Wards: ${total.toLocaleString('pt-BR')} do patch ${src.patch}, de ${src.matches.toLocaleString('pt-BR')} partidas (${String(src.generatedAt).slice(0, 10)}).`;
+  } else {
+    $('wards').disabled = true;
+  }
+  $('sources').textContent = 'Arte: public/minimap.png. ' + wardsNote;
+  renderList(); renderFit();
+})();
+</script>
+</body>
+</html>

@@ -42,7 +42,7 @@ guardam a localização.
 | Dados e contratos | [`constants/`](src/constants/CLAUDE.md) · [`types/`](src/types/CLAUDE.md) · [`i18n/`](src/i18n/CLAUDE.md) · [`hooks/`](src/hooks/CLAUDE.md) |
 | Processo main | [`electron/`](electron/CLAUDE.md) · [`electron/heroGrid/`](electron/heroGrid/CLAUDE.md) |
 | Testes | [`tests/`](tests/CLAUDE.md) — a suíte inteira, espelhando `src/` e `electron/` |
-| Ferramentas e arte | [`scripts/`](scripts/CLAUDE.md) · [`public/`](public/CLAUDE.md) · [`build/`](build/CLAUDE.md) |
+| Ferramentas e arte | [`scripts/`](scripts/CLAUDE.md) · [`tools/`](tools/CLAUDE.md) (calibragem do minimapa) · [`public/`](public/CLAUDE.md) · [`build/`](build/CLAUDE.md) |
 
 **Patch novo do Dota:** [`docs/PATCH-CHECKLIST.md`](docs/PATCH-CHECKLIST.md) — a ordem de operação
 inteira, com o que se resolve sozinho e o que envelhece em silêncio.

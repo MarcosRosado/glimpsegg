@@ -79,8 +79,8 @@ export const MAP_LANDMARKS = {
  * bases encostam na borda. A calibracao da arte anterior (left 9.07, right 8.52, top
  * 7.43, bottom 10.16; span 82,41%) jogaria toda ward fora do lugar.
  *
- * CALIBRADO A MAO, em dois passos, na ferramenta de calibragem (pagina privada do dono,
- * https://claude.ai/artifact/YSRqejf3y3Zxp4FUL2wnHy, 2026-11-30): as quatro ancoras de runa
+ * CALIBRADO A MAO, em dois passos, na ferramenta de calibragem
+ * (`tools/minimap-calibration/index.html`, guia em tools/CLAUDE.md): as quatro ancoras de runa
  * marcadas com lupa de ate 32x e ajuste isotropico
  * por minimos quadrados; depois a escala afinada a olho contra a NUVEM de 353 mil wards
  * reais de 7.42 da coleta, girando em torno do centro do mapa. Span resultante: 85,11% nos
