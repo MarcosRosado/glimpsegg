@@ -22,7 +22,7 @@ import { getItem } from '../../constants/items';
 import { getRankTierInfo } from '../../constants/ranks';
 import { formatGold, formatRoleName, formatLaneName } from '../../utils/dotaFormatters';
 import { GlintBadge } from '../ui/GlintBadge';
-import { formatGlint, getGlintColor } from '../../utils/glint';
+import { formatGlint, getGlintColor, isGlintEstimate } from '../../utils/glint';
 import { handleHeroImageError, handleItemImageError } from '../../utils/imageFallback';
 import { useLanguage } from '../../context/LanguageContext';
 import { NeutralItemSlot } from './NeutralItemSlot';
@@ -89,6 +89,9 @@ export const ScoreboardTable: React.FC<ScoreboardTableProps> = ({
 }) => {
   const { t, language } = useLanguage();
   const hasGlint = players.some((p) => typeof p.glint === 'number');
+  // Partida nao analisada: as dez notas sao estimativa. O cabecalho diz uma vez, e cada chip
+  // leva o "~" e o popup com o motivo.
+  const glintAllEstimates = hasGlint && players.every((p) => typeof p.glint !== 'number' || isGlintEstimate(p.glintBasis));
   // Multi-expansion set: supports multiple players open concurrently
   const [expandedSlots, setExpandedSlots] = useState<Set<number>>(
     new Set([selectedPlayerSlot])
@@ -182,6 +185,11 @@ export const ScoreboardTable: React.FC<ScoreboardTableProps> = ({
                 {hasGlint && (
                   <th className="py-2.5 px-3 text-center">
                     {t('glint')}
+                    {glintAllEstimates && (
+                      <span className="block text-[9px] font-semibold normal-case tracking-normal text-slate-500">
+                        {t('estimateChip')}
+                      </span>
+                    )}
                   </th>
                 )}
                 <th className="py-2.5 px-2 text-center w-8"></th>
@@ -322,7 +330,7 @@ export const ScoreboardTable: React.FC<ScoreboardTableProps> = ({
                       {/* Glint (procedencia no tooltip do chip) */}
                       {hasGlint && (
                         <td className="py-2.5 px-3 text-center">
-                          <GlintBadge glint={player.glint} size="sm" />
+                          <GlintBadge glint={player.glint} basis={player.glintBasis} size="sm" />
                         </td>
                       )}
 
@@ -371,7 +379,7 @@ export const ScoreboardTable: React.FC<ScoreboardTableProps> = ({
                                       <>
                                         <span>•</span>
                                         <span>
-                                          {t('glint')}: <strong className={getGlintColor(player.glint)}>{formatGlint(player.glint)}</strong>
+                                          {t('glint')}: <strong className={getGlintColor(player.glint)}>{formatGlint(player.glint, player.glintBasis)}</strong>
                                         </span>
                                       </>
                                     )}

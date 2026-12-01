@@ -409,6 +409,14 @@ describe('mapOpenDotaMatch — partida nao parseada', () => {
   };
   const unparsed = mapOpenDotaMatch(unparsedRaw);
 
+  it('Glint: analisada sai pela posicao; nao analisada, estimativa pelo heroi', () => {
+    const parsed = mapOpenDotaMatch(raw);
+    expect(parsed.players.every((p) => p.glintBasis === 'POSITION')).toBe(true);
+    const rated = unparsed.players.filter((p) => typeof p.glint === 'number');
+    expect(rated.length).toBeGreaterThan(0);
+    expect(rated.every((p) => p.glintBasis === 'HERO')).toBe(true);
+  });
+
   it('isOpenDotaMatchParsed olha `version`', () => {
     expect(isOpenDotaMatchParsed(raw)).toBe(true);
     expect(isOpenDotaMatchParsed(unparsedRaw)).toBe(false);

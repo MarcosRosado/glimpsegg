@@ -166,9 +166,10 @@ partidas suficientes. As partidas são de uma janela só, de ~3 horas de 2026-11
 diária continua.
 
 **Limites.** O percentil é por herói, não por posição nem por rank: 50 é o meio de todo mundo que
-jogou aquele herói, não "o esperado no seu rank". Na lista de partidas, uma partida não analisada
-não tem lane, e o suporte de um herói que também é jogado como core ainda pode sair abaixo da
-partida. O tooltip não divide a nota por
+jogou aquele herói, não "o esperado no seu rank". Sem a análise do replay a partida não tem posição
+nem lane, e a nota sai como estimativa pelo herói, marcada com "~"; analisar o replay dá a nota da
+posição. Na lista de partidas, o suporte de um herói que também é jogado como core ainda pode sair
+abaixo da partida. O tooltip não divide a nota por
 estatística: as oito andam juntas, e "puxada pelo farm" seria causa inventada.
 
 ## Telas

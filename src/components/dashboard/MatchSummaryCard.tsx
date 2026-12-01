@@ -50,7 +50,7 @@ export const MatchSummaryCard: React.FC<{
       <div className="flex items-start gap-4 border-t border-slate-800 pt-2">
         <Stat label={t('popKda')} value={`${match.kills}/${match.deaths}/${match.assists}`} />
         <Stat label="GPM" value={match.goldPerMinute.toLocaleString(language)} className="text-yellow-300" />
-        {glint !== null && <Stat label={t('glint')} value={formatGlint(glint)} className={getGlintColor(glint)} />}
+        {glint !== null && <Stat label={t('glint')} value={formatGlint(glint, match.glintBasis)} className={getGlintColor(glint)} />}
       </div>
       {extra}
 

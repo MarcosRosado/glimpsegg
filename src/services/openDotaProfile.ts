@@ -45,7 +45,7 @@ import type {
 import { AVATAR_PLACEHOLDER_SVG } from '../utils/imageFallback';
 import {
   GLINT_THRESHOLDS,
-  computeGlint,
+  computeGlintDetailed,
   glintPercentilesFromRaw,
   type HeroBenchmarkTable,
 } from '../utils/glint';
@@ -194,10 +194,10 @@ export function mapOpenDotaPlayerMatch(
 
   // Dano em heroi é insumo do Glint: ausente (partida muito antiga) => sem nota.
   const heroDamage = numOrUndef(m?.hero_damage);
-  const glint =
+  const scored =
     heroDamage === undefined
       ? null
-      : computeGlint(
+      : computeGlintDetailed(
           glintPercentilesFromRaw(
             { durationSeconds, goldPerMinute, experiencePerMinute, kills, deaths, assists, lastHits: numLastHits, denies: numDenies, heroDamage },
             tables?.[heroId],
@@ -211,6 +211,7 @@ export function mapOpenDotaPlayerMatch(
           // `laneGivenPosition` a ignora). Partida nao parseada nao tem `lane_role`.
           numOrUndef(m?.lane_role),
         );
+  const glint = scored ? scored.value : null;
 
   const avgRank = numOrUndef(m?.average_rank);
   return {
@@ -231,6 +232,8 @@ export function mapOpenDotaPlayerMatch(
     // O IMP era da STRATZ. `null`, nao 0: zero é uma nota, e nenhuma tela pode exibi-lo.
     imp: null,
     glint,
+    // Sem `lane_role` (partida nao parseada) a base é `HERO`, e a tela marca como estimativa.
+    glintBasis: scored ? scored.basis : undefined,
     role: 'UNKNOWN',
     lane: mapLane(m),
     dynamicType: classifyMatchDynamic({ isVictory, durationSeconds, kills, deaths, assists, goldPerMinute }, glint),

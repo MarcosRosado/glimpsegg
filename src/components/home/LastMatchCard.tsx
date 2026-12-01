@@ -61,7 +61,7 @@ export const LastMatchCard: React.FC<LastMatchCardProps> = ({ match, onOpen, onO
             <span>{match.goldPerMinute.toLocaleString(language)} GPM</span>
             <span className="text-slate-600">·</span>
             <span>{formatDuration(match.durationSeconds)}</span>
-            <GlintBadge glint={match.glint} size="sm" />
+            <GlintBadge glint={match.glint} basis={match.glintBasis} size="sm" />
           </div>
         </div>
 

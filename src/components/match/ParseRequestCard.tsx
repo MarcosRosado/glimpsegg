@@ -20,7 +20,7 @@ export const PARSE_POLL_DELAYS_MS = [8000, 12000, 15000, 20000, 25000, 30000, 30
  * A lista diz o que o pedido LIBERA — só o que de fato aparece depois. Item que ainda não
  * existe na tela analisada não entra aqui, ou o cartão prometeria seção que não vem.
  */
-const UNLOCKS: TranslationKey[] = ['parseUnlockMyGame', 'parseUnlockVision', 'parseUnlockCoaching', 'parseUnlockAdvantage'];
+const UNLOCKS: TranslationKey[] = ['parseUnlockMyGame', 'parseUnlockVision', 'parseUnlockCoaching', 'parseUnlockAdvantage', 'parseUnlockGlint'];
 
 const STATE_TEXT: Record<Exclude<ParseState, 'idle'>, TranslationKey> = {
   requesting: 'parseRequesting',

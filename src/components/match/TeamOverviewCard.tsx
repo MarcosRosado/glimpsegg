@@ -1,6 +1,6 @@
 import React from 'react';
 import { Trophy, Swords, Coins, Flame, Eye, Landmark, HeartPulse } from 'lucide-react';
-import { MatchDetails, Role } from '../../types/dota';
+import { GlintBasis, MatchDetails, Role } from '../../types/dota';
 import {
   AwardId,
   AwardUnit,
@@ -108,8 +108,8 @@ const AWARD_STYLE: Record<AwardId, string> = {
 type Translate = (key: TranslationKey, params?: Record<string, string | number>) => string;
 
 /** So o numero, ja abreviado. Quem chama decide se ele vira frase. */
-function formatAwardNumber(value: number, unit: AwardUnit, locale: string): string {
-  if (unit === 'GLINT') return formatGlint(value);
+function formatAwardNumber(value: number, unit: AwardUnit, locale: string, basis?: GlintBasis): string {
+  if (unit === 'GLINT') return formatGlint(value, basis);
   if (unit === 'GOLD' || unit === 'DAMAGE') return formatGold(value, locale);
   return String(value);
 }
@@ -118,10 +118,16 @@ function formatAwardNumber(value: number, unit: AwardUnit, locale: string): stri
  * A frase completa: "27 denies", "19,6k em torres", "Glint 72". O motor devolve numero
  * cru justamente para que idioma e unidade sejam decididos aqui.
  */
-function formatAwardValue(award: { value: number; unit: AwardUnit; id: AwardId }, t: Translate, locale: string): string {
+function formatAwardValue(
+  award: { value: number; unit: AwardUnit; id: AwardId },
+  t: Translate,
+  locale: string,
+  /** Base do Glint de quem levou o premio: `HERO` (partida nao analisada) sai com "~". */
+  basis?: GlintBasis,
+): string {
   if (award.unit === 'NONE') return '';
   const key = SCORE_VALUE[award.unit] ?? AWARD_VALUE[award.id as keyof typeof AWARD_VALUE];
-  return key ? t(key, { value: formatAwardNumber(award.value, award.unit, locale) }) : '';
+  return key ? t(key, { value: formatAwardNumber(award.value, award.unit, locale, basis) }) : '';
 }
 
 const AwardBadge: React.FC<{ id: AwardId; t: Translate; small?: boolean }> = ({ id, t, small }) => (
@@ -141,7 +147,8 @@ const AwardRow: React.FC<{
   t: Translate;
   onSelect: (playerSlot: number) => void;
   selected: number;
-}> = ({ award, t, onSelect, selected }) => {
+  glintBasis?: GlintBasis;
+}> = ({ award, t, onSelect, selected, glintBasis }) => {
   const { language } = useLanguage();
   const hero = getHero(award.heroId);
   const isSelected = selected === award.playerSlot;
@@ -181,7 +188,7 @@ const AwardRow: React.FC<{
               )}
             </>
           ) : (
-            formatAwardValue(award, t, language)
+            formatAwardValue(award, t, language, glintBasis)
           )}
         </span>
       </span>
@@ -291,6 +298,7 @@ export const TeamOverviewCard: React.FC<TeamOverviewCardProps> = ({
   const { t, language } = useLanguage();
   const computed = computeMatchAwards(match);
   const { awards, aggregates, scoreKind } = computed;
+  const glintBasisBySlot = new Map(match.players.map((p) => [p.playerSlot, p.glintBasis]));
   const scoreboardOnly = variant === 'scoreboard';
   const superlatives = scoreboardOnly ? [] : computed.superlatives;
   const positions = scoreboardOnly ? [] : computed.positions;
@@ -329,7 +337,7 @@ export const TeamOverviewCard: React.FC<TeamOverviewCardProps> = ({
             </div>
             <div className={`grid ${gridColsFor(awards.length)} gap-2`}>
               {awards.map((a) => (
-                <AwardRow key={a.id} award={a} t={t} onSelect={onSelectPlayer} selected={selectedPlayerSlot} />
+                <AwardRow key={a.id} award={a} t={t} onSelect={onSelectPlayer} selected={selectedPlayerSlot} glintBasis={glintBasisBySlot.get(a.playerSlot)} />
               ))}
             </div>
           </div>

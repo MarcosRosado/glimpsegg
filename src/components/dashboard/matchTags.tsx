@@ -271,7 +271,7 @@ export function getMatchTags(match: PlayerMatchSummary, t: Translate, locale: st
   if (glint !== null && glint >= GLINT_HIGHLIGHT && match.award !== 'MVP') {
     tags.push({
       key: 'acc-high-glint',
-      label: t('badgeGlint', { value: formatGlint(glint) }),
+      label: t('badgeGlint', { value: formatGlint(glint, match.glintBasis) }),
       icon: <Zap className="w-2.5 h-2.5 text-amber-400" />,
       className: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/40 font-bold',
       priority: 65,

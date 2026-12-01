@@ -5,6 +5,9 @@ import {
   GLINT_MODEL,
   GLINT_THRESHOLDS,
   computeGlint,
+  computeGlintDetailed,
+  formatGlint,
+  isGlintEstimate,
   getGlintIconKind,
   getGlintBadgeStyle,
   glintPercentilesFromMatch,
@@ -366,5 +369,38 @@ describe('percentil pela tabela publica (o caminho da lista de partidas)', () =>
     const stats = { durationSeconds: 1800, goldPerMinute: 500, experiencePerMinute: 500, kills: 5, deaths: 5, assists: 5, lastHits: 100, denies: 5, heroDamage: 10000 };
     expect(computeGlint(glintPercentilesFromRaw(stats, null), null, 1800)).toBeNull();
     expect(computeGlint(glintPercentilesFromRaw({ ...stats, durationSeconds: 0 }, tables['82']), null, 0)).toBeNull();
+  });
+});
+
+describe('base da nota e marca de estimativa (pedido do dono, 2026-12-01)', () => {
+  const rp = raw.players[0];
+  const pct = glintPercentilesFromMatch(rp.benchmarks);
+  const heroWithShare = Number(Object.keys(GLINT_MODEL.heroPositionShare)[0]);
+
+  it('a base sai do mesmo caminho que o numero: o valor é o de computeGlint', () => {
+    for (const [role, pos, lane] of [['core', 1, undefined], [null, null, 1], [null, null, undefined]] as const) {
+      const d = computeGlintDetailed(pct, role, raw.duration, undefined, heroWithShare, pos, lane);
+      expect(d.value).toBe(computeGlint(pct, role, raw.duration, undefined, heroWithShare, pos, lane));
+    }
+  });
+
+  it('posicao conhecida = POSITION; sem posicao com lane = LANE; sem as duas = HERO', () => {
+    expect(computeGlintDetailed(pct, 'core', raw.duration, undefined, heroWithShare, 2).basis).toBe('POSITION');
+    expect(computeGlintDetailed(pct, null, raw.duration, undefined, heroWithShare, null, 2).basis).toBe('LANE');
+    expect(computeGlintDetailed(pct, null, raw.duration, undefined, heroWithShare, null, null).basis).toBe('HERO');
+  });
+
+  it('lane sem fatia do heroi nao afina nada, e a base continua HERO', () => {
+    expect(computeGlintDetailed(pct, null, raw.duration, undefined, 999999, null, 1).basis).toBe('HERO');
+  });
+
+  it('so HERO é estimativa, e o numero ganha "~"; medias (sem base) saem sem marca', () => {
+    expect(isGlintEstimate('HERO')).toBe(true);
+    expect(isGlintEstimate('LANE')).toBe(false);
+    expect(isGlintEstimate('POSITION')).toBe(false);
+    expect(isGlintEstimate(undefined)).toBe(false);
+    expect(formatGlint(62.4, 'HERO')).toBe('~62');
+    expect(formatGlint(62.4, 'LANE')).toBe('62');
+    expect(formatGlint(62.4)).toBe('62');
   });
 });

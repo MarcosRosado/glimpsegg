@@ -167,9 +167,10 @@ heroes with enough matches. The matches come from a single ~3-hour window on 202
 daily measurement keeps running.
 
 **Limits.** The percentile is per hero, not per position or rank: 50 is the middle of everyone
-who played that hero, not "expected for your rank". In the match list, a match that was not
-analyzed has no lane, and a support on a hero that is also played as core can still come out
-below the match. The tooltip does not break the
+who played that hero, not "expected for your rank". Without replay analysis a match has no
+position or lane, and the score is an estimate from the hero, marked with "~"; analyzing the
+replay gives the score for the position. In the match list, a support on a hero that is also
+played as core can still come out below the match. The tooltip does not break the
 score down by stat: the eight move together, and "pulled up by farm" would be an invented cause.
 
 ## Screens

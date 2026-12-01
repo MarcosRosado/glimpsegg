@@ -144,7 +144,7 @@ export const HeroDetailPanel: React.FC<{
                     <span className="font-mono text-slate-200 w-16 tabular-nums">{m.kills}/{m.deaths}/{m.assists}</span>
                     <span className="font-mono text-yellow-300/80 w-12 tabular-nums">{m.goldPerMinute}</span>
                     <span className="w-12">
-                      <GlintBadge glint={m.glint} size="sm" inButton />
+                      <GlintBadge glint={m.glint} basis={m.glintBasis} size="sm" inButton />
                     </span>
                     <span className="ml-auto text-right text-[10px] text-slate-500">
                       {formatDuration(m.durationSeconds)} · {timeAgoText(m.startDateTime, t)}

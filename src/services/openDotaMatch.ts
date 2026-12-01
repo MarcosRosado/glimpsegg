@@ -27,7 +27,7 @@ import { ITEMS_MAP, getItem } from '../constants/items';
 import { WARD_DURATION_SEC } from '../constants/mapGeometry';
 import { isStratzCell } from '../utils/minimapCoords';
 import { cumulativeAt, sumDeltas } from '../utils/insights/timeSeries';
-import { computeGlint, glintPercentilesFromMatch, glintPositionOf, glintRoleOf } from '../utils/glint';
+import { computeGlintDetailed, glintPercentilesFromMatch, glintPositionOf, glintRoleOf } from '../utils/glint';
 import {
   laneIdFromOpenDota,
   laneOutcomesFrom,
@@ -606,6 +606,7 @@ export function mapOpenDotaMatch(m: any): MatchDetails {
     const heroId = num(p.hero_id);
     const team: MapTeam = isRadiant ? 'RADIANT' : 'DIRE';
     const position = mapPosition(p.position_est);
+    const glint = computeGlintDetailed(glintPercentilesFromMatch(p.benchmarks), glintRoleOf(position), durationSeconds, undefined, heroId, glintPositionOf(position));
     const series = mapTimeSeries(p);
     const itemTimings = mapItemTimings(p);
     const deathEvents = mapDeaths(p, playerSlot, heroId, team, slotByHeroId);
@@ -637,7 +638,9 @@ export function mapOpenDotaMatch(m: any): MatchDetails {
       // Nota propria (Glint), dos percentis que a OpenDota manda por jogador. A posicao vai
       // junto (o deslocamento por posicao da v5.1); sem ela (partida nao parseada), o detalhe
       // esperado para o heroi; sem percentil, `null`.
-      glint: computeGlint(glintPercentilesFromMatch(p.benchmarks), glintRoleOf(position), durationSeconds, undefined, heroId, glintPositionOf(position)),
+      glint: glint.value,
+      // `HERO` (sem posicao: partida nao analisada) a tela marca como estimativa.
+      glintBasis: glint.basis,
       role: position,
       lane: mapLane(p),
       items: [p.item_0, p.item_1, p.item_2, p.item_3, p.item_4, p.item_5].map(num),

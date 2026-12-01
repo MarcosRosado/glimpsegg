@@ -179,7 +179,7 @@ export const PlayerPerformanceTab: React.FC<PlayerPerformanceTabProps> = ({ play
               <span className="text-[10px] text-slate-400 font-mono">{t('glint')}</span>
               <div className={`text-base font-black flex items-center gap-1 mt-0.5 ${getGlintColor(player.glint)}`}>
                 <Zap className="w-4 h-4" />
-                <span>{formatGlint(player.glint)}</span>
+                <span>{formatGlint(player.glint, player.glintBasis)}</span>
               </div>
             </div>
           )}

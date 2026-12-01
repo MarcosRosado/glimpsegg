@@ -166,6 +166,22 @@ describe('mapOpenDotaPlayerMatch', () => {
   });
 });
 
+describe('base do Glint na lista (fixture real)', () => {
+  it('partida com lane sai LANE; sem lane, HERO (estimativa); nunca POSITION', () => {
+    const rated = fx.matches
+      .map((r: any) => ({ r, m: mapOpenDotaPlayerMatch(r, tables) }))
+      .filter(({ m }: any) => typeof m.glint === 'number');
+    const withLane = rated.filter(({ r }: any) => typeof r.lane_role === 'number');
+    const noLane = rated.filter(({ r }: any) => typeof r.lane_role !== 'number');
+    expect(withLane.length).toBeGreaterThan(0);
+    expect(noLane.length).toBeGreaterThan(0);
+    // Heroi fora da fatia da v5.3 nao usa a lane: ai a base fica HERO mesmo com lane.
+    expect(withLane.some(({ m }: any) => m.glintBasis === 'LANE')).toBe(true);
+    expect(noLane.every(({ m }: any) => m.glintBasis === 'HERO')).toBe(true);
+    expect(rated.some(({ m }: any) => m.glintBasis === 'POSITION')).toBe(false);
+  });
+});
+
 describe('classifyMatchDynamic', () => {
   const base = { isVictory: false, durationSeconds: 2400, kills: 3, deaths: 5, assists: 6, goldPerMinute: 400 };
 

@@ -8,6 +8,8 @@ import {
   formatGlint,
   getGlintBadgeStyle,
   getGlintIconKind,
+  isGlintEstimate,
+  type GlintBasis,
   type GlintIconKind,
 } from '../../utils/glint';
 
@@ -86,7 +88,13 @@ export const GlintBadge: React.FC<{
    * parada de Tab propria dentro do botao.
    */
   inButton?: boolean;
-}> = ({ glint, size = 'md', className = '', inButton = false }) => {
+  /**
+   * De onde a nota tirou a posicao. `HERO` (partida nao analisada) sai como estimativa: "~" no
+   * numero, borda tracejada, o chip "estimativa" e uma linha no popup (pedido do dono,
+   * 2026-12-01). Ausente = sem marca.
+   */
+  basis?: GlintBasis | null;
+}> = ({ glint, size = 'md', className = '', inButton = false, basis }) => {
   const { t } = useLanguage();
   const hint = useGlintHint();
   if (typeof glint !== 'number') return null;
@@ -95,6 +103,8 @@ export const GlintBadge: React.FC<{
   const Icon = ICONS[kind];
   const tier = TIER_LABEL[kind];
   const small = size === 'sm';
+  const estimate = isGlintEstimate(basis);
+  const shown = formatGlint(glint, basis);
   // Caveira so de traco, mais grossa: preenchida ela perde os vazados e vira um borrao.
   const isSkull = kind === 'SKULL';
   // As setas duplas tambem sobem um tamanho e engrossam o traco: no `sm` (11px) o par de chevrons
@@ -118,12 +128,18 @@ export const GlintBadge: React.FC<{
       <div className="flex items-center gap-2">
         <span className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 ${style.bg} ${style.text} ${style.border}`}>
           <Icon {...iconProps} />
-          <span className="font-mono text-sm font-black leading-none">{formatGlint(glint)}</span>
+          <span className="font-mono text-sm font-black leading-none">{shown}</span>
         </span>
         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">{t('glint')}</span>
+        {estimate && (
+          <span className="rounded border border-dashed border-slate-500 px-1 text-[10px] font-semibold text-slate-300">
+            {t('estimateChip')}
+          </span>
+        )}
         {tier && <span className={`ml-auto text-[11px] font-bold ${style.text}`}>{t(tier)}</span>}
       </div>
       <GlintScale glint={glint} />
+      {estimate && <p className="text-[11px] leading-snug text-slate-300">{t('glintEstimateHint')}</p>}
       <p className="border-t border-slate-800 pt-2 text-[11px] leading-snug text-slate-400">{hint}</p>
     </div>
   );
@@ -131,13 +147,13 @@ export const GlintBadge: React.FC<{
   return (
     <Tooltip content={popup} focusable={!inButton} className="inline-flex cursor-help rounded-md">
       <div
-        aria-label={`${t('glint')}: ${formatGlint(glint)}${tier ? ` (${t(tier)})` : ''}`}
+        aria-label={`${t('glint')}: ${shown}${tier ? ` (${t(tier)})` : ''}${estimate ? ` (${t('estimateChip')})` : ''}`}
         className={`inline-flex items-center gap-1 border font-black leading-none ${
           small ? 'px-2 py-0.5 rounded-md text-[11px]' : 'px-3 py-1 rounded-xl text-xs shadow-md'
-        } ${style.bg} ${style.text} ${style.border} ${ring} ${className}`}
+        } ${style.bg} ${style.text} ${style.border} ${estimate ? 'border-dashed' : ''} ${ring} ${className}`}
       >
         <Icon {...iconProps} />
-        <span className="leading-none">{formatGlint(glint)}</span>
+        <span className="leading-none">{shown}</span>
       </div>
     </Tooltip>
   );

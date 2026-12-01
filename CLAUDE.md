@@ -282,6 +282,15 @@ regra; reajuste agora exige **sexto** congelamento. Sem o rótulo, o que segura 
   Defeito conhecido: o suporte de herói misto sai ~3 pontos abaixo do detalhe (os pesos de core
   aplicados ao jogo de suporte); corrigir pediria inferir a posição, que é modelo novo. Na 7.42a
   é o ponto mais justo da régua: posição 4 da lista com mediana 45, piso 44.
+- **A tela diz quando a nota é estimativa** (pedido do dono, 2026-12-01). `computeGlintDetailed`
+  devolve a nota e a **base** dela, do mesmo caminho (`GlintBasis`: `POSITION` com a posição da
+  partida analisada, `LANE` com a lane da parseada na lista, `HERO` sem nenhuma das duas), e o
+  mapper grava `glintBasis` ao lado de `glint`. Só `HERO` é marcada (`isGlintEstimate`): "~" no
+  número (`formatGlint(glint, basis)`), borda tracejada e chip "estimativa" no popup, uma linha
+  sobre analisar o replay, "estimativa" sob o cabeçalho da coluna no modo placar e "Glint pela sua
+  posição" entre o que a análise libera. `LANE` não leva marca porque passou na régua (lista ×
+  detalhe r 0,990); é `HERO` que sai desigual por posição (`glint-norota`). Médias não passam base
+  e saem sem marca.
 - **Limiar sai por taxa de disparo**, nunca somando ou convertendo de outra escala:
   `GLINT_THRESHOLDS` traz ao lado a taxa medida de cada um (alvos de 1% nos extremos a 50% no
   neutro).

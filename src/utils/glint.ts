@@ -49,6 +49,8 @@
  * `.gabarito/glint-imp-fit-2026-11-19.json`; a v5, em `.gabarito/glint-candidate-2026-11-22-v5.json`.
  */
 
+import type { GlintBasis } from '../types/dota';
+
 /** As oito estatisticas do modelo, com o nome que a OpenDota usa em `benchmarks`. */
 export const GLINT_METRICS = [
   'gold_per_min',
@@ -263,6 +265,21 @@ export interface GlintModelShape {
 }
 
 /**
+ * De onde a nota tirou a posicao do jogador. `POSITION`: a posicao da partida analisada — a
+ * nota fina. `LANE`: sem posicao, mas com a lane da partida parseada afinando a fatia do heroi
+ * (lista de partidas; passou na regua, lista x detalhe r 0,990 em 2026-11-30). `HERO`: sem
+ * posicao nem lane, so a fatia do heroi (ou os pesos sem papel) — partida nao analisada. É o
+ * caminho que a regua mostrou desigual por posicao (pos 2 e pos 4, `glint-norota`), e a tela o
+ * marca como estimativa (`isGlintEstimate`), a pedido do dono (2026-12-01).
+ */
+export type { GlintBasis };
+
+/** So a base `HERO` sai marcada como estimativa: a `LANE` passou na regua. */
+export function isGlintEstimate(basis: GlintBasis | null | undefined): boolean {
+  return basis === 'HERO';
+}
+
+/**
  * A nota, de 0 a 100, ou `null` se faltar QUALQUER um dos oito percentis — nota com metrica
  * faltando seria outro modelo com o mesmo nome. `role` nulo usa os pesos sem papel (ou, se o
  * modelo tiver `heroCoreShare` e o heroi estiver nela, a mistura core/suporte pela fatia).
@@ -280,14 +297,33 @@ export function computeGlint(
   /** `lane_role` da OpenDota (1 a 4), so no caminho sem posicao; ver `laneGivenPosition`. */
   laneRole?: number | null,
 ): number | null {
-  if (!pct) return null;
+  return computeGlintDetailed(pct, role, durationSeconds, model, heroId, position, laneRole).value;
+}
+
+/**
+ * `computeGlint` com a base da nota ao lado (`GlintBasis`). A base sai do MESMO caminho que
+ * calculou o numero, para a marca de estimativa nunca divergir da conta.
+ */
+export function computeGlintDetailed(
+  pct: Partial<Record<GlintMetric, number | null | undefined>> | null | undefined,
+  role: GlintRole | null,
+  durationSeconds?: number | null,
+  model: GlintModelShape = GLINT_MODEL,
+  heroId?: number | null,
+  position?: number | null,
+  laneRole?: number | null,
+): { value: number | null; basis: GlintBasis } {
+  const knownPos = typeof position === 'number' && position >= 1 && position <= 5;
+  let basis: GlintBasis = role && knownPos ? 'POSITION' : 'HERO';
+  const none = () => ({ value: null, basis });
+  if (!pct) return none();
   for (const m of GLINT_METRICS) {
     const v = pct[m];
-    if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+    if (typeof v !== 'number' || !Number.isFinite(v)) return none();
   }
   let minutes = 0;
   if (model.duration) {
-    if (typeof durationSeconds !== 'number' || !Number.isFinite(durationSeconds) || durationSeconds <= 0) return null;
+    if (typeof durationSeconds !== 'number' || !Number.isFinite(durationSeconds) || durationSeconds <= 0) return none();
     const cap = model.duration.capMinutes;
     minutes = cap ? Math.min(cap, durationSeconds / 60) : durationSeconds / 60;
   }
@@ -315,7 +351,10 @@ export function computeGlint(
     if (dist && lanes && typeof laneRole === 'number' && laneRole >= 1 && laneRole <= 4) {
       const w = dist.map((d, i) => (d ?? 0) * (lanes[i + 1]?.[laneRole] ?? 0));
       const total = w.reduce((a, b) => a + b, 0);
-      if (total > 0) dist = w.map((v) => v / total);
+      if (total > 0) {
+        dist = w.map((v) => v / total);
+        basis = 'LANE';
+      }
     }
     const share = heroId != null ? model.heroCoreShare?.[heroId] : undefined;
     if (dist) {
@@ -328,7 +367,7 @@ export function computeGlint(
       sum = raw('any') + (model.anyOffset ?? 0);
     }
   }
-  return Math.round(Math.max(0, Math.min(100, sum)));
+  return { value: Math.round(Math.max(0, Math.min(100, sum))), basis };
 }
 
 /** Posicao 1 a 3 = core, 4 e 5 = suporte. Sem posicao conhecida, `null` (fatia do heroi ou pesos sem papel). */
@@ -449,8 +488,13 @@ export function getGlintIconKind(glint: number): GlintIconKind {
 }
 
 /** "72". Sem sinal: a escala é 0 a 100, nao um delta. */
-export function formatGlint(glint: number): string {
-  return String(Math.round(glint));
+/**
+ * O numero da nota. Com a base `HERO` (partida nao analisada) sai com "~" na frente: a marca de
+ * estimativa vai junto do numero em todo lugar que mostra a nota de UMA partida. Medias nao
+ * passam base e saem sem marca.
+ */
+export function formatGlint(glint: number, basis?: GlintBasis | null): string {
+  return `${isGlintEstimate(basis) ? '~' : ''}${Math.round(glint)}`;
 }
 
 export function getGlintColor(glint: number): string {

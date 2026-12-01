@@ -525,6 +525,9 @@ export interface NeutralPick {
   enhancementId: number | null;
 }
 
+/** De onde o Glint tirou a posicao do jogador; ver `utils/glint.ts`. */
+export type GlintBasis = 'POSITION' | 'LANE' | 'HERO';
+
 export interface MatchPlayer {
   steamAccountId: string;
   name: string;
@@ -550,6 +553,8 @@ export interface MatchPlayer {
    * calcula. A explicacao da nota sai so do `GlintBadge` (2026-11-29).
    */
   glint?: number | null;
+  /** De onde a nota tirou a posicao (`utils/glint.ts`); `HERO` sai marcada como estimativa. */
+  glintBasis?: GlintBasis;
   role: Role;
   lane: Lane;
   award?: string;
@@ -782,6 +787,8 @@ export interface PlayerMatchSummary {
   imp: number | null;
   /** Glint, 0 a 100. `null` = sem tabela de percentil ou sem insumo. */
   glint?: number | null;
+  /** `LANE` com a lane da partida parseada, `HERO` sem ela (estimativa). Nunca `POSITION` na lista. */
+  glintBasis?: GlintBasis;
   /** A OpenDota ja parseou o replay (`version` preenchido). Ausente = nao se sabe. */
   isParsed?: boolean;
   role: Role;

@@ -362,7 +362,7 @@ export const MatchList: React.FC<MatchListProps> = ({
                 <div className="text-left min-[1400px]:text-center font-mono">
                   {typeof match.glint === 'number' && (
                     <>
-                      <GlintBadge glint={match.glint} />
+                      <GlintBadge glint={match.glint} basis={match.glintBasis} />
                       <div className="text-[9px] text-slate-400 font-sans mt-0.5">{t('glint')}</div>
                     </>
                   )}

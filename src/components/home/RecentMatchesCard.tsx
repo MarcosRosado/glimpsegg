@@ -89,7 +89,7 @@ export const RecentMatchesCard: React.FC<{
                   {m.goldPerMinute.toLocaleString(language)} <span className="text-[9px] text-slate-500">GPM</span>
                 </span>
                 <span className="w-12 shrink-0">
-                  <GlintBadge glint={m.glint} size="sm" inButton />
+                  <GlintBadge glint={m.glint} basis={m.glintBasis} size="sm" inButton />
                 </span>
                 {/* Seis slots e o neutro (o item com que a partida terminou), largura fixa: com
                     largura variável, as colunas da esquerda dançavam linha a linha. O
