@@ -100,6 +100,12 @@ parado).
 
 ## Agendamento (a rotina sozinha, todo dia das 17h00 às 20h57)
 
+> **Desligado de novo em 2026-12-02** (decisão do dono, com a v5.3 dentro da regra):
+> `systemctl --user disable --now glimpsegg-gabarito.timer`. Os logs de 30/11 (2.393 partidas) e
+> de 01/12 (4.601, acumulado) passaram os quatro itens de "v5.3: regra para ficar"; no de 01/12 a
+> folga do R5 do detalhe contra a v5.1 caiu para 0,004 do teto (0,523 contra 0,539). Unidades e
+> `.gabarito/` intactos; religar é o mesmo `enable --now`. O último log é o de 2026-12-01.
+>
 > **Religado em 2026-11-29** (decisão do dono): `systemctl --user enable --now
 > glimpsegg-gabarito.timer`, depois das 17h, então o primeiro disparo é em 30/11 às 17h00 (sem
 > coleta à mão no dia 29). Mesmas unidades, mesmo `GABARITO_UNTIL=2026-12-03`. O log passa a

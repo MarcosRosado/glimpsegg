@@ -232,7 +232,7 @@ são de uma tarde só (14h–19h UTC de 25/11 — a trilha desce a partir do top
 dia veio o quarto congelamento (`.gabarito/glint-seen-2026-11-28.json`), o cursor voltou ao topo e
 a rotina mede a janela nova à parte (`docs/COLETA-GABARITO.md`, "Trilha 7.42a"). A rotina ficou
 desligada de 28/11 a 29/11 e foi **religada** em 29/11, por decisão do dono, para colher a partir
-de 30/11. **Tentativa de v5.2 (2026-11-29, `--scale`):** escala por posição para igualar a
+de 30/11. Com a v5.3 dentro da regra também no log de 01/12, foi **desligada de novo** em 2026-12-02. **Tentativa de v5.2 (2026-11-29, `--scale`):** escala por posição para igualar a
 estrela e a caveira entre posições (o mid caía em ≤ 15 uma vez e meia mais do que subia a ≥ 81;
 o suporte quase não tinha cauda). Passou nas caudas do detalhe, mas **não travou**: na lista a
 posição 4 piorou (5,3% de caveira para 1,8% de estrela) e o R5 caiu 0,013 nas duas pernas (teto
