@@ -10,6 +10,37 @@ export interface AbilityInfo {
 const VALVE_ABILITY_IMG_BASE = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities';
 
 export const HERO_ABILITIES_MAP: Record<number, AbilityInfo[]> = {
+  // 150: Bex & Bogg (2026-12-09). Slots pela ordem de `constants/hero_abilities` da OpenDota;
+  // os tipos (basica/ultimate) pelo datafeed da Valve. Ficam de fora o inato (Mouth of
+  // Madness), a skill do Aghanim's Scepter (Tendril from Beyond) e Engorge, segunda
+  // ultimate do herói: o mapa só tem Q/W/E/R, como nos outros heróis.
+  150: [
+    {
+      name: 'bex_cosmic_horrors',
+      displayName: 'Cosmic Horrors',
+      slot: 'Q',
+      imageUrl: `${VALVE_ABILITY_IMG_BASE}/bex_cosmic_horrors.png`,
+    },
+    {
+      name: 'bex_eldritch_grasp',
+      displayName: 'Eldritch Grasp',
+      slot: 'W',
+      imageUrl: `${VALVE_ABILITY_IMG_BASE}/bex_eldritch_grasp.png`,
+    },
+    {
+      name: 'bex_shriek',
+      displayName: 'Shriek of Shuggoth',
+      slot: 'E',
+      imageUrl: `${VALVE_ABILITY_IMG_BASE}/bex_shriek.png`,
+    },
+    {
+      name: 'bex_howling_mass',
+      displayName: 'The Howling Mass',
+      slot: 'R',
+      imageUrl: `${VALVE_ABILITY_IMG_BASE}/bex_howling_mass.png`,
+      isUltimate: true,
+    },
+  ],
   // 145: Kez
   145: [
     {

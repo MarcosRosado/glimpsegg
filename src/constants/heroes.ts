@@ -1263,6 +1263,16 @@ export const HEROES_MAP: Record<number, HeroMetadata> = {
     avatarUrl: `${VALVE_HERO_IMG_BASE}/kez.png`,
     iconUrl: `${VALVE_HERO_IMG_BASE}/icons/kez.png`,
   },
+  150: {
+    id: 150,
+    name: "npc_dota_hero_bex",
+    shortName: "bex",
+    displayName: "Bex & Bogg",
+    primaryAttr: "int",
+    roles: ["Carry", "Support"],
+    avatarUrl: `${VALVE_HERO_IMG_BASE}/bex.png`,
+    iconUrl: `${VALVE_HERO_IMG_BASE}/icons/bex.png`,
+  },
   155: {
     id: 155,
     name: "npc_dota_hero_largo",
@@ -1282,7 +1292,7 @@ export const HEROES_MAP: Record<number, HeroMetadata> = {
  * anos, e Largo (155) nunca ganhou o selo. Heroi novo: trocar o id aqui. Esvaziar o
  * conjunto quando o mais recente deixar de ser novidade.
  */
-export const NEW_HERO_IDS: ReadonlySet<number> = new Set([155]); // Largo
+export const NEW_HERO_IDS: ReadonlySet<number> = new Set([150]); // Bex & Bogg (2026-12-09)
 
 /**
  * Returns hero metadata by ID, with dynamic fallback for unmapped or new upcoming heroes.
