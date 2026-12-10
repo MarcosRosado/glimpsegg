@@ -100,6 +100,27 @@ parado).
 
 ## Agendamento (a rotina sozinha, todo dia das 17h00 às 20h57)
 
+> **Religado em 2026-12-10, só para partidas com Bex & Bogg** (decisão do dono: "ativar o
+> coletor de partidas buscando por partidas que contenham a bex"). Bex & Bogg (id 150) saiu em
+> 09/12 às 22:08 UTC, sem patch de jogo (segue 7.42a), e a build típica e os confrontos dele
+> dependem de partida colhida. A unidade ganhou `HERO_FILTER=150` (vira `--hero 150` no
+> coletor) e `GABARITO_UNTIL=2026-12-17`; `daemon-reload` e `enable --now`, primeiro disparo em
+> 10/12 às 17h00. O cursor da 7.42a voltou ao topo, como em 28/11: era 9112026150, abaixo do
+> lançamento, e a trilha só desce (cópia do índice em
+> `.gabarito/pairs/index-antes-do-topo-2026-12-10.json`). Duas rodadas de prova no mesmo dia
+> (`--limit`, reserva 2.500) gravaram 30 partidas de volume, todas ranqueadas, de 7.42a, com o
+> Bex e com `purchase_log`.
+>
+> O que o filtro muda: o volume colhido nesta janela é **só de partidas com o Bex** (ele estava
+> em cerca de metade das ranqueadas no dia do lançamento, 46.806 de 92.218 no explorer), e esse
+> volume entra nas medidas do log diário (benchmarks próprios, régua do Glint). No modo
+> `--hero`, partida que a STRATZ ainda não parseou vira volume em vez de ser descartada: na
+> primeira prova, no topo da lista, 64 de 74 partidas com o Bex caíam em `stratz_sem_parse`.
+> Quando a trilha descer abaixo do lançamento, o coletor para depois de três páginas sem o
+> herói; para seguir colhendo, voltar o cursor ao topo de novo (apagar `cursors["7.42a"]` do
+> `index.json`, com o coletor parado). Desligar o filtro é tirar a linha `HERO_FILTER` da
+> unidade.
+
 > **Desligado de novo em 2026-12-02** (decisão do dono, com a v5.3 dentro da regra):
 > `systemctl --user disable --now glimpsegg-gabarito.timer`. Os logs de 30/11 (2.393 partidas) e
 > de 01/12 (4.601, acumulado) passaram os quatro itens de "v5.3: regra para ficar"; no de 01/12 a

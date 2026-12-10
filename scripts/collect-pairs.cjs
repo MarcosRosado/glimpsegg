@@ -19,7 +19,19 @@
  *   node scripts/collect-pairs.cjs --no-volume             so pares; celula cheia é pulada sem custo
  *   node scripts/collect-pairs.cjs --reserve 1500          para quando o saldo do dia chegar em 1.500
  *                                                          (é como `collect-daily.sh` deixa a cota do app)
+ *   node scripts/collect-pairs.cjs --hero 150              so partidas com o heroi 150 (Bex & Bogg)
  *   node scripts/collect-pairs.cjs --status                tabelas de estrato, sem rede
+ *
+ * HEROI (`--hero <id>`). Para colher partidas de um heroi novo (Bex & Bogg, 2026-12-10). A
+ * pagina de `/parsedMatches` so traz ids, entao o filtro sai de UMA consulta ao `public_matches`
+ * do explorer por pagina, ANTES de pagar `matches/{id}`: partida sem o heroi (ou fora do
+ * `public_matches`, ou fora do All Pick ranqueado) é pulada sem custo, com o cursor andando por
+ * cima dela. Partida com o heroi que a STRATZ ainda nao parseou vira volume so-OpenDota em vez
+ * de ser descartada: é a metade que a build e os confrontos usam. Explorer fora do ar
+ * PARA a execucao sem avancar o cursor — seguir sem filtro gastaria a cota em partida que nao
+ * foi pedida. Tres paginas seguidas sem o heroi tambem param: a trilha desceu abaixo do
+ * lancamento dele, e o que resta é voltar o cursor ao topo, a mao (docs/COLETA-GABARITO.md).
+ * O volume colhido assim é SO de partidas com o heroi: entra nas medidas do log diario.
  *
  * ESTRATOS. 5 faixas de ranque x 3 de duracao (< 25, 25–40, > 40 min), POR PATCH. Meta: 50
  * pares por celula; teto de 90. O teto é por patch porque o §5 do plano pede ajuste em 7.41
@@ -209,6 +221,29 @@ function acquireLock() {
   });
 }
 
+/**
+ * Ids da pagina em que o heroi jogou em All Pick ranqueado, pelo `public_matches` do explorer
+ * (uma chamada). Com o heroi em outro modo, `wrongMode`; partida que o explorer nao conhece,
+ * `unknown`. Erro sobe.
+ */
+async function heroMatchIds(ids, heroId) {
+  const sql = `select match_id, radiant_team, dire_team, lobby_type, game_mode from public_matches where match_id in (${ids.join(',')})`;
+  const res = await openDotaWithRetry('explorer?sql=' + encodeURIComponent(sql));
+  if (!res || !Array.isArray(res.rows)) throw new Error(`explorer sem linhas${res?.err ? ': ' + res.err : ''}`);
+  const known = new Set();
+  const withHero = new Set();
+  const wrongMode = new Set();
+  for (const r of res.rows) {
+    const id = Number(r.match_id);
+    known.add(id);
+    if (![...(r.radiant_team || []), ...(r.dire_team || [])].includes(heroId)) continue;
+    // So All Pick ranqueado, o mesmo corte de depois do fetch (abaixo), aqui sem custo.
+    if (r.lobby_type === 7 && r.game_mode === 22) withHero.add(id);
+    else wrongMode.add(id);
+  }
+  return { withHero, wrongMode, unknown: new Set(ids.filter((id) => !known.has(id))) };
+}
+
 const argValue = (flag) => {
   const i = process.argv.indexOf(flag);
   return i > -1 ? process.argv[i + 1] : undefined;
@@ -243,6 +278,11 @@ const argValue = (flag) => {
     process.exit(1);
   }
   const keepVolume = !process.argv.includes('--no-volume');
+  const heroFilter = argValue('--hero') !== undefined ? Number(argValue('--hero')) : null;
+  if (heroFilter !== null && !(Number.isSafeInteger(heroFilter) && heroFilter > 0)) {
+    console.log('uso: --hero <heroId>');
+    process.exit(1);
+  }
 
   const token = requireToken();
   acquireLock();
@@ -269,7 +309,7 @@ const argValue = (flag) => {
   const preflightId = Number(Object.keys(index.pairs)[0]) || 1;
   const probe = (await stratz(token, `query{ match(id:${preflightId}){ ${STRATZ_FIELDS} } }`))?.match;
   const pp = probe?.players?.[0];
-  console.log(`trilha ${lane} | cursor ${index.cursors[lane] ?? 'topo'} | volume ${keepVolume ? 'ligado' : 'desligado'}`);
+  console.log(`trilha ${lane} | cursor ${index.cursors[lane] ?? 'topo'} | volume ${keepVolume ? 'ligado' : 'desligado'}${heroFilter !== null ? ` | so partidas com o heroi ${heroFilter}` : ''}`);
   console.log(`consulta da STRATZ validada | partida de teste: ${probe ? 'respondeu' : 'nula (esperado sem par colhido)'}${pp ? ` | itens ${'item0Id' in pp ? 'ok' : 'AUSENTE'} | wards ${Array.isArray(pp.stats?.wards) ? 'ok' : 'nulo'} | imp ${typeof pp.imp}` : ''}`);
 
   let stop = false;
@@ -305,6 +345,7 @@ const argValue = (flag) => {
 
   let lastPageAt = 0;
   let wrongPatchPages = 0;
+  let pagesWithoutHero = 0;
   while (!stop && budgetLeft() && added < limit) {
     const c = counts(index);
     const allFull = RANK_BANDS.every(([r]) => DURATION_BANDS.every(([d]) => (c[cellKey(lane, r, d)] || 0) >= CELL_CAP));
@@ -360,24 +401,62 @@ const argValue = (flag) => {
       }
     }
 
+    // Filtro de heroi, antes de qualquer chamada paga por partida (ver HEROI no topo).
+    let withHero = null;
+    let heroUnknown = null;
+    let heroWrongMode = null;
+    if (heroFilter !== null) {
+      try {
+        const ids = page.map((m) => m.match_id).filter((n) => Number.isSafeInteger(n));
+        const r = await heroMatchIds(ids, heroFilter);
+        await sleep(OD_INTERVAL_MS);
+        withHero = r.withHero;
+        heroUnknown = r.unknown;
+        heroWrongMode = r.wrongMode;
+      } catch (e) {
+        console.log(`filtro de heroi indisponivel (${e.message}): parando sem avancar o cursor.`);
+        break;
+      }
+      pagesWithoutHero = withHero.size + heroWrongMode.size === 0 ? pagesWithoutHero + 1 : 0;
+      if (pagesWithoutHero >= 3) {
+        console.log(`tres paginas seguidas sem o heroi ${heroFilter}: a trilha ${lane} desceu abaixo do lancamento dele. Para colher mais, volte o cursor ao topo (docs/COLETA-GABARITO.md).`);
+        break;
+      }
+    }
+
     for (const { match_id: id } of page) {
       if (stop || !budgetLeft() || added >= limit) break;
       index.cursors[lane] = id;
       if (index.pairs[id] || index.volume[id]) continue;
       index.seen += 1;
+      if (withHero && !withHero.has(Number(id))) {
+        skip(heroUnknown.has(Number(id)) ? 'heroi_sem_dado' : heroWrongMode.has(Number(id)) ? 'modo' : 'sem_heroi');
+        continue;
+      }
       let wantPair = true;
       if (triage) {
         const t = triage.get(Number(id));
-        if (!t || !t.parsedDateTime) { skip('stratz_sem_parse'); continue; }
-        if (t.lobbyType !== 'RANKED' || t.gameMode !== 'ALL_PICK_RANKED') { skip('modo'); continue; }
-        if (patchOfStart(t.startDateTime) !== lane) { skip('outro_patch'); continue; }
-        // `actualRank` da STRATZ fica a poucos pontos da media de `rank_tier` (medido nos 15
-        // primeiros pares: diferenca maxima de 3). Serve para decidir par ou volume antes de
-        // pagar; o estrato GRAVADO continua saindo da OpenDota, abaixo.
-        const approx = typeof t.actualRank === 'number' ? strata(t.actualRank, t.durationSeconds) : null;
-        if (approx && (counts(index)[cellKey(lane, approx.rank, approx.dur)] || 0) >= CELL_CAP) {
-          if (!keepVolume) { skip('celula_cheia'); continue; }
+        if (!t || !t.parsedDateTime) {
+          // Com --hero, partida que a STRATZ ainda nao parseou vale como volume so-OpenDota: o
+          // modo ja foi conferido no explorer e o patch sai da OpenDota, abaixo. Na prova de
+          // 2026-12-10, no topo da lista, 64 de 74 partidas com Bex caiam aqui (atraso da STRATZ).
+          if (heroFilter === null || !keepVolume) { skip('stratz_sem_parse'); continue; }
           wantPair = false;
+        } else if (t.lobbyType !== 'RANKED' || t.gameMode !== 'ALL_PICK_RANKED') {
+          skip('modo');
+          continue;
+        } else if (patchOfStart(t.startDateTime) !== lane) {
+          skip('outro_patch');
+          continue;
+        } else {
+          // `actualRank` da STRATZ fica a poucos pontos da media de `rank_tier` (medido nos 15
+          // primeiros pares: diferenca maxima de 3). Serve para decidir par ou volume antes de
+          // pagar; o estrato GRAVADO continua saindo da OpenDota, abaixo.
+          const approx = typeof t.actualRank === 'number' ? strata(t.actualRank, t.durationSeconds) : null;
+          if (approx && (counts(index)[cellKey(lane, approx.rank, approx.dur)] || 0) >= CELL_CAP) {
+            if (!keepVolume) { skip('celula_cheia'); continue; }
+            wantPair = false;
+          }
         }
       }
       try {

@@ -10,6 +10,9 @@
 #   UNTIL_TIME=20:57            hora local em que a coleta tem de PARAR (opcional)
 #   APP_RESERVE=500             saldo do dia que a coleta deixa para o app (padrao 150,
 #                               o minimo do coletor)
+#   HERO_FILTER=150             so partidas com este heroi (opcional; `--hero` do coletor).
+#                               Desde 2026-12-10, 150 (Bex & Bogg), para a build e os
+#                               confrontos dele: o volume do dia vira so partidas com ele
 #
 # UNTIL_TIME existe para a rotina rodar no fim do dia e gastar so a SOBRA da cota: a OpenDota
 # zera o contador a meia-noite UTC (21h de Brasilia), e coleta que passasse disso comecaria a
@@ -68,8 +71,10 @@ fi
 # Segundos ate o fim da janela, nunca negativo.
 secs_left() { local s=$(( END - $(date +%s) )); [ "$s" -gt 0 ] && echo "$s" || echo 0; }
 REST_S=$(secs_left)
-echo "--- trilha 7.42a (ate $(( REST_S / 60 )) min, ate o saldo do dia chegar em ${APP_RESERVE:-150}) ---"
-[ "$REST_S" -gt 0 ] && timeout -s INT -k 60 "${REST_S}s" node scripts/collect-pairs.cjs --lane 7.42a --reserve "${APP_RESERVE:-150}"
+HERO_ARGS=()
+[ -n "${HERO_FILTER:-}" ] && HERO_ARGS=(--hero "$HERO_FILTER")
+echo "--- trilha 7.42a (ate $(( REST_S / 60 )) min, ate o saldo do dia chegar em ${APP_RESERVE:-150}${HERO_FILTER:+, so partidas com o heroi $HERO_FILTER}) ---"
+[ "$REST_S" -gt 0 ] && timeout -s INT -k 60 "${REST_S}s" node scripts/collect-pairs.cjs --lane 7.42a --reserve "${APP_RESERVE:-150}" "${HERO_ARGS[@]}"
 echo "--- aceite da Fase 1 ---"
 node scripts/accept-phase1.cjs | sed -n '/^POR FAIXA/,/^acertos/p;/^VEREDITO/,$p'
 echo "--- criterio de corte ---"
