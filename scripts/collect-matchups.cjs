@@ -117,7 +117,10 @@ async function query(sql) {
     }
     if (res.status === 429) { await new Promise((r) => setTimeout(r, 30000)); continue; }
     const body = await res.json().catch(() => null);
-    if (body && Array.isArray(body.rows)) return body.rows;
+    // O timeout do explorer volta como HTTP 400 com `{ err, rows: [] }`: `rows` vazio aí não é
+    // "acabaram as partidas". Em 2026-12-11 esse corpo encerrou a paginação na 1ª página e
+    // regravou a tabela do app vazia.
+    if (body && !body.err && Array.isArray(body.rows)) return body.rows;
     const err = body && body.err ? body.err : `HTTP ${res.status}`;
     console.error(`  explorer falhou (${err}), tentativa ${attempt + 1}`);
     await new Promise((r) => setTimeout(r, 5000 * (attempt + 1)));
@@ -182,6 +185,8 @@ async function main() {
       if (reachedStart) break;
     }
     if (!reachedStart) console.warn(`  ATENÇÃO: parou em ${calls} chamadas sem chegar à virada do patch; a janela é parcial`);
+    // Nada usado: não regrava nem o agregado nem a tabela do app (seriam trocados por vazio).
+    if (used === 0) throw new Error('nenhuma partida usada; tabelas anteriores mantidas');
     raw = {
       meta: {
         patch: PATCH, patchStart, generatedAt: new Date().toISOString(), calls, seen, used, complete: reachedStart,
