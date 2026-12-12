@@ -13,10 +13,10 @@ import type { MatchDetails, MatchPlayer } from '../types/dota';
  * As tabelas são GERADAS e não se editam à mão:
  *  - `src/data/matchups.json` por `scripts/collect-matchups.cjs`, de `public_matches` da
  *    OpenDota (ranqueada, All Draft, 10 min ou mais), POR FAIXA DE RANQUE. No app.
- *  - `.gabarito/items/<patch>.json` por `scripts/build-item-table.cjs`, das partidas parseadas
- *    da coleta, TODAS AS FAIXAS juntas. FORA do app: não passou no aceite de 2026-11-30
- *    (`scripts/accept-item-builds.cjs`), e a build segue escondida. O caminho de leitura fica
- *    aqui, testado, para o dia em que passar.
+ *  - `src/data/itemBuilds.json` por `scripts/build-item-table.cjs --app`, das partidas
+ *    parseadas da coleta, TODAS AS FAIXAS juntas. Não passou no aceite por metades
+ *    (`scripts/accept-item-builds.cjs`) e está no app "em teste", por decisão do dono
+ *    (2026-11-30); o aceite roda de novo a cada `npm run meta:refresh`.
  *
  * Tudo aqui é puro: recebe a tabela já carregada e devolve as linhas no formato que o motor
  * já lia. Quem carrega é `hooks/useMetaTables.ts`, sob demanda.
