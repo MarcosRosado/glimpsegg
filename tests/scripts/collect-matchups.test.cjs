@@ -1,5 +1,5 @@
 // `.cjs` com `globals: true`: describe/it/expect vem do ambiente (ver tests/CLAUDE.md).
-const { bracketIndex, usableRow, addMatch, emptyAgg, toAppTable } = require('../../scripts/collect-matchups.cjs');
+const { bracketIndex, usableRow, addMatch, emptyAgg, toAppTable, aggFromAppTable } = require('../../scripts/collect-matchups.cjs');
 
 const row = (over = {}) => ({
   match_id: 10,
@@ -77,5 +77,29 @@ describe('addMatch — o agregado', () => {
     const t = toAppTable(agg, { patch: '7.42a', patchStart: 1, fromStart: 1, toStart: 2, fromMatchId: 10, toMatchId: 10, generatedAt: 'x' });
     expect(t.matchesAll).toBe(1);
     expect(t.pairs[1][6]).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+});
+
+describe('aggFromAppTable — semear a coleta com a tabela do app', () => {
+  it('a tabela do app sai igual depois da ida e volta', () => {
+    const agg = emptyAgg();
+    addMatch(agg, row());
+    addMatch(agg, row({ match_id: 11, avg_rank_tier: 75, radiant_win: false }));
+    addMatch(agg, row({ match_id: 12, avg_rank_tier: null }));
+    const meta = { patch: '7.42a', patchStart: 1, fromStart: 1, toStart: 2, fromMatchId: 10, toMatchId: 12, generatedAt: 'x' };
+    const t = toAppTable(agg, meta);
+    expect(toAppTable(aggFromAppTable(t), meta)).toEqual(t);
+  });
+  it('somar partida nova à semeadura dá o mesmo que colher tudo de uma vez', () => {
+    const all = emptyAgg();
+    const old = emptyAgg();
+    const a = row({ match_id: 10 });
+    const b = row({ match_id: 20, avg_rank_tier: 33, radiant_win: false, radiant_team: [1, 2, 3, 4, 11] });
+    addMatch(all, a); addMatch(all, b);
+    addMatch(old, a);
+    const meta = { patch: '7.42a', patchStart: 1, fromStart: 1, toStart: 2, fromMatchId: 10, toMatchId: 20, generatedAt: 'x' };
+    const seeded = aggFromAppTable(toAppTable(old, meta));
+    addMatch(seeded, b);
+    expect(toAppTable(seeded, meta)).toEqual(toAppTable(all, meta));
   });
 });
