@@ -102,8 +102,17 @@ meta de outro patch. Depois de um ou dois dias de patch novo (de letra também),
 release** no meio do patch:
 
 ```bash
-PATCH=<patch> npm run meta:refresh   # ~60 chamadas ao explorer (reserva 500 do dia) + build offline + aceite
+PATCH=<patch> npm run meta:refresh   # explorer (10 de cota por chamada, reserva 500) + build offline + aceite
 ```
+
+**Os confrontos custam caro e o patch longo não fecha numa noite.** Cada chamada ao explorer
+desconta 10 do saldo do dia (3.000), e cada página de 20.000 partidas cobre ~1,5 h de jogo:
+um ou dois dias de patch cabem, 17 dias não. O coletor retoma (`.gabarito/matchups/<patch>.partial.json`,
+saída 2 enquanto a janela não fecha, tabela do app intocada) — rodar de novo depois da virada
+da cota (21h). No meio do patch, `node scripts/collect-matchups.cjs --patch <patch> --seed-app --gap 30`
+parte da tabela commitada e só colhe o que veio depois dela; o `meta:refresh` sozinho repagina
+o patch inteiro. Em 2026-12-11 o explorer dava timeout em páginas de 40.000 e o banco dele
+caiu três vezes na mesma noite: não insistir, retomar no dia seguinte.
 
 A build nova depende da coleta diária ter partidas do patch novo: nos primeiros dias, poucas
 células passam de 150 jogadores e a build quase não aparece. Isso é o esperado.
