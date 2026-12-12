@@ -25,9 +25,14 @@
  *  - `src/data/matchups.json`: a tabela que o app embarca, regravada inteira a cada execução
  *    (derivada — não editar à mão). Formato no cabeçalho de `src/utils/matchupTable.ts`.
  *
- * CUSTO. Uma chamada ao explorer por página (`--page`, padrão 40.000 linhas ranqueadas). Uma
- * semana de patch dá ~70 chamadas; o limite sem chave é 3.000 por dia, dividido com a coleta
- * diária. `--max-calls` corta antes.
+ * CUSTO. Uma chamada ao explorer por página (`--page`, padrão 40.000 linhas ranqueadas), e
+ * cada chamada ao explorer desconta **10** do saldo do dia, não 1 (medido em 2026-12-11: 2.475
+ * → 2.465 numa consulta só, falhada inclusive). Os ~6 dias de 7.42a de 2026-11-30 couberam em
+ * 56 páginas; em 2026-12-11, com ~17 dias, páginas de 40.000 davam timeout no explorer, as de
+ * 20.000 cobriam ~1,5 h de partidas cada, e o patch inteiro pediria ~300 páginas (~3.000 de
+ * saldo, mais que um dia). Como a tabela só é gravada no fim, patch longo não fecha numa
+ * execução. O limite sem chave é 3.000 por dia, dividido com a coleta diária. `--max-calls`
+ * corta antes.
  *
  * Uso: node scripts/collect-matchups.cjs [--patch 7.42a] [--page 40000] [--max-calls 200]
  *      node scripts/collect-matchups.cjs --emit-only     (regrava a tabela do app do agregado)
@@ -111,7 +116,10 @@ const DAY_RESERVE = Number(arg('--reserve', 500));
 async function query(sql) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const res = await fetch(EXPLORER + encodeURIComponent(sql));
-    const left = Number(res.headers.get('x-rate-limit-remaining-day'));
+    // Resposta de erro da Cloudflare (521, 503) vem sem o cabeçalho, e `Number(null)` é 0: sem
+    // esta guarda, a primeira queda da OpenDota parava a coleta como "saldo do dia em 0".
+    const leftHeader = res.headers.get('x-rate-limit-remaining-day');
+    const left = leftHeader == null ? NaN : Number(leftHeader);
     if (Number.isFinite(left) && left < DAY_RESERVE) {
       throw new Error(`saldo do dia da OpenDota em ${left} (reserva ${DAY_RESERVE}); retomar depois da virada da cota`);
     }
@@ -199,6 +207,9 @@ async function main() {
   }
 
   const { agg, meta } = raw;
+  // Vale também para `--emit-only`: um agregado vazio em disco (o da falha de 2026-12-11) não
+  // pode virar a tabela do app.
+  if (!(agg.matches[4] > 0)) throw new Error('agregado sem partida; tabela do app mantida');
   fs.mkdirSync(path.dirname(appPath), { recursive: true });
   fs.writeFileSync(appPath, JSON.stringify(toAppTable(agg, meta)) + '\n');
 

@@ -5,7 +5,9 @@
 #   npm run meta:refresh                 # patch padrão dos scripts (hoje 7.42a)
 #   PATCH=7.42b npm run meta:refresh     # patch novo: virada em scripts/lib/patches.cjs antes
 #
-# - Confrontos: ~60 chamadas ao explorer da OpenDota (para com saldo do dia abaixo de 500).
+# - Confrontos: uma chamada ao explorer da OpenDota por página, e cada uma custa 10 do saldo do
+#   dia (para com saldo abaixo de 500). Fechou em 56 páginas com 6 dias de patch (2026-11-30);
+#   com 17 dias (2026-12-11) não fecha numa execução — ver o cabeçalho de collect-matchups.cjs.
 # - Build: offline, sobre a coleta em .gabarito/matches/ (a rotina diária a faz crescer).
 # - Aceite da build: só relata. A build está no app por decisão do dono, rotulada "em teste";
 #   o resultado vai para .gabarito/logs/meta-refresh-<data>.log.
