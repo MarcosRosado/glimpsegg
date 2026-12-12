@@ -46,7 +46,7 @@
  * "todas" de herói e de par e a vitória do Radiant da parte semeada não voltam da tabela do app
  * (ver `aggFromAppTable`); nenhuma das duas sai na tabela nova.
  *
- * Uso: node scripts/collect-matchups.cjs [--patch 7.42a] [--page 20000] [--max-calls 200] [--reserve 500]
+ * Uso: node scripts/collect-matchups.cjs [--patch 7.42a] [--page 20000] [--max-calls 200] [--reserve 500] [--gap 10]
  *      node scripts/collect-matchups.cjs --seed-app      (só acima da tabela commitada; retoma)
  *      node scripts/collect-matchups.cjs --restart       (descarta o ponto de retomada)
  *      node scripts/collect-matchups.cjs --emit-only     (regrava a tabela do app do agregado)
@@ -133,8 +133,11 @@ const MIN_PAGE = 10000;
 /**
  * Intervalo mínimo entre chamadas. O explorer desconta 10 do saldo do MINUTO também (o 429 da
  * rotina de 2026-12-11 mostrava "saldo minuto -9"), e o minuto tem 60: seis chamadas por minuto.
+ * `--gap <s>` alarga. Em 2026-12-11 o banco do explorer caiu três vezes depois de ~20 páginas
+ * seguidas (521/522, "the database system is not yet accepting connections"); não dá para saber
+ * se a carga era nossa, mas o intervalo maior não custa cota.
  */
-const CALL_GAP_MS = 10500;
+const CALL_GAP_MS = Math.max(10500, Number(arg('--gap', 10)) * 1000);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let lastCallAt = 0;
