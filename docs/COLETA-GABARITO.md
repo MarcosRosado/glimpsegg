@@ -125,6 +125,11 @@ parado).
 > tudo em disco), antes de contar a fatia por posição do Bex & Bogg no Glint. Desde então as duas
 > seções do Glint no log leem só o que foi colhido a partir de 14/12, e a primeira traz a regra
 > para a fatia ficar (`measure-glint.cjs --hero 150`, a partir de 300 linhas do Bex com posição).
+> No mesmo dia o **cursor da 7.42a voltou ao topo** de novo (cópia do índice em
+> `.gabarito/pairs/index-antes-do-topo-2026-12-13.json`): estava em 9131199393, uma partida de
+> 22:54 UTC de 09/12, a ~46 minutos do lançamento. Descendo dali, a coleta de 14/12 pararia em
+> poucas dezenas de partidas, e a regra não chegaria às 300 linhas. Do topo, ela colhe partidas
+> da semana seguinte, que é o que a regra quer testar (meta de lançamento envelhecendo).
 
 > **Desligado de novo em 2026-12-02** (decisão do dono, com a v5.3 dentro da regra):
 > `systemctl --user disable --now glimpsegg-gabarito.timer`. Os logs de 30/11 (2.393 partidas) e
