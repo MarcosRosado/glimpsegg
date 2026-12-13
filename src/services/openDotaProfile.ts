@@ -47,6 +47,7 @@ import {
   GLINT_THRESHOLDS,
   computeGlintDetailed,
   glintPercentilesFromRaw,
+  isUsableBenchmarkTable,
   type HeroBenchmarkTable,
 } from '../utils/glint';
 import { openDotaGet } from './opendota';
@@ -423,16 +424,22 @@ export function mapOpenDotaProfile(
   };
 }
 
-/** Tabela de percentis de um heroi, com cache de 7 dias por patch. `null` em falha. */
+/**
+ * Tabela de percentis de um heroi, com cache de 7 dias por patch. `null` em falha e quando a
+ * tabela nao serve: heroi que a OpenDota ainda nao agregou vem com 200 e todo `value` null
+ * (`isUsableBenchmarkTable`). Essa resposta nao entra no cache — senao o heroi novo ficaria 7
+ * dias sem nota depois de a OpenDota juntar partidas — e uma gravada por versao anterior, que
+ * nao tinha a guarda, é ignorada na leitura.
+ */
 export async function fetchHeroBenchmarkTable(heroId: number): Promise<HeroBenchmarkTable | null> {
   const key = statsCacheKey(['od-benchmarks', heroId]);
   const cached = readStatsCache<HeroBenchmarkTable>(key);
-  if (cached) return cached;
+  if (isUsableBenchmarkTable(cached)) return cached;
   const res = await openDotaGet<any>(`benchmarks?hero_id=${heroId}`);
   const table = res?.result;
-  if (!table || typeof table !== 'object') return null;
+  if (!isUsableBenchmarkTable(table)) return null;
   writeStatsCache(key, table);
-  return table as HeroBenchmarkTable;
+  return table;
 }
 
 /** Tabelas de varios herois, poucas por vez: a OpenDota limita a 60 chamadas por minuto. */

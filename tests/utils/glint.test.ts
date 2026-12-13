@@ -15,10 +15,12 @@ import {
   glintPositionOf,
   glintRoleOf,
   percentileFromTable,
+  isUsableBenchmarkTable,
 } from '../../src/utils/glint';
 import { mapOpenDotaMatch } from '../../src/services/openDotaMatch';
 import matchFixture from '../../src/services/__fixtures__/match-parsed-opendota.json';
 import playerFixture from '../../src/services/__fixtures__/opendota-player.json';
+import noDataFixture from '../../src/services/__fixtures__/opendota-benchmarks-no-data.json';
 
 const raw = matchFixture as any;
 const tables = (playerFixture as any).benchmarks as Record<string, any>;
@@ -363,6 +365,27 @@ describe('percentil pela tabela publica (o caminho da lista de partidas)', () =>
     expect(a).not.toBeNull();
     expect(b).not.toBeNull();
     expect(Math.abs(a! - b!)).toBeLessThanOrEqual(5);
+  });
+
+  it('heroi sem dado na OpenDota (resposta real, todo `value` null) nao vira nota', () => {
+    // Antes da guarda, `null` entrava nas comparacoes como 0: todo percentil saia 0,995 (mortes
+    // 0,005) e esta linha dava Glint 71 sem dado nenhum por tras.
+    const empty = (noDataFixture as any).result;
+    expect(isUsableBenchmarkTable(empty)).toBe(false);
+    expect(percentileFromTable(empty.gold_per_min, 450)).toBeNull();
+    const stats = { durationSeconds: 2100, goldPerMinute: 450, experiencePerMinute: 600, kills: 5, deaths: 6, assists: 12, lastHits: 90, denies: 4, heroDamage: 18000 };
+    expect(glintPercentilesFromRaw(stats, empty)).toEqual({});
+    expect(computeGlint(glintPercentilesFromRaw(stats, empty), null, 2100)).toBeNull();
+  });
+
+  it('as tabelas reais da fixture servem; um ponto sem numero ja nao serve', () => {
+    for (const t of Object.values(tables)) expect(isUsableBenchmarkTable(t)).toBe(true);
+    const broken = { ...tables['82'], xp_per_min: tables['82'].xp_per_min.map((p: any, i: number) => (i === 3 ? { ...p, value: null } : p)) };
+    expect(isUsableBenchmarkTable(broken)).toBe(false);
+    expect(percentileFromTable(broken.xp_per_min, 500)).toBeNull();
+    expect(isUsableBenchmarkTable(null)).toBe(false);
+    const { gold_per_min: _drop, ...missing } = tables['82'];
+    expect(isUsableBenchmarkTable(missing)).toBe(false);
   });
 
   it('sem tabela ou sem duracao nao ha percentil, logo nao ha nota', () => {

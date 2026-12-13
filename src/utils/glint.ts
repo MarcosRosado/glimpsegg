@@ -400,6 +400,29 @@ export interface BenchmarkPoint {
 }
 export type HeroBenchmarkTable = Partial<Record<GlintMetric, BenchmarkPoint[]>>;
 
+/** Pontos de tabela que servem para interpolar: dois ou mais, todos com percentil e valor numericos. */
+function usablePoints(points: unknown): points is BenchmarkPoint[] {
+  return (
+    Array.isArray(points) &&
+    points.length >= 2 &&
+    points.every((p) => p && Number.isFinite(p.percentile) && Number.isFinite(p.value))
+  );
+}
+
+/**
+ * A tabela do heroi serve para o Glint: as oito metricas do modelo com pontos numericos.
+ *
+ * HEROI SEM DADO NAO VEM COMO ERRO. Para um heroi que a OpenDota ainda nao agregou (id
+ * inexistente, ou recem-lancado, como Bex & Bogg em 2026-12-09), `/benchmarks` responde 200 com
+ * a forma inteira e todo `value` null (fixture `opendota-benchmarks-no-data.json`). Antes desta
+ * guarda, `null` passava pelas comparacoes como 0, todo percentil saia 0,995 e a lista mostrava
+ * Glint 71 sem dado nenhum por tras — e a tabela ficava 7 dias no cache.
+ */
+export function isUsableBenchmarkTable(table: unknown): table is HeroBenchmarkTable {
+  if (!table || typeof table !== 'object') return false;
+  return GLINT_METRICS.every((m) => usablePoints((table as Record<string, unknown>)[m]));
+}
+
 /**
  * Percentil de um valor cru, por interpolacao linear na tabela publica do heroi. É como a
  * lista de partidas chega aos mesmos percentis que o detalhe recebe prontos: medido em 585
@@ -407,10 +430,11 @@ export type HeroBenchmarkTable = Partial<Record<GlintMetric, BenchmarkPoint[]>>;
  * nas oito metricas do modelo.
  *
  * Abaixo do primeiro ponto (percentil 0,1) interpola ate zero; acima do ultimo (0,99) fica
- * em 0,995. `null` se a tabela nao serve.
+ * em 0,995. `null` se a tabela nao serve (menos de dois pontos, ou algum ponto sem numero).
  */
 export function percentileFromTable(table: BenchmarkPoint[] | undefined, value: number): number | null {
-  if (!Array.isArray(table) || table.length < 2 || typeof value !== 'number' || !Number.isFinite(value)) return null;
+  // Ponto sem numero (heroi que a OpenDota ainda nao agregou) nao interpola: sem percentil, sem nota.
+  if (!usablePoints(table) || typeof value !== 'number' || !Number.isFinite(value)) return null;
   const first = table[0];
   if (value <= first.value) return first.value > 0 ? first.percentile * Math.max(0, value / first.value) : first.percentile;
   for (let i = 1; i < table.length; i++) {
