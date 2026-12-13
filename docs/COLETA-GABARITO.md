@@ -130,6 +130,14 @@ parado).
 > 22:54 UTC de 09/12, a ~46 minutos do lançamento. Descendo dali, a coleta de 14/12 pararia em
 > poucas dezenas de partidas, e a regra não chegaria às 300 linhas. Do topo, ela colhe partidas
 > da semana seguinte, que é o que a regra quer testar (meta de lançamento envelhecendo).
+>
+> **Última rodada em 14/12** (decisão do dono, 2026-12-13: "Se não for precisar mais pode
+> desativar a coleta"). A build da pos 1 do Bex não justifica seguir: ele quase não joga ali (1,7%
+> das linhas com posição). Falta só a medida da fatia, e uma rodada basta: cada dia de 10 a 13/12
+> trouxe de 400 a 1.500 partidas com o Bex, e a regra pede 300 linhas. A unidade ficou com
+> `GABARITO_UNTIL=2026-12-14`, e um timer transitório (`glimpsegg-gabarito-off`, 14/12 às 21h10)
+> roda `systemctl --user disable --now glimpsegg-gabarito.timer`. Se a máquina reiniciar antes,
+> o transitório some, mas a data de fim segura: depois dela a rotina só registra que parou.
 
 > **Desligado de novo em 2026-12-02** (decisão do dono, com a v5.3 dentro da regra):
 > `systemctl --user disable --now glimpsegg-gabarito.timer`. Os logs de 30/11 (2.393 partidas) e
