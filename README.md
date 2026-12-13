@@ -128,7 +128,7 @@ Glint = round( clamp( Σ s(h,k) · S_k( raw(r(k)) + o(k) ), 0, 100 ) )        k 
 ```
 
 `s(h,k)` is the share of hero `h`'s training rows in position `k` (`heroPositionShare` in
-[`src/utils/glint.ts`](src/utils/glint.ts), 127 heroes). When the match was analyzed, the list
+[`src/utils/glint.ts`](src/utils/glint.ts), 128 heroes). When the match was analyzed, the list
 also has its lane (`lane_role`: safe, mid, off), and `s(h,k)` is multiplied by how often position
 `k` plays that lane (`laneGivenPosition`) and normalized. That gets the exact position right in
 about 92% of the rows, against 67% for the hero share alone. A hero outside that table uses

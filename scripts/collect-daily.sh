@@ -113,8 +113,12 @@ node scripts/measure-glint.cjs --model .gabarito/glint-candidate-2026-11-24-v5.1
 # para a v5.3 FICAR compara uma com a outra (docs/PROPOSTA-REGUA-GLINT.md, "v5.3: regra para
 # ficar"). O fim de cada uma traz as caudas por posicao (% de caveira / % de estrela).
 # Trocou o modelo do app? Novo congelamento antes, e estas linhas mudam junto.
-echo "--- Glint no ar (v5.3) em 7.42a, depois do quinto congelamento ---"
-node scripts/measure-glint.cjs --patch 7.42a --seen .gabarito/glint-seen-2026-11-21.json,.gabarito/glint-seen-2026-11-22.json,.gabarito/glint-seen-2026-11-24.json,.gabarito/glint-seen-2026-11-28.json,.gabarito/glint-seen-2026-11-29.json
-echo "--- v5.1 (a volta, se a v5.3 falhar) nas mesmas partidas ---"
-node scripts/measure-glint.cjs --model .gabarito/glint-candidate-2026-11-24-v5.1.json --patch 7.42a --seen .gabarito/glint-seen-2026-11-21.json,.gabarito/glint-seen-2026-11-22.json,.gabarito/glint-seen-2026-11-24.json,.gabarito/glint-seen-2026-11-28.json,.gabarito/glint-seen-2026-11-29.json
+# Desde 2026-12-13 o GLINT_MODEL tem a fatia por posicao do Bex & Bogg (id 150), contada sobre o
+# SEXTO congelamento: as duas secoes leem so 7.42a colhida depois dele (a partir de 14/12), e a
+# primeira traz a regra para a fatia ficar (`--hero 150`; docs/PROPOSTA-REGUA-GLINT.md, "Bex & Bogg
+# na fatia por posicao"). A v5.3 ja ficou (log de 2026-11-30); fora o Bex, a nota é a mesma.
+echo "--- Glint no ar (v5.3 + fatia do Bex) em 7.42a, depois do sexto congelamento ---"
+node scripts/measure-glint.cjs --patch 7.42a --hero 150 --seen .gabarito/glint-seen-2026-11-21.json,.gabarito/glint-seen-2026-11-22.json,.gabarito/glint-seen-2026-11-24.json,.gabarito/glint-seen-2026-11-28.json,.gabarito/glint-seen-2026-11-29.json,.gabarito/glint-seen-2026-12-13.json
+echo "--- v5.1 nas mesmas partidas (para o registro) ---"
+node scripts/measure-glint.cjs --model .gabarito/glint-candidate-2026-11-24-v5.1.json --patch 7.42a --seen .gabarito/glint-seen-2026-11-21.json,.gabarito/glint-seen-2026-11-22.json,.gabarito/glint-seen-2026-11-24.json,.gabarito/glint-seen-2026-11-28.json,.gabarito/glint-seen-2026-11-29.json,.gabarito/glint-seen-2026-12-13.json
 echo "=== $(date '+%F %T %z') — fim ==="

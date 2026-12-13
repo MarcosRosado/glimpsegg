@@ -127,7 +127,7 @@ Glint = round( clamp( Σ s(h,k) · S_k( raw(r(k)) + o(k) ), 0, 100 ) )        k 
 ```
 
 `s(h,k)` é a fatia das linhas de treino do herói `h` na posição `k` (`heroPositionShare` em
-[`src/utils/glint.ts`](src/utils/glint.ts), 127 heróis). Quando a partida foi analisada, a lista
+[`src/utils/glint.ts`](src/utils/glint.ts), 128 heróis). Quando a partida foi analisada, a lista
 também traz a lane dela (`lane_role`: safe, mid, off), e `s(h,k)` é multiplicada pela frequência
 com que a posição `k` joga naquela lane (`laneGivenPosition`) e normalizada. Assim a posição
 exata sai certa em cerca de 92% das linhas, contra 67% da fatia do herói sozinha. Herói fora

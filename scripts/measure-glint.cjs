@@ -7,6 +7,8 @@
  *   ... --model <bloco.json>   mede um CANDIDATO (pesos de `fit-glint-experimental.cjs --target
  *                              contrib --json`) com a funcao do app, no lugar do GLINT_MODEL
  *   ... --patch 7.42a          so o patch de letra (a OpenDota da `patch` 61 as duas; ver lib/patches.cjs)
+ *   ... --hero 150             tambem a regra da fatia por posicao de UM heroi (docs/PROPOSTA-REGUA-GLINT.md,
+ *                              "Bex & Bogg na fatia por posicao"): historico com e sem a fatia contra o detalhe
  *   ... --seen a.json,b.json   listas congeladas (padrao, desde a v5.1 no app: as tres, 2026-11-21, -22 e -24).
  *                              O oficial exclui a UNIAO delas; o --explore le so a PRIMEIRA
  *
@@ -66,11 +68,15 @@ const argAfter = (flag) => { const i = process.argv.indexOf(flag); return i > 0 
 // partidas em que o ajuste fino foi feito.
 // Desde 2026-11-29 (v5.3 no app, ajustada sobre o quinto congelamento) o padrao sao as CINCO
 // listas: sem elas o oficial incluiria as partidas em que a escala e a rota foram ajustadas.
+// Desde 2026-12-13 (fatia do Bex & Bogg contada sobre o sexto congelamento) o padrao sao as SEIS.
 const SEEN_FILES = argAfter('--seen')
   ? argAfter('--seen').split(',').map((f) => path.resolve(f))
-  : ['glint-seen-2026-11-21.json', 'glint-seen-2026-11-22.json', 'glint-seen-2026-11-24.json', 'glint-seen-2026-11-28.json', 'glint-seen-2026-11-29.json'].map((f) => path.join(ROOT, f));
+  : ['glint-seen-2026-11-21.json', 'glint-seen-2026-11-22.json', 'glint-seen-2026-11-24.json', 'glint-seen-2026-11-28.json', 'glint-seen-2026-11-29.json', 'glint-seen-2026-12-13.json'].map((f) => path.join(ROOT, f));
 const SEEN_FILE = SEEN_FILES[SEEN_FILES.length - 1];
 const MODEL_ARG = argAfter('--model');
+// `--hero <id>`: a regra da fatia por posicao de um heroi so. Minimo de linhas do heroi com posicao.
+const HERO_ARG = argAfter('--hero') ? Number(argAfter('--hero')) : null;
+const HERO_MIN_RULE_ROWS = 300;
 // `--patch 7.42a` restringe o conjunto oficial ao patch de letra. A OpenDota da `patch` 61 a 7.42 e
 // a 7.42a; sem o filtro, as duas entram juntas como "7.42". O de letra sai da hora de inicio
 // (`lib/patches.cjs`, com folga de 2 h depois da noticia da Steam).
@@ -144,6 +150,36 @@ function bootCI(teams, diff) {
   return [q(means, 0.025), q(means, 0.975)];
 }
 
+/**
+ * A regra da fatia por posicao de um heroi so (docs/PROPOSTA-REGUA-GLINT.md, "Bex & Bogg na fatia
+ * por posicao: regra para ficar", escrita antes da coleta). Mesmas linhas, o modelo medido com e
+ * sem a fatia do heroi, contra o detalhe: (1) media de |historico com rota - detalhe| menor com a
+ * fatia; (2) |mediana do historico com rota - mediana do detalhe| <= 2; (3) r >= 0,95 entre os dois.
+ */
+function heroShareRule(G, MODEL, hero, rows) {
+  console.log(`\nFATIA POR POSICAO DO HEROI ${hero} (regra para ficar) | linhas com posicao ${rows.length}`);
+  if (!MODEL.heroPositionShare?.[hero]) { console.log('  o modelo medido nao tem fatia para este heroi: nada a comparar.'); return; }
+  if (rows.length < HERO_MIN_RULE_ROWS) { console.log(`  abaixo de ${HERO_MIN_RULE_ROWS} linhas: ainda nao ha medida.`); return; }
+  const { [hero]: _drop, ...rest } = MODEL.heroPositionShare;
+  const WITHOUT = { ...MODEL, heroPositionShare: rest };
+  const detail = rows.map((r) => G.computeGlint(r.pct, G.glintRoleOf(`POSITION_${r.pos}`), r.duration, MODEL, hero, r.pos));
+  const leg = (M, withLane) => {
+    const li = rows.map((r) => G.computeGlint(r.pct, null, r.duration, M, hero, undefined, withLane ? r.lane : undefined));
+    const d = li.map((v, i) => v - detail[i]);
+    return { li, meanAbs: d.reduce((a, v) => a + Math.abs(v), 0) / d.length, gap: med(li) - med(detail), p10: q(d, 0.1), p90: q(d, 0.9), r: corr(li, detail) };
+  };
+  const L = { 'com fatia': leg(MODEL, true), 'sem fatia': leg(WITHOUT, true), 'com fatia, sem rota': leg(MODEL, false), 'sem fatia, sem rota': leg(WITHOUT, false) };
+  console.log(`  detalhe: mediana ${med(detail)}`);
+  for (const [k, v] of Object.entries(L)) console.log(`  ${k.padEnd(20)} |historico - detalhe| media ${v.meanAbs.toFixed(2)} | p10 ${v.p10} p90 ${v.p90} | mediana historico - detalhe ${v.gap} | r ${v.r.toFixed(3)}`);
+  const ok = [
+    ['1. mais perto do detalhe', L['com fatia'].meanAbs < L['sem fatia'].meanAbs],
+    ['2. centro (<= 2)', Math.abs(L['com fatia'].gap) <= 2],
+    ['3. r >= 0,95 (larga o "~")', L['com fatia'].r >= 0.95],
+  ];
+  console.log(`  ${ok.map(([k, v]) => `${k} ${v ? 'PASSA' : 'FALHA'}`).join(' | ')} => ${ok.every(([, v]) => v) ? 'FICA' : 'SAI (o heroi volta aos pesos sem papel)'}`);
+  console.log('  (sem rota: so relatado)');
+}
+
 (async () => {
   const explore = process.argv.includes('--explore');
   const seenLists = [];
@@ -179,6 +215,8 @@ function bootCI(teams, diff) {
   }
 
   const matches = [];
+  // Linhas do heroi de `--hero`, com posicao e os oito percentis (nao depende da partida inteira valer).
+  const heroRows = [];
   for (const dir of ['pairs', 'matches']) {
     let names = [];
     try { names = fs.readdirSync(path.join(ROOT, dir)).filter((n) => n.endsWith('.json.gz')); } catch { continue; }
@@ -194,6 +232,13 @@ function bootCI(teams, diff) {
       const st = new Map((p.st?.players || []).map((x) => [x.playerSlot, x]));
       const ref = model && attributable(od) ? attribute(model.weights, od).contrib : null;
       const rows = [];
+      if (HERO_ARG) {
+        for (const o of od.players) {
+          if (o.hero_id !== HERO_ARG || !(o.position_est >= 1 && o.position_est <= 5)) continue;
+          if (PCT_KEYS.some((k) => typeof o.benchmarks?.[k]?.pct !== 'number')) continue;
+          heroRows.push({ pct: G.glintPercentilesFromMatch(o.benchmarks), pos: o.position_est, lane: o.lane_role, duration: od.duration });
+        }
+      }
       for (let i = 0; i < 10; i++) {
         const o = od.players[i];
         const x = PCT_KEYS.map((k) => o.benchmarks?.[k]?.pct);
@@ -233,6 +278,7 @@ function bootCI(teams, diff) {
   console.log(header);
   if (MODEL_ARG) console.log(`modelo medido: CANDIDATO ${path.basename(MODEL_ARG)} (nao o GLINT_MODEL do app)`);
   console.log(`partidas ${matches.length} | linhas ${matches.length * 10}`);
+  if (HERO_ARG) heroShareRule(G, MODEL, HERO_ARG, heroRows);
   if (!explore && matches.length < MIN_OFFICIAL) {
     console.log(`conjunto oficial abaixo de ${MIN_OFFICIAL} partidas: ainda nao ha medida. A coleta diaria vai enchendo; rode de novo depois.`);
     process.exit(0);

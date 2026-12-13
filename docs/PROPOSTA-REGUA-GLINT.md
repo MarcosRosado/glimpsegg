@@ -441,3 +441,38 @@ parseada), que fica fora da regra, saiu desigual — pos 2 com 1,9% de caveira p
 (2,4×) e pos 4 com 5,1% para 2,2% (2,3×). A rota é o que equilibra a pos 4; sem ela, a v5.3 repete a
 v5.2. Mexer nisso seria reajuste: sexto congelamento (com estas 2.393 partidas dentro) e decisão
 do dono.
+
+## Bex & Bogg na fatia por posição: regra para ficar (escrita em 2026-12-13, antes do sexto congelamento)
+
+Bex & Bogg (id 150) saiu em 09/12, depois do ajuste da `heroPositionShare` (só heróis com 100+
+linhas nas listas congeladas). Sem fatia, a nota do histórico dele usa os pesos sem papel, ignora a
+rota e sai sempre marcada como estimativa ("~"), mesmo na partida parseada. O diagnóstico de 13/12
+(4.226 linhas do Bex de 09 e 10/12, lidas — por isso entram no congelamento) deu, entre a nota do
+histórico com rota e a do detalhe na mesma linha, p10 −8 e p90 +6 no Bex, contra −2 e +1 nos outros
+heróis. O dono pediu o ajuste ("Pode fazer os ajustes e fazer o deploy depois").
+
+**O que muda, e só isso:** `heroPositionShare[150]`, contada por
+`fit-glint-experimental.cjs --hero-share 150` sobre o **sexto congelamento**
+(`.gabarito/glint-seen-2026-12-13.json`, tudo em disco em 13/12), com a mesma regra das outras
+fatias (fatia das linhas com `position_est` em cada posição, 100+ linhas). Pesos, deslocamentos,
+escala, `laneGivenPosition` e limiares ficam os da v5.3; a nota de todo outro herói não muda, e o
+script confere isso linha a linha.
+
+**Trava (no ajuste, partidas da lista com id % 5 === 0, linhas do Bex com posição; conferência,
+não medida):** média de |histórico com rota − detalhe| menor com a fatia do que sem ela, e
+|mediana do histórico com rota − mediana do detalhe| ≤ 2.
+
+**Ficar (medida em 7.42a fora dos seis congelamentos, colhida a partir de 14/12, linhas do Bex com
+posição, a partir de 300 linhas; `measure-glint.cjs --hero 150`):**
+
+1. **Mais perto do detalhe:** média de |histórico com rota − detalhe| menor com a fatia do que sem
+   ela, nas mesmas linhas.
+2. **Centro no lugar:** |mediana do histórico com rota − mediana do detalhe| ≤ 2.
+3. **Pode largar o "~":** histórico com rota × detalhe nas linhas do Bex com r ≥ 0,95 (o corte do
+   R8). Com a fatia, a partida parseada do Bex passa a ter base `LANE`, que não leva a marca de
+   estimativa — e é este item que sustenta isso para ele.
+
+O histórico **sem rota** (`glint-norota`) só é relatado, como na regra da v5.3. Passou: a fatia
+fica. Falhou qualquer item: a fatia sai (o Bex volta aos pesos sem papel e ao "~"), com nota de
+versão. Fatia de herói lançado há quatro dias é meta de lançamento; ela envelhece, e o próximo
+reajuste a conta de novo com o resto.

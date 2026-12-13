@@ -42,6 +42,11 @@
  *   entre 2,5% e 3,7% em toda posicao | pos 4 da lista 3,9% / 2,5% (v5.1: 3,0% / 1,0%)
  * A da v5.1 (log de 2026-11-28, 9.724 partidas): detalhe 0,533 | lista 0,478 | KDA 0,389.
  *
+ * HEROI NOVO (2026-12-13). Bex & Bogg (150) saiu depois do ajuste e ficava fora da
+ * `heroPositionShare`: na lista, pesos sem papel, sem a rota, sempre "estimativa". A fatia dele
+ * entrou sozinha (`--hero-share 150`, sexto congelamento, resto travado); a nota de todo outro
+ * heroi nao mudou. Regra para ficar em docs/PROPOSTA-REGUA-GLINT.md, medida pela rotina.
+ *
  * REFAZER. `node scripts/fit-glint-experimental.cjs --target contrib --json <arquivo>` gera um
  * reajuste completo; `--refine` so o ajuste fino sobre um candidato travado. Novo candidato so
  * entra aqui depois de passar na regua em partidas novas (novo congelamento antes de olhar).
@@ -132,7 +137,13 @@ export const GLINT_MODEL = {
   positionOffset: { 1: -0.98, 2: -3.29, 3: 1.65, 4: 0.32, 5: -0.05 },
   /** Somado aos pesos sem papel (heroi sem fatia). */
   anyOffset: -0.03,
-  /** `hero_id` -> fatia das linhas de treino em cada posicao, 1 a 5. */
+  /**
+   * `hero_id` -> fatia das linhas de treino em cada posicao, 1 a 5. O 150 (Bex & Bogg, lancado em
+   * 2026-12-09) entrou em 2026-12-13 por `fit-glint-experimental.cjs --hero-share 150`, sobre o
+   * sexto congelamento e com o resto da v5.3 travado (bloco
+   * `.gabarito/glint-candidate-2026-12-13-v5.3-bex.json`); a regra para ela ficar, escrita antes, esta
+   * em docs/PROPOSTA-REGUA-GLINT.md ("Bex & Bogg na fatia por posicao").
+   */
   heroPositionShare: {
     1: [0.938, 0.024, 0.021, 0.006, 0.011], 2: [0.009, 0.025, 0.933, 0.02, 0.013], 3: [0.008, 0.074, 0.008, 0.306, 0.603], 4: [0.683, 0.143, 0.124, 0.019, 0.031],
     5: [0.005, 0.022, 0.009, 0.206, 0.759], 6: [0.898, 0.06, 0.011, 0.019, 0.011], 7: [0.007, 0.432, 0.278, 0.231, 0.051], 8: [0.967, 0.016, 0.012, 0.002, 0.003],
@@ -165,7 +176,8 @@ export const GLINT_MODEL = {
     114: [0.495, 0.387, 0.031, 0.063, 0.024], 119: [0.015, 0.018, 0.01, 0.497, 0.46], 120: [0.008, 0.687, 0.293, 0.008, 0.004], 121: [0, 0.028, 0.002, 0.439, 0.531],
     123: [0, 0.011, 0.014, 0.58, 0.395], 126: [0.022, 0.863, 0.089, 0.022, 0.005], 128: [0.01, 0.264, 0.073, 0.397, 0.256], 129: [0.009, 0.038, 0.916, 0.029, 0.009],
     131: [0, 0.008, 0.008, 0.404, 0.581], 135: [0.007, 0.072, 0.867, 0.035, 0.02], 136: [0.044, 0.456, 0.195, 0.188, 0.118], 137: [0.003, 0.284, 0.677, 0.03, 0.006],
-    138: [0.593, 0.119, 0.034, 0.186, 0.068], 145: [0.569, 0.391, 0.036, 0.005, 0], 155: [0, 0.068, 0.49, 0.265, 0.177],
+    138: [0.593, 0.119, 0.034, 0.186, 0.068], 145: [0.569, 0.391, 0.036, 0.005, 0], 150: [0.017, 0.21, 0.115, 0.356, 0.302],
+    155: [0, 0.068, 0.49, 0.265, 0.177],
   },
 } as const;
 

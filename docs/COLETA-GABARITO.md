@@ -120,6 +120,11 @@ parado).
 > herói; para seguir colhendo, voltar o cursor ao topo de novo (apagar `cursors["7.42a"]` do
 > `index.json`, com o coletor parado). Desligar o filtro é tirar a linha `HERO_FILTER` da
 > unidade.
+>
+> **Sexto congelamento em 2026-12-13** (`.gabarito/glint-seen-2026-12-13.json`, 26.168 partidas,
+> tudo em disco), antes de contar a fatia por posição do Bex & Bogg no Glint. Desde então as duas
+> seções do Glint no log leem só o que foi colhido a partir de 14/12, e a primeira traz a regra
+> para a fatia ficar (`measure-glint.cjs --hero 150`, a partir de 300 linhas do Bex com posição).
 
 > **Desligado de novo em 2026-12-02** (decisão do dono, com a v5.3 dentro da regra):
 > `systemctl --user disable --now glimpsegg-gabarito.timer`. Os logs de 30/11 (2.393 partidas) e

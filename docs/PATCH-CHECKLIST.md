@@ -70,6 +70,15 @@ de `/constants/patch` da OpenDota.
 > Se pular: `getHero` devolve `Hero #<id>` com ícone `unknown.png`, e `getHeroAbilities` monta um
 > Q/W/E/R genérico pelo `shortName`. A tela abre; os nomes é que estão errados.
 
+**Depois, quando houver partidas (uns dias): a fatia do Glint.** Herói fora da `heroPositionShare`
+(`src/utils/glint.ts`) tem nota na lista pelos pesos sem papel, sem a rota, e sempre marcada como
+estimativa. Com 100+ linhas dele colhidas (coleta com `HERO_FILTER=<id>`, ver
+[COLETA-GABARITO.md](COLETA-GABARITO.md)): escrever a regra para ficar, novo congelamento, então
+`node scripts/fit-glint-experimental.cjs --hero-share <id> --seen <lista nova>` (o resto do modelo
+travado) e a medida em partidas de depois (`measure-glint.cjs --hero <id>`). Foi o caminho do Bex &
+Bogg em 2026-12-13. A tabela de percentil da OpenDota para o herói chega sozinha; até chegar, a nota
+some da linha (`isUsableBenchmarkTable`), em vez de virar número inventado.
+
 Nota: `heroes.ts` exporta `registerDynamicHeroes`, que **ninguém chama**. É gancho morto — não
 conte com ele para registrar herói em runtime.
 

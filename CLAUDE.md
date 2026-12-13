@@ -252,7 +252,15 @@ depois do quinto congelamento (log de 2026-11-30, 2.393 partidas de 7.42a de ~16
 nas mesmas: 0,537 e 0,491), caudas do detalhe entre 2,5% e 3,7% em toda posição, pos 4 da lista
 1,6× —, e `GLINT_MODEL.check` virou a medida oficial (2026-12-01). A v5.1 deixou de ser a volta.
 De olho: a lista **sem** rota (partida não parseada) segue desigual na pos 2 e na pos 4, fora da
-regra; reajuste agora exige **sexto** congelamento. Sem o rótulo, o que segura a nota é isto:
+regra. **Herói lançado depois do ajuste (Bex & Bogg, 2026-12-09)** não tinha fatia por posição: a
+nota dele na lista usava os pesos sem papel, ignorava a rota e saía sempre como estimativa. Em
+2026-12-13, a pedido do dono, veio o **sexto congelamento** (`glint-seen-2026-12-13.json`, tudo em
+disco) e a fatia **só dele** (`fit-glint-experimental.cjs --hero-share 150`, o resto da v5.3
+travado; a nota de todo outro herói não muda, conferido linha a linha). Na conferência, a distância
+média entre lista e detalhe nas linhas dele caiu de 4,3 para 1,9 pontos. Entrou no app antes da
+medida; a regra para ficar foi escrita antes (`docs/PROPOSTA-REGUA-GLINT.md`, "Bex & Bogg na fatia
+por posição") e a rotina a mede (`measure-glint.cjs --hero 150`) em partidas colhidas a partir de
+14/12. Reajuste agora exige **sétimo** congelamento. Sem o rótulo, o que segura a nota é isto:
 
 - **A procedência mora no badge.** O `GlintBadge` (`components/ui/`) carrega o tooltip, desde
   2026-11-29 em linguagem de jogador (pedido do dono): com quem a nota compara (o mesmo herói, em
@@ -278,7 +286,8 @@ regra; reajuste agora exige **sexto** congelamento. Sem o rótulo, o que segura 
   por minuto (critério R3); sem ele, a nota seria outra.
 - **Sem posição (lista de partidas, partida não parseada)** a nota é a do detalhe **esperada para o
   herói** pelas cinco posições: fatia de cada posição × (nota do papel + deslocamento da posição)
-  (`heroPositionShare`, medida no treino, 127 heróis). Herói fora da tabela usa os pesos sem papel.
+  (`heroPositionShare`, medida no treino, 128 heróis — o 150 desde 2026-12-13). Herói fora da tabela
+  usa os pesos sem papel, e a nota dele sai marcada como estimativa até ganhar fatia (`--hero-share`).
   Defeito conhecido: o suporte de herói misto sai ~3 pontos abaixo do detalhe (os pesos de core
   aplicados ao jogo de suporte); corrigir pediria inferir a posição, que é modelo novo. Na 7.42a
   é o ponto mais justo da régua: posição 4 da lista com mediana 45, piso 44.
@@ -296,10 +305,11 @@ regra; reajuste agora exige **sexto** congelamento. Sem o rótulo, o que segura 
   neutro).
 - **Peso e limiar saem de `scripts/fit-glint-experimental.cjs`** (`--target contrib` para um
   reajuste, `--refine` para o ajuste fino sobre um candidato travado, `--scale` para a escala por
-  posição da tentativa de v5.2), nunca do olho.
+  posição da tentativa de v5.2, `--hero-share <id>` para a fatia de um herói novo), nunca do olho.
   Modelo novo só entra depois de passar na régua em partidas nunca vistas — congelar a lista de
-  partidas já olhadas **antes** de olhar (são cinco listas; o quinto congelamento,
-  `glint-seen-2026-11-29.json`, é o da tentativa de v5.2, com as mesmas partidas do quarto). Reajuste que mude a nota de forma visível depois da saída do beta pede
+  partidas já olhadas **antes** de olhar (são seis listas; o quinto congelamento,
+  `glint-seen-2026-11-29.json`, é o da tentativa de v5.2, com as mesmas partidas do quarto; o
+  sexto, `glint-seen-2026-12-13.json`, o da fatia do Bex & Bogg). Reajuste que mude a nota de forma visível depois da saída do beta pede
   nota de versão: quem usa já não espera que ela mude. O modelo antigo, ajustado ao IMP (r 0,81 contra o IMP
   em 469 partidas de 7.42), está em `.gabarito/glint-imp-fit-2026-11-19.json` e a rotina ainda o
   mede, para o registro. O roteiro está no plano, seção "Glint: o que fazer quando as partidas

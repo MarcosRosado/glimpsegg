@@ -1105,7 +1105,117 @@ async function fitScale() {
   console.log(`mediana ${block.median} | p10-p90 ${block.p10p90.join('-')} | LIMIARES: ${Object.entries(thresholds).map(([k, v]) => `${k} ${v} (${block.thresholdRates[k]}%)`).join(', ')}`);
 }
 
+/**
+ * MODO `--hero-share <id>` — a FATIA POR POSICAO DE UM HEROI SO (2026-12-13, Bex & Bogg). Regra
+ * escrita ANTES do sexto congelamento e desta execucao, em docs/PROPOSTA-REGUA-GLINT.md ("Bex &
+ * Bogg na fatia por posicao: regra para ficar").
+ *
+ *   node scripts/fit-glint-experimental.cjs --hero-share 150 --seen .gabarito/glint-seen-2026-12-13.json
+ *   ... --json   o bloco: o candidato v5.3 travado com a fatia do heroi acrescentada
+ *
+ * Heroi lancado depois do ultimo ajuste nao tem `heroPositionShare`: a nota do historico usa os
+ * pesos sem papel, ignora a rota e sai marcada como estimativa. Aqui so a fatia DELE é contada,
+ * com a mesma regra do `--refine` (linhas com `position_est`, 100+); pesos, deslocamentos,
+ * escala, `laneGivenPosition` e limiares ficam os do GLINT_MODEL do app (a v5.3), lido pelo
+ * `runnerImport` — nunca uma copia. Heroi que ja tem fatia é recusado: recontar a de um so seria
+ * reajuste pela metade.
+ *
+ * TRAVA (partidas da lista com id % 5 === 0, linhas do heroi com posicao; conferencia, nao
+ * medida): media de |historico com rota - detalhe| menor com a fatia do que sem, e |mediana do
+ * historico com rota - mediana do detalhe| <= 2. O script tambem confere que a nota de todo
+ * outro heroi sai identica nos dois modelos.
+ */
+async function fitHeroShare() {
+  const ROOT = path.join(process.cwd(), '.gabarito');
+  const hero = Number(process.argv[process.argv.indexOf('--hero-share') + 1]);
+  if (!Number.isInteger(hero) || hero <= 0) { console.log('uso: --hero-share <hero_id> --seen <lista congelada>'); process.exit(1); }
+  if (process.argv.indexOf('--seen') < 0) { console.log('--hero-share exige --seen <lista congelada>.'); process.exit(1); }
+  const vite = await import(require('url').pathToFileURL(require.resolve('vite', { paths: [process.cwd()] })).href);
+  const { module: G } = await vite.runnerImport(path.resolve('src/utils/glint.ts'), { configFile: false, logLevel: 'error' });
+  const BASE = G.GLINT_MODEL;
+  if (BASE.heroPositionShare?.[hero]) { console.log(`heroi ${hero} ja tem fatia no GLINT_MODEL: recontar a de um so seria reajuste pela metade.`); process.exit(1); }
+  if (JSON.stringify(G.GLINT_METRICS) !== JSON.stringify(METRICS)) { console.log('metricas do app diferentes das do script.'); process.exit(1); }
+  const { matches, skippedUnseen, seenFile } = loadContribMatches('glint-seen-2026-12-13.json');
+
+  const r3n = (v) => Number(v.toFixed(3));
+  const flat = matches.flat();
+  const mine = flat.filter((r) => r.hero === hero);
+  const cnt = [0, 0, 0, 0, 0];
+  for (const r of mine) cnt[r.pos - 1]++;
+  const n = mine.length;
+  if (n < HERO_SHARE_MIN_ROWS) { console.log(`heroi ${hero}: ${n} linhas com posicao na lista (precisa de ${HERO_SHARE_MIN_ROWS}).`); process.exit(1); }
+  const share = cnt.map((v) => r3n(v / n));
+  const WITH = { ...BASE, heroPositionShare: { ...BASE.heroPositionShare, [hero]: share } };
+
+  const pctOf = (r) => Object.fromEntries(METRICS.map((k, i) => [k, r.x[i]]));
+  const secs = (r) => r.minutes * 60;
+  const detail = (r) => G.computeGlint(pctOf(r), G.glintRoleOf(`POSITION_${r.pos}`), secs(r), BASE, r.hero, r.pos);
+  const list = (M, r, lane = r.lr) => G.computeGlint(pctOf(r), null, secs(r), M, r.hero, undefined, lane ?? undefined);
+
+  // Todo outro heroi: a mesma nota nos dois modelos (com e sem rota).
+  let otherRows = 0, otherDiff = 0;
+  for (const r of flat) {
+    if (r.hero === hero) continue;
+    otherRows++;
+    if (list(BASE, r) !== list(WITH, r) || list(BASE, r, null) !== list(WITH, r, null)) otherDiff++;
+  }
+
+  const legs = (rows) => {
+    const out = {};
+    for (const [k, M] of [['sem fatia', BASE], ['com fatia', WITH]]) {
+      const d = rows.map((r) => list(M, r) - detail(r));
+      const dn = rows.map((r) => list(M, r, null) - detail(r));
+      const det = rows.map(detail), li = rows.map((r) => list(M, r));
+      out[k] = {
+        meanAbs: r3n(d.reduce((a, v) => a + Math.abs(v), 0) / d.length),
+        medianGap: quant(li, 0.5) - quant(det, 0.5),
+        p10: quant(d, 0.1), p90: quant(d, 0.9),
+        r: r3n(corr(li, det)),
+        noLaneMeanAbs: r3n(dn.reduce((a, v) => a + Math.abs(v), 0) / dn.length),
+        noLaneMedianGap: quant(rows.map((r) => list(M, r, null)), 0.5) - quant(det, 0.5),
+      };
+    }
+    return out;
+  };
+  const hold = mine.filter((r) => r.id % 5 === 0);
+  const val = legs(hold);
+  const lock = {
+    closer: val['com fatia'].meanAbs < val['sem fatia'].meanAbs,
+    center: Math.abs(val['com fatia'].medianGap) <= 2,
+    others: otherDiff === 0,
+  };
+  lock.pass = lock.closer && lock.center && lock.others;
+
+  const v53 = JSON.parse(fs.readFileSync(path.join(ROOT, 'glint-candidate-2026-11-29-v5.3.json'), 'utf-8'));
+  const block = {
+    ...v53,
+    heroPositionShare: { ...v53.heroPositionShare, [hero]: share },
+    heroShareAdded: {
+      hero, share, rows: n, byPosition: cnt, fittedAt: new Date().toISOString().slice(0, 10),
+      seenFile: path.basename(seenFile), base: 'GLINT_MODEL v5.3 do app (src/utils/glint.ts)',
+      validation: { holdoutRows: hold.length, legs: val, all: legs(mine), otherRows, otherDiff },
+      lock,
+    },
+  };
+  if (process.argv.includes('--json')) return console.log(JSON.stringify(block, null, 2));
+
+  console.log(`GLINT v5.3 — FATIA POR POSICAO DO HEROI ${hero} (o resto travado)`);
+  console.log(`lista ${path.basename(seenFile)} | partidas ${matches.length} | linhas do heroi com posicao ${n} | fora da lista e nao lidas: ${skippedUnseen} arquivos`);
+  console.log(`por posicao: ${cnt.join(' / ')} -> fatia ${share.join(', ')}`);
+  const show = (label, L) => {
+    console.log(`  ${label}`);
+    for (const [k, v] of Object.entries(L)) console.log(`    ${k.padEnd(10)} |lista - detalhe| media ${v.meanAbs} | p10 ${v.p10} p90 ${v.p90} | mediana lista - detalhe ${v.medianGap} | r ${v.r} | sem rota: media ${v.noLaneMeanAbs}, mediana ${v.noLaneMedianGap}`);
+  };
+  show(`CONFERENCIA (${hold.length} linhas, id % 5 === 0; ja lidas no diagnostico: nao é medida)`, val);
+  show(`TODAS AS LINHAS DA LISTA (${n})`, block.heroShareAdded.validation.all);
+  console.log(`  outros herois: ${otherRows} linhas, ${otherDiff} com nota diferente`);
+  const S = (b) => (b ? 'PASSA' : 'FALHA');
+  console.log(`\nREGRA DE TRAVA: mais perto do detalhe ${S(lock.closer)} | centro (<= 2) ${S(lock.center)} | outros herois intactos ${S(lock.others)} => ${lock.pass ? 'TRAVA' : 'VOLTA AO DONO'}`);
+  console.log(`\nbloco: --hero-share ${hero} --seen <lista> --json > <arquivo>; medir com measure-glint.cjs --patch 7.42a --hero ${hero} (seis listas)`);
+}
+
 (() => {
+  if (process.argv.includes('--hero-share')) return fitHeroShare();
   if (process.argv.includes('--scale')) return fitScale();
   if (process.argv.includes('--refine')) return fitRefine();
   if (process.argv.includes('--target')) {
