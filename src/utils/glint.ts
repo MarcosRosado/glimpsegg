@@ -45,7 +45,8 @@
  * HEROI NOVO (2026-12-13). Bex & Bogg (150) saiu depois do ajuste e ficava fora da
  * `heroPositionShare`: na lista, pesos sem papel, sem a rota, sempre "estimativa". A fatia dele
  * entrou sozinha (`--hero-share 150`, sexto congelamento, resto travado); a nota de todo outro
- * heroi nao mudou. Regra para ficar em docs/PROPOSTA-REGUA-GLINT.md, medida pela rotina.
+ * heroi nao mudou. Regra para ficar em docs/PROPOSTA-REGUA-GLINT.md; passou na medida de
+ * 2026-12-14 (381 linhas do 150: |historico - detalhe| 1,79 com a fatia contra 4,32 sem, r 0,986).
  *
  * REFAZER. `node scripts/fit-glint-experimental.cjs --target contrib --json <arquivo>` gera um
  * reajuste completo; `--refine` so o ajuste fino sobre um candidato travado. Novo candidato so
@@ -142,7 +143,7 @@ export const GLINT_MODEL = {
    * 2026-12-09) entrou em 2026-12-13 por `fit-glint-experimental.cjs --hero-share 150`, sobre o
    * sexto congelamento e com o resto da v5.3 travado (bloco
    * `.gabarito/glint-candidate-2026-12-13-v5.3-bex.json`); a regra para ela ficar, escrita antes, esta
-   * em docs/PROPOSTA-REGUA-GLINT.md ("Bex & Bogg na fatia por posicao").
+   * em docs/PROPOSTA-REGUA-GLINT.md ("Bex & Bogg na fatia por posicao"), e ela passou em 2026-12-14.
    */
   heroPositionShare: {
     1: [0.938, 0.024, 0.021, 0.006, 0.011], 2: [0.009, 0.025, 0.933, 0.02, 0.013], 3: [0.008, 0.074, 0.008, 0.306, 0.603], 4: [0.683, 0.143, 0.124, 0.019, 0.031],

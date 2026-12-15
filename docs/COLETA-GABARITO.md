@@ -100,6 +100,16 @@ parado).
 
 ## Agendamento (a rotina sozinha, todo dia das 17h00 às 20h57)
 
+> **Desligado em 2026-12-14, depois da última rodada** (decisão do dono: "pode também desativar a
+> coleta"). A rodada de 14/12 colheu 381 partidas com o Bex até um 503 do filtro de herói da
+> OpenDota (~17h38) e fechou a regra da fatia do Bex & Bogg no Glint: passou os três itens, a
+> fatia fica (`docs/PROPOSTA-REGUA-GLINT.md`, "Resultado"). O transitório
+> `glimpsegg-gabarito-off` desligou o timer às 21h10, e `systemctl --user disable --now
+> glimpsegg-gabarito.timer` foi rodado de novo para confirmar. A unidade segue com
+> `HERO_FILTER=150` e `GABARITO_UNTIL=2026-12-14`: religar pede tirar o filtro (se não for mais
+> só o Bex) e mover a data. O timer `glimpsegg-matchups` (tabela de confrontos) é outro e segue
+> ligado.
+
 > **Religado em 2026-12-10, só para partidas com Bex & Bogg** (decisão do dono: "ativar o
 > coletor de partidas buscando por partidas que contenham a bex"). Bex & Bogg (id 150) saiu em
 > 09/12 às 22:08 UTC, sem patch de jogo (segue 7.42a), e a build típica e os confrontos dele

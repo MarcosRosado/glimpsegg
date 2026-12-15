@@ -476,3 +476,19 @@ O histórico **sem rota** (`glint-norota`) só é relatado, como na regra da v5.
 fica. Falhou qualquer item: a fatia sai (o Bex volta aos pesos sem papel e ao "~"), com nota de
 versão. Fatia de herói lançado há quatro dias é meta de lançamento; ela envelhece, e o próximo
 reajuste a conta de novo com o resto.
+
+**Resultado (log de 2026-12-14): a fatia fica.** 381 partidas de 7.42a colhidas em 14/12, fora dos
+seis congelamentos, com 381 linhas do Bex com posição (a regra pedia 300). A coleta parou num 503
+do filtro de herói da OpenDota às ~17h38, já acima do piso.
+
+| Nas linhas do Bex | média \|histórico − detalhe\| | p10 / p90 | mediana histórico − detalhe | r |
+| --- | --- | --- | --- | --- |
+| com fatia | 1,79 | −3 / +2 | 0 | 0,986 |
+| sem fatia | 4,32 | −7 / +6 | −3 | 0,957 |
+| com fatia, sem rota (só relatado) | 3,64 | −6 / +5 | −2 | 0,971 |
+
+1. Mais perto do detalhe: **passa** (1,79 contra 4,32). 2. Centro: **passa** (0, mediana do
+detalhe 50). 3. r ≥ 0,95: **passa** (0,986), e com isso a partida parseada do Bex segue sem o "~"
+(base `LANE`). O histórico sem rota também chegou mais perto com a fatia (3,64 contra 4,32). Nada
+muda no app: a fatia já estava no ar desde a 2.1.4. A medida geral da v5.3 nas mesmas partidas
+não saiu (pede 500) e não entra nesta regra. A coleta foi desligada no mesmo dia.

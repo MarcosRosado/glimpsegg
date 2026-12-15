@@ -259,8 +259,10 @@ disco) e a fatia **só dele** (`fit-glint-experimental.cjs --hero-share 150`, o 
 travado; a nota de todo outro herói não muda, conferido linha a linha). Na conferência, a distância
 média entre lista e detalhe nas linhas dele caiu de 4,3 para 1,9 pontos. Entrou no app antes da
 medida; a regra para ficar foi escrita antes (`docs/PROPOSTA-REGUA-GLINT.md`, "Bex & Bogg na fatia
-por posição") e a rotina a mede (`measure-glint.cjs --hero 150`) em partidas colhidas a partir de
-14/12. Reajuste agora exige **sétimo** congelamento. Sem o rótulo, o que segura a nota é isto:
+por posição"). **E ela ficou:** a medida de 2026-12-14 (`measure-glint.cjs --hero 150`, 381 linhas
+dele colhidas no dia) passou os três itens, com distância média 1,79 com a fatia contra 4,32 sem ela,
+medianas iguais e r 0,986. Por isso a partida parseada dele segue sem o "~". A coleta foi desligada
+no mesmo dia. Reajuste agora exige **sétimo** congelamento. Sem o rótulo, o que segura a nota é isto:
 
 - **A procedência mora no badge.** O `GlintBadge` (`components/ui/`) carrega o tooltip, desde
   2026-11-29 em linguagem de jogador (pedido do dono): com quem a nota compara (o mesmo herói, em
