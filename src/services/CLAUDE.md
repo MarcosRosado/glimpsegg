@@ -36,7 +36,8 @@ Toda a rede do app. Nada aqui renderiza: os módulos buscam, mapeiam e cacheiam.
   (404, 429 e falha de rede não são instabilidade dela), e a instabilidade é **por rota**: no caso
   real, `players/{id}` respondia enquanto `/wl`, `/matches`, `/peers` e `/heroes` davam 500 depois
   de 12 a 43 s. Fora do aviso, de propósito: a busca por nome do `steamResolver` e o pedido de
-  análise, que têm erro próprio na tela.
+  análise (o `POST`), que têm erro próprio na tela. A consulta ao job no fim da espera
+  (`GET request/{jobId}`) é leitura e passa por `openDotaGet`.
 - **Falha devolve `null` ou lista vazia, nunca dado fabricado.** `mockData.ts` foi removido de
   propósito. A UI mostra toast; não existe fallback inventado.
 - A disponibilidade é calculada **uma vez**, dentro de `mapOpenDotaMatch`. Nunca é adivinhada

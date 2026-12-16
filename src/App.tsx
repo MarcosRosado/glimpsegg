@@ -526,8 +526,8 @@ function MainAppContent() {
    * pode tentar de novo — parse de replay antigo pode simplesmente nao acontecer.
    *
    * No fim da espera o app consulta o job UMA vez: se ele segue na fila, a tela diz isso
-   * (`queued`) e o botão volta a esperar SEM pedir de novo (outro pedido custaria mais 10
-   * chamadas e não anda a fila). Caso real de 2026-12-16: job parado na primeira tentativa
+   * (`queued`) e o botão confere a partida na hora e volta a esperar SEM pedir de novo (outro
+   * pedido custaria mais 10 chamadas; se ele adianta a fila, não foi medido). Caso real de 2026-12-16: job parado na primeira tentativa
    * por mais de 10 min, e a tela culpava "replay antigo" numa partida de 3 dias.
    */
   const [parseState, setParseState] = useState<ParseState>('idle');
@@ -556,7 +556,7 @@ function MainAppContent() {
     const matchId = matchIdOverride ?? selectedMatch?.id;
     if (!matchId) return;
     const run = ++parseRunRef.current;
-    // Já na fila (estado `queued`): só volta a esperar. Pedir de novo não anda a fila.
+    // Já na fila (estado `queued`): confere na hora e volta a esperar, sem pedir de novo.
     const queuedJob = parseState === 'queued' && parseJobRef.current?.matchId === matchId ? parseJobRef.current : null;
     if (!queuedJob) {
       setParseState('requesting');
@@ -571,7 +571,7 @@ function MainAppContent() {
       setParseWaitingSince(Date.now());
     }
     setParseState('waiting');
-    for (const delay of PARSE_POLL_DELAYS_MS) {
+    for (const delay of queuedJob ? [0, ...PARSE_POLL_DELAYS_MS] : PARSE_POLL_DELAYS_MS) {
       await new Promise((r) => setTimeout(r, delay));
       if (parseRunRef.current !== run) return;
       const fresh = await fetchOpenDotaMatchDetails(matchId);
