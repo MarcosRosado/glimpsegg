@@ -117,7 +117,7 @@ export const translations = {
     matchTypeBATTLE_CUP: 'Battle Cup',
     matchTypeBOTS: 'Bots',
     matchTypeEVENT: 'Evento',
-    matchTypeShortRANKED: 'RANQ',
+    matchTypeShortRANKED: 'RANKED',
     matchTypeShortUNRANKED: 'CASUAL',
     matchTypeShortTURBO: 'TURBO',
     matchTypeShortTOURNAMENT: 'TORNEIO',
