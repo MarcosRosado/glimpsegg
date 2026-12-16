@@ -46,7 +46,7 @@ ring your record with that hero, and a teammate how many matches you played agai
 - **Not analyzed yet:** the match opens as a scoreboard, says so, and offers to request the
   analysis. OpenDota parses replays on request, so this is the common case.
 - **Analyzed:** five tabs with one player picker. Your own matches open on My game.
-  - `SUMMARY` — highlights, gold/XP advantage, turning point, scoreboard
+  - `SUMMARY` — highlights, gold/XP advantage and win chance (from min 10), turning point, scoreboard
   - `MY GAME` — lane verdict (net worth **and** XP at 10 min, both shown), lane efficiency,
     item timings and active item usage, what your deaths cost, radar
   - `FIGHTS` — what each team fight cost each side and which objectives fell after it
@@ -194,7 +194,12 @@ card that requests the replay analysis and lists what it unlocks.
 ![Match in scoreboard mode](docs/screenshots/match-scoreboard.png)
 
 **`SUMMARY`** — awards, who led the match, best of each position, team comparison, the gold/XP
-advantage and the scoreboard.
+advantage and the scoreboard. The advantage graph has a third view, **win chance**: Radiant's
+chance minute by minute from the gold and XP lead, with the fights that moved it 17 points or more
+marked. It is a model of its own (`scripts/fit-win-probability.cjs`), fitted on 7.41 and 7.42 and
+validated on 18,932 7.42a matches. It starts at minute 10, because before that it was not well
+calibrated (owner's decision, 2026-12-16), and it does not see the draft, items, buildings, Roshan
+or buybacks.
 
 ![Summary tab of an analyzed match](docs/screenshots/match-summary.png)
 

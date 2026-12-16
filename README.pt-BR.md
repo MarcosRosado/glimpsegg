@@ -45,7 +45,7 @@ seu desempenho com aquele herói, e um companheiro quantas partidas vocês jogar
 - **Ainda não analisada:** a partida abre como placar, diz isso e oferece pedir a análise. A
   OpenDota analisa replay a pedido, então este é o caso comum.
 - **Analisada:** cinco abas com um seletor de jogador só. As suas partidas abrem em Meu jogo.
-  - `RESUMO` — destaques, vantagem de ouro/xp, momento de virada, placar
+  - `RESUMO` — destaques, vantagem de ouro/xp e chance de vitória (a partir do min 10), momento de virada, placar
   - `MEU JOGO` — veredito de lane (net worth **e** XP aos 10 min, os dois à vista), eficiência
     de lane, tempo dos itens e uso de item ativo, o custo das suas mortes, radar
   - `LUTAS` — o que cada luta custou a cada lado e quais objetivos caíram depois dela
@@ -193,7 +193,12 @@ pede a análise do replay e lista o que ela libera.
 ![Partida no modo placar](docs/screenshots/match-scoreboard.pt-BR.png)
 
 **`RESUMO`** — prêmios, quem liderou a partida, melhor de cada posição, comparativo entre as
-equipes, a vantagem de ouro/xp e o placar.
+equipes, a vantagem de ouro/xp e o placar. O gráfico de vantagem tem uma terceira visão, a
+**chance de vitória**: a chance da Radiant minuto a minuto pela vantagem de ouro e xp, com as lutas
+que a mudaram 17 pontos ou mais marcadas. É um modelo próprio (`scripts/fit-win-probability.cjs`),
+ajustado em 7.41 e 7.42 e validado em 18.932 partidas de 7.42a. Começa no minuto 10, porque antes
+disso a calibração não passou (decisão do dono, 2026-12-16), e não vê draft, itens, construções,
+Roshan nem buyback.
 
 ![Aba Resumo de uma partida analisada](docs/screenshots/match-summary.pt-BR.png)
 

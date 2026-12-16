@@ -148,6 +148,7 @@ constante**. Alvo das tags de destaque: 5% a 15%. Foi exatamente assim que o ant
 | `src/utils/awardEngine.ts` | `SUPERLATIVES` (`margin`/`floor` por métrica), `ROUGH_GAME_MAX_IMP`, `ROUGH_GAME_MIN_LEAD` | 60 partidas reais |
 | `src/utils/glint.ts` | `GLINT_MODEL`, `GLINT_THRESHOLDS` | `scripts/fit-glint-experimental.cjs` (pares do gabarito) |
 | `src/utils/laneVerdict.ts` | `LANE_VERDICT_MODEL` (empate, atropelo) | `scripts/fit-lane-verdict.cjs` (pares do gabarito, taxa de disparo) |
+| `src/utils/winProbability.ts` | `WIN_PROBABILITY_MODEL` (pesos da chance de vitória, `showFromMinute`, piso das lutas marcadas) | `scripts/fit-win-probability.cjs`: ajuste em 7.41+7.42, validação na 7.42a (18.932 partidas), piso por taxa de 10%, 2026-12-16. Os pesos não envelhecem sozinhos no app (a validação já foi num patch seguinte ao do ajuste), mas o tooltip cita "partidas do patch 7.42a": no patch novo, com partidas colhidas, acrescentar o patch em `TEST_PATCH`/`TRAIN_PATCHES` e rodar de novo. A curva dos minutos 0–9 só volta se passar no aceite (regra 8 do cabeçalho) |
 | `src/utils/insights/rules/matchup.ts` | `MATCHUP_DEFICIT_MIN` (confronto ruim no draft) | tabela de 7.42a × 107.591 jogadores da coleta, 9,5% de disparo, 2026-11-30 |
 | `src/constants/baselines.ts` | `ROLE_BASELINES` | curadoria manual |
 | `src/utils/performance.ts` | baselines do radar | curadoria manual |

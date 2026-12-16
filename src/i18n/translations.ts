@@ -569,6 +569,14 @@ export const translations = {
     advantageRadiantHint: '▲ Acima de zero: Radiant na frente',
     advantageDireHint: '▼ Abaixo de zero: Dire na frente',
     advantageTimelineUnavailable: 'Sem curva de ouro e XP nesta partida.',
+    winChance: 'Chance de vitória',
+    winChanceRadiant: 'Chance da Radiant',
+    winChanceHint: 'Chance pelo ouro e XP de cada minuto, a partir do min 10. Não vê draft, torres, Roshan nem buyback.',
+    winChanceAccuracy: 'Medida em {n} partidas do patch {patch}: no min 20, o lado à frente venceu {pct}%.',
+    winChanceRadiantHint: '▲ Acima de 50%: Radiant favorita',
+    winChanceDireHint: '▼ Abaixo de 50%: Dire favorita',
+    winChanceSwingLegend: '● Luta em que a chance mudou {pts} pontos ou mais',
+    winChanceSwing: 'Na luta de {time}, a chance da {team} subiu {pts} pontos.',
 
     // Placar detalhado
     scoreboardExpandedCount: '({open} de {total} abertos)',
@@ -1668,6 +1676,14 @@ export const translations = {
     advantageRadiantHint: '▲ Above zero: Radiant ahead',
     advantageDireHint: '▼ Below zero: Dire ahead',
     advantageTimelineUnavailable: 'No gold and XP graph for this match.',
+    winChance: 'Win chance',
+    winChanceRadiant: 'Radiant win chance',
+    winChanceHint: "Win chance from each minute's gold and XP, from min 10 on. It doesn't see the draft, towers, Roshan or buybacks.",
+    winChanceAccuracy: 'Measured on {n} {patch} matches: at min 20, the team ahead won {pct}%.',
+    winChanceRadiantHint: '▲ Above 50%: Radiant favored',
+    winChanceDireHint: '▼ Below 50%: Dire favored',
+    winChanceSwingLegend: '● Fight that moved the chance {pts}+ points',
+    winChanceSwing: "{team}'s win chance rose {pts} points in the fight at {time}.",
 
     // Detailed scoreboard
     scoreboardExpandedCount: '({open} of {total} expanded)',

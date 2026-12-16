@@ -749,7 +749,11 @@ function MainAppContent() {
                 onSelectPlayer={setSelectedPlayerSlot}
               />
               <TurningPointNote match={match} />
-              <AdvantageTimeline timeline={match.advantageTimeline} />
+              <AdvantageTimeline
+                timeline={match.advantageTimeline}
+                showWinChance={match.availability.winProbability}
+                teamfights={match.teamfights}
+              />
               <ScoreboardTable
                 players={match.players}
                 selectedPlayerSlot={selectedPlayerSlot}
