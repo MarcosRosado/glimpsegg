@@ -411,8 +411,7 @@ function MainAppContent() {
       }
       setSelectedMatch(match);
       if (!opts.keepView) {
-        // Slot e aba inicial: "Meu jogo" só quando o slot achado é da conta configurada e a
-        // partida foi analisada; senão "Resumo" (decisão do dono, 2026-11-19).
+        // Slot e aba inicial: a aba é sempre "Resumo" (decisão do dono, 2026-12-16).
         const view = initialMatchView(match, configuredSteamId, currentSteamId);
         setSelectedPlayerSlot(view.slot);
         setActiveMatchTab(view.tab);
@@ -579,8 +578,8 @@ function MainAppContent() {
       if (fresh && fresh.availability.parsed) {
         setSelectedMatch(fresh);
         // A partida virou "analisada": jogador E aba iniciais passam a valer como se ela tivesse
-        // aberto agora. Os dois juntos de propósito — no modo placar o clique numa linha troca o
-        // jogador, e recalcular só a aba abriria "Meu jogo" com o jogo de outra pessoa.
+        // aberto agora (no modo placar o clique numa linha troca o jogador). A aba é "Resumo"
+        // desde 2026-12-16, e o jogador volta a ser o da conta, como na abertura.
         const view = initialMatchView(fresh, configuredSteamId, currentSteamId);
         setSelectedPlayerSlot(view.slot);
         setActiveMatchTab(view.tab);

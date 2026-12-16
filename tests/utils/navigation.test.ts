@@ -9,31 +9,30 @@ const unparsed = () => {
 };
 
 describe('initialMatchView', () => {
-  it('abre em Meu jogo quando a partida analisada é da conta configurada', () => {
+  // Desde 2026-12-16 a partida abre sempre em Resumo (decisão do dono); o slot segue a regra
+  // de antes: a conta visualizada, senão a configurada, senão o primeiro jogador.
+  it('abre em Resumo, focada na conta configurada, quando a partida analisada é dela', () => {
     const m = referenceMatch();
-    expect(initialMatchView(m, '100000008', '100000008')).toEqual({ slot: 130, tab: 'MY_GAME' });
+    expect(initialMatchView(m, '100000008', '100000008')).toEqual({ slot: 130, tab: 'SUMMARY' });
   });
 
-  it('abre em Resumo quando a conta visualizada é outra', () => {
+  it('foca a conta visualizada quando ela é outra', () => {
     const m = referenceMatch();
-    // Vendo o perfil de 100000003, a partida foca nele e nao é "meu jogo".
     expect(initialMatchView(m, '100000008', '100000003')).toEqual({ slot: 2, tab: 'SUMMARY' });
   });
 
   it('cai na conta configurada quando a visualizada nao jogou a partida', () => {
     const m = referenceMatch();
-    expect(initialMatchView(m, '100000008', '999')).toEqual({ slot: 130, tab: 'MY_GAME' });
+    expect(initialMatchView(m, '100000008', '999')).toEqual({ slot: 130, tab: 'SUMMARY' });
   });
 
-  it('nunca abre Meu jogo no fallback do primeiro jogador', () => {
+  it('cai no primeiro jogador quando nenhuma das duas contas jogou', () => {
     const m = referenceMatch();
-    // Nenhuma das duas contas jogou: o slot cai no primeiro, mas a aba NAO é "Meu jogo" —
-    // seria o jogo de um desconhecido com o rotulo de "meu".
     expect(initialMatchView(m, '42', '43')).toEqual({ slot: 0, tab: 'SUMMARY' });
     expect(initialMatchView(m, '', '')).toEqual({ slot: 0, tab: 'SUMMARY' });
   });
 
-  it('partida nao analisada nunca abre em Meu jogo (modo placar nao tem abas)', () => {
+  it('partida nao analisada também abre em Resumo', () => {
     expect(initialMatchView(unparsed(), '100000008', '100000008')).toEqual({ slot: 130, tab: 'SUMMARY' });
   });
 });

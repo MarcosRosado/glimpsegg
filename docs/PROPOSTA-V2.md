@@ -235,7 +235,7 @@ regra. Não recomendo.
 | 4. Confrontos por faixa | **Fora da 2.0**, como recomendado — não foram citados no escopo |
 | 5. Publicação | **Decidido: a recomendação do §7 (opção a).** A versão vira 2.0.0 e chega ao usuário pelo auto-update normal: o passo de versão passa a respeitar um `major.minor` maior no `package.json`, e as notas saem de `docs/release-notes/v<versão>.md` quando o arquivo existe. O `version` só vai para `2.0.0` no commit final da 2.0, junto com as notas |
 | Início | **Decidido: opção A.** Última partida no topo (com o estado do replay e o botão de pedir análise ali mesmo), depois forma e tendência, depois heróis, atividade e companheiros |
-| Partida analisada | **Decidido: opção A.** Abas Resumo · Meu jogo · Lutas · Visão · Coaching, com o seletor de jogador fixo no cabeçalho. Abre em **Meu jogo** quando a partida é da conta configurada, e em **Resumo** nos outros casos |
+| Partida analisada | **Decidido: opção A.** Abas Resumo · Meu jogo · Lutas · Visão · Coaching, com o seletor de jogador fixo no cabeçalho. Abre em **Meu jogo** quando a partida é da conta configurada, e em **Resumo** nos outros casos. *Revisto em 2026-12-16, pelo dono: abre sempre em **Resumo**.* |
 | Seções novas | **Aprovadas:** Partidas, Heróis e Conta |
 | Heróis: amostra pequena | **Decidido pela recomendação (sessão de interface):** herói com menos de 5 partidas no recorte sai marcado como "amostra pequena", como no wireframe |
 | Conta: contagem por modo | **Decidido pela recomendação:** ficou fora da primeira versão da Conta, porque `formatGameMode` sem a fila chamava o modo 1 de "All Pick Casual". Com `matchModeKey` (modo sem fila sai "All Pick", sem afirmar casual) ela pode voltar |

@@ -66,9 +66,9 @@ app pedir a conta de novo. O "atualizar" da mesma conta que falha mantém a tela
     `AdvantageTimeline` + `ScoreboardTable`) · `MY_GAME` (`PlayerPerformanceTab`) · `VISION`
     (`WardMinimapTab`) · `COACHING` (`CoachingInsightsTab`) e `FIGHTS` (`FightsTab`), esta só com
     `availability.teamfights` (`analyzedTabs`).
-- **Aba inicial**: `initialMatchView` — "Meu jogo" só quando o slot achado é da conta
-  configurada e a partida foi analisada; senão "Resumo". Vale também quando a análise chega
-  durante a espera.
+- **Aba inicial**: `initialMatchView` — sempre "Resumo" (decisão do dono, 2026-12-16; até a
+  2.1.6 a partida analisada da conta configurada abria em "Meu jogo"). O jogador focado segue a
+  conta visualizada, senão a configurada. Vale também quando a análise chega durante a espera.
 - **Busca (Ctrl+K)**: `classifySearchInput` — link de partida ou id acima de 32 bits abre a
   partida; número que cabe em 32 bits busca a conta e o modal oferece a partida ao lado.
 

@@ -3,8 +3,8 @@ import type { MatchDetails } from '../types/dota';
 /**
  * Decisões de navegação da 2.0 que precisam de teste e por isso não moram em componente.
  *
- * As duas são pequenas, mas cada uma tem um jeito de errar em silêncio: abrir a partida
- * em "Meu jogo" mostrando o jogo de OUTRA pessoa, e tratar um número digitado na busca
+ * As duas são pequenas, mas cada uma tem um jeito de errar em silêncio: focar a partida
+ * no jogador errado, e tratar um número digitado na busca
  * como conta quando era partida (ou o contrário). Ver docs/PROPOSTA-V2.md §3.1 e §3.4.
  */
 
@@ -18,10 +18,11 @@ export type MatchTab = 'SUMMARY' | 'MY_GAME' | 'FIGHTS' | 'VISION' | 'COACHING';
  * primeiro. É o comportamento da 1.0 (abrir uma partida a partir do perfil de outra
  * pessoa foca nela), mais o caso da conta configurada aparecer como companheira.
  *
- * Aba: "Meu jogo" só quando a partida foi analisada E o slot escolhido é de fato o da
- * conta configurada (decisão do dono, 2026-11-19). A checagem é sobre o slot achado, não
- * sobre "a partida veio da minha lista": o fallback para `players[0]` abriria "Meu jogo"
- * com o jogo de um desconhecido. Nos outros casos, "Resumo".
+ * Aba: sempre "Resumo" (decisão do dono, 2026-12-16). De 2026-11-19 até a 2.1.6 a partida
+ * da conta configurada abria em "Meu jogo"; o dono preferiu começar pela visão da partida
+ * inteira, com o gráfico de vantagem e o placar, e ir ao próprio jogo pelo clique. A aba
+ * continua no retorno para os dois chamadores do `App.tsx` (abrir a partida e a análise que
+ * chega durante a espera) trocarem jogador e aba juntos.
  */
 export function initialMatchView(
   match: Pick<MatchDetails, 'players' | 'availability'>,
@@ -33,10 +34,7 @@ export function initialMatchView(
     id ? players.find((p) => p.steamAccountId === id) : undefined;
   const chosen = byAccount(viewedSteamId) ?? byAccount(configuredSteamId);
   const slot = chosen ? chosen.playerSlot : (players[0]?.playerSlot ?? 0);
-  const isMine =
-    !!chosen && !!configuredSteamId && chosen.steamAccountId === configuredSteamId;
-  const analyzed = !!match.availability?.parsed && !match.availability?.parsePending;
-  return { slot, tab: analyzed && isMine ? 'MY_GAME' : 'SUMMARY' };
+  return { slot, tab: 'SUMMARY' };
 }
 
 /**
