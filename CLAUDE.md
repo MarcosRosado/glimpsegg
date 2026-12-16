@@ -326,6 +326,26 @@ O IMP não existe mais no app. `player.imp` fica `0` (detalhe) ou `null` (lista)
 e `availability.imp` é sempre `false`; `formatImp*`, `ImpBadge`, `calculateCustomImp` e a escala
 `IMP` do `awardEngine` saíram junto com o mapper da STRATZ.
 
+## Chance de vitória (`src/utils/winProbability.ts`)
+
+A terceira visão do gráfico de vantagem (2026-12-16): a chance da Radiant minuto a minuto pela
+vantagem de ouro e xp, com a forma do modelo da régua do Glint e **outro ajuste**
+(`scripts/fit-win-probability.cjs`, 7.41+7.42 no ajuste, 18.932 partidas de 7.42a na
+validação). O `wp-model.json` do Glint não muda com ela, nem ela com ele. As regras de aceite foram
+escritas antes da primeira execução, e a curva **falhou** na calibração dos minutos 0–9 (6,9
+pontos, teto 5): fica perto demais de 50% no começo. No ajuste, duas formas com termo extra para o
+começo corrigiam isso, mas a regra de escolha olhava a pior faixa e quem decidiu foi a de 40+
+minutos, de pouca amostra; ficou a forma herdada. **O dono decidiu mostrar a curva só do minuto 10
+em diante**, onde passou (calibração 1,7 pontos, pior faixa 2,9). Não é exceção ao critério: é a
+saída prevista quando o aceite cai, mudar o que a tela mostra. Os minutos 0–9 só voltam medidos,
+com nova regra escrita antes. Também só aparece em **ranqueada All Pick**, o único modo do
+gabarito (Turbo tem outro ritmo por minuto), e só com as duas séries de vantagem sem buraco
+(`null`, nunca "empatado"). Lutas marcadas: a chance mudou 17 pontos ou mais na janela da luta
+(taxa de disparo 9,6%); o texto diz "subiu durante a luta", nunca "a luta valeu". O tooltip cita o
+acerto no min 20 com a base de partidas que chegaram ao min 20, e o teste segura as duas frases
+contra o bloco medido. A tela não mostra "0%" nem "100%": o modelo não vê draft, itens,
+construções, Roshan nem buyback, e o fim nunca chega aos extremos.
+
 ## Destaques da partida (`src/utils/awardEngine.ts`)
 
 Mesma separacao do motor de coaching: **o motor devolve `AwardId` + numero cru**, e texto e
@@ -490,7 +510,7 @@ afrouxadas** — com `strict: false` são praticamente a única rede de tipos di
   nas duas locales, e nenhuma chave órfã em `src/`. O guard de órfã varre `collectSources('src')`, e
   desde que a suíte saiu para `tests/` os próprios testes ficaram **fora** desse escopo: antes, chave
   citada só num teste passava no guard; agora não passa mais. A mudança de pasta apertou o gate de
-  graça — hoje são zero órfãs entre as 976 chaves.
+  graça — hoje são zero órfãs entre as 1.007 chaves.
 
 ## Ícones e marca
 

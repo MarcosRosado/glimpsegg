@@ -3,6 +3,8 @@
 Ferramentas de manutenção que rodam **fora** do app: nada aqui é importado pelo bundle. Três
 geram artefato commitado (ícones, catálogo de itens, tabela de confrontos), uma calcula a versão da release, duas são operacionais e catorze são a
 **medição e a coleta do plano de saída da STRATZ** de [docs/PLANO-OPENDOTA.md](../docs/PLANO-OPENDOTA.md).
+Depois vieram outros ajustes do mesmo tipo (virada, confrontos, build, chance de vitória): a tabela
+abaixo é a lista completa.
 
 ## Arquivos
 
@@ -34,7 +36,7 @@ geram artefato commitado (ícones, catálogo de itens, tabela de confrontos), um
 | `benchmark-coverage.cjs` | `node scripts/benchmark-coverage.cjs [--history] [--no-log] [--min-cell N]` | **Critério de corte contínuo da Fase 2.** Sobre pares + volume: fatia das linhas de jogador em célula herói × posição (e herói × core/suporte) com 200+ linhas, por patch, e a curva própria de patrimônio e cs contra a fotografia da STRATZ. Cada execução grava uma linha em `.gabarito/coverage-log.jsonl`. Offline, sem token |
 | `lib/sources.cjs` | (importado pelos cinco que falam com a STRATZ) | Token da STRATZ, as duas APIs, introspecção e o diretório `.gabarito/` |
 | `lib/patches.cjs` | (importado pelo coletor e pela régua do Glint) | O patch de uma partida: `PATCH_BY_OD_ID`, as viradas e `patchOf`/`patchOfStart`. A OpenDota não separa patch de letra (7.42a sai com `patch` 61), então ele sai do horário de início, com folga de 2 h depois da notícia da Steam — o `patch_timestamp` do datafeed é marcador de data |
-| `lib/impact.cjs` | (importado pelos dois da régua do Glint) | Modelo de probabilidade de vitória e atribuição da contribuição por jogador. Hipóteses e limites no cabeçalho. Não usa os percentis do Glint, mas usa os números crus por trás de cinco deles: a sobreposição é **medida** (0,66 com a média de KDA, 0,60 com ouro/min) e declarada, não negada |
+| `lib/impact.cjs` | (importado pelos dois da régua do Glint e, só a forma e o ajuste, pelo `fit-win-probability.cjs`) | Modelo de probabilidade de vitória e atribuição da contribuição por jogador. Hipóteses e limites no cabeçalho. Não usa os percentis do Glint, mas usa os números crus por trás de cinco deles: a sobreposição é **medida** (0,66 com a média de KDA, 0,60 com ouro/min) e declarada, não negada |
 | `build-and-deploy-local.sh` | `./scripts/build-and-deploy-local.sh` | Pipeline local de AppImage: `icons:generate` → `npm run build` → `electron-builder --linux AppImage` → instala em `~/AppImages/` no formato do Gear Lever e reescreve os atalhos `.desktop` |
 | `sanitize-git-repo.sh` | `./scripts/sanitize-git-repo.sh` | Cria um branch órfão `main` com um único commit inicial, para publicar sem histórico contendo token ou ID pessoal. Pede confirmação e reconfigura o `origin` |
 

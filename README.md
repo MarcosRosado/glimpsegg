@@ -197,7 +197,7 @@ card that requests the replay analysis and lists what it unlocks.
 advantage and the scoreboard. The advantage graph has a third view, **win chance**: Radiant's
 chance minute by minute from the gold and XP lead, with the fights that moved it 17 points or more
 marked. It is a model of its own (`scripts/fit-win-probability.cjs`), fitted on 7.41 and 7.42 and
-validated on 18,932 7.42a matches. It starts at minute 10, because before that it was not well
+validated on 18,932 ranked All Pick 7.42a matches, and it only shows on ranked All Pick. It starts at minute 10, because before that it was not well
 calibrated (owner's decision, 2026-12-16), and it does not see the draft, items, buildings, Roshan
 or buybacks.
 

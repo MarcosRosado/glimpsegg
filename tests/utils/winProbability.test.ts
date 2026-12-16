@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   WIN_PROBABILITY_MODEL,
+  formatWinChance,
   hasWinProbability,
+  winProbabilityApplies,
   radiantWinProbabilitySeries,
   winProbabilitySwings,
 } from '../../src/utils/winProbability';
@@ -63,6 +65,33 @@ describe('chance de vitoria sobre as partidas reais', () => {
     const s = seriesOf(m);
     expect(s.slice(FROM, 15).every((v) => typeof v === 'number')).toBe(true);
     expect(s.slice(15).every((v) => v === null)).toBe(true);
+  });
+});
+
+describe('modo medido', () => {
+  it('a curva so aparece em ranqueada All Pick, o unico modo do gabarito', () => {
+    expect(winProbabilityApplies(22, 7)).toBe(true);
+    expect(winProbabilityApplies(23, 7)).toBe(false); // Turbo: outro ritmo de ouro e xp por minuto
+    expect(winProbabilityApplies(22, 0)).toBe(false); // casual: fora do que foi medido
+    expect(winProbabilityApplies(undefined, 7)).toBe(false);
+  });
+
+  it('partida Turbo analisada abre sem a curva, e o grafico de vantagem segue igual', () => {
+    const raw = referenceRaw();
+    raw.game_mode = 23;
+    const m = mapOpenDotaMatch(raw)!;
+    expect(m.availability.winProbability).toBe(false);
+    expect(m.availability.advantageTimeline).toBe(true);
+    expect(m.advantageTimeline.every((p) => p.radiantWinProbability === null)).toBe(true);
+  });
+});
+
+describe('formatWinChance', () => {
+  it('nunca escreve 0% nem 100%, que o modelo nao afirma', () => {
+    expect(formatWinChance(0.996)).toBe('>99%');
+    expect(formatWinChance(0.004)).toBe('<1%');
+    expect(formatWinChance(0.99)).toBe('99%');
+    expect(formatWinChance(0.535)).toBe('54%');
   });
 });
 
@@ -151,6 +180,10 @@ describe('WIN_PROBABILITY_MODEL — o que a tela afirma', () => {
     expect(a[10]).toBeLessThan(a[20]);
     expect(a[20]).toBeLessThan(a[30]);
     expect(a[20]).toBeGreaterThan(0.5);
+    // A base citada no texto é a das partidas que chegaram ao min 20, nao a validacao inteira.
+    const n = WIN_PROBABILITY_MODEL.validation.accuracyMatchesAt;
+    expect(n[20]).toBeLessThanOrEqual(WIN_PROBABILITY_MODEL.validation.matches);
+    expect(n[30]).toBeLessThan(n[20]);
   });
 
   it('o piso das lutas dispara entre 5% e 15% (alvo de rotulo do projeto)', () => {

@@ -196,7 +196,7 @@ pede a análise do replay e lista o que ela libera.
 equipes, a vantagem de ouro/xp e o placar. O gráfico de vantagem tem uma terceira visão, a
 **chance de vitória**: a chance da Radiant minuto a minuto pela vantagem de ouro e xp, com as lutas
 que a mudaram 17 pontos ou mais marcadas. É um modelo próprio (`scripts/fit-win-probability.cjs`),
-ajustado em 7.41 e 7.42 e validado em 18.932 partidas de 7.42a. Começa no minuto 10, porque antes
+ajustado em 7.41 e 7.42 e validado em 18.932 partidas ranqueadas em All Pick de 7.42a, e só aparece nesse modo. Começa no minuto 10, porque antes
 disso a calibração não passou (decisão do dono, 2026-12-16), e não vê draft, itens, construções,
 Roshan nem buyback.
 

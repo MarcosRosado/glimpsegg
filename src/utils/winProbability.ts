@@ -47,6 +47,13 @@ export const WIN_PROBABILITY_MODEL = {
    * 5) e o aceite caiu; do 10 em diante passou. Antes do 10 a serie é `null`.
    */
   showFromMinute: 10,
+  /**
+   * Os modos em que o modelo foi medido: todo o gabarito é ranqueada em All Pick. Turbo tem outro
+   * ritmo de ouro e xp por minuto, e os pesos dependem do minuto; fora daqui a curva nao aparece
+   * (`winProbabilityApplies`). Modo novo so entra medido.
+   */
+  measuredGameModes: [22],
+  measuredLobbyTypes: [7],
   /** Variacao minima da chance (0..1) na janela de uma luta para ela ser marcada. */
   fightSwingFloor: 0.17,
   validation: {
@@ -62,6 +69,8 @@ export const WIN_PROBABILITY_MODEL = {
     fullDomainWorstMinuteBandGap: 0.0693,
     /** Fracao das partidas da validacao em que o lado a frente na curva venceu, por minuto. */
     accuracyAt: { 10: 0.667, 20: 0.759, 30: 0.805 } as Record<10 | 20 | 30, number>,
+    /** Partidas da validacao que chegaram a cada minuto: a base de `accuracyAt`. */
+    accuracyMatchesAt: { 10: 18928, 20: 18780, 30: 15955 } as Record<10 | 20 | 30, number>,
     /** Fracao das lutas (janela a partir do minuto 10) que passa do piso. */
     fightSwingRate: 0.096,
   },
@@ -81,6 +90,27 @@ function features(goldAdv: number, xpAdv: number, minute: number): number[] {
   const g = goldAdv / 1000;
   const x = xpAdv / 1000;
   return [1, ...b.map((v) => g * v), ...b.map((v) => x * v)];
+}
+
+/** A partida é de um modo em que o modelo foi medido (modo e fila vindos da OpenDota). */
+export function winProbabilityApplies(gameMode: unknown, lobbyType: unknown): boolean {
+  return (
+    typeof gameMode === 'number' &&
+    typeof lobbyType === 'number' &&
+    WIN_PROBABILITY_MODEL.measuredGameModes.includes(gameMode) &&
+    WIN_PROBABILITY_MODEL.measuredLobbyTypes.includes(lobbyType)
+  );
+}
+
+/**
+ * A chance em porcentagem para a tela. O modelo nunca diz 0 nem 100 (o fim nao chega aos
+ * extremos), e arredondar 99,6 para "100%" afirmaria o que ele nao afirma.
+ */
+export function formatWinChance(p: number): string {
+  const pct = 100 * p;
+  if (pct > 99) return '>99%';
+  if (pct < 1) return '<1%';
+  return `${Math.round(pct)}%`;
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);

@@ -12,7 +12,7 @@ import {
 import { AdvantagePoint, MatchTeamfight } from '../../types/dota';
 import { Coins, Info, TrendingUp } from 'lucide-react';
 import { formatGold, formatMatchClock, formatSignedGold } from '../../utils/dotaFormatters';
-import { WIN_PROBABILITY_MODEL, WinProbabilitySwing, winProbabilitySwings } from '../../utils/winProbability';
+import { WIN_PROBABILITY_MODEL, WinProbabilitySwing, formatWinChance, winProbabilitySwings } from '../../utils/winProbability';
 import { useLanguage } from '../../context/LanguageContext';
 import { Tooltip as HintTooltip } from '../ui/Tooltip';
 
@@ -62,7 +62,7 @@ export const AdvantageTimeline: React.FC<AdvantageTimelineProps> = ({ timeline, 
       <p>{t('winChanceHint')}</p>
       <p>
         {t('winChanceAccuracy', {
-          n: WIN_PROBABILITY_MODEL.validation.matches.toLocaleString(language),
+          n: WIN_PROBABILITY_MODEL.validation.accuracyMatchesAt[20].toLocaleString(language),
           patch: WIN_PROBABILITY_MODEL.validation.patch,
           pct: pctOf(WIN_PROBABILITY_MODEL.validation.accuracyAt[20]),
         })}
@@ -182,7 +182,7 @@ export const AdvantageTimeline: React.FC<AdvantageTimelineProps> = ({ timeline, 
                       <div className="flex items-center justify-between gap-4">
                         <span className="text-slate-400 font-sans">{t('winChanceRadiant')}:</span>
                         <span className={`font-black ${radiantFav ? 'text-emerald-400' : 'text-rose-400'}`}>
-                          {Math.round(data.winPct)}%
+                          {formatWinChance(data.winPct / 100)}
                         </span>
                       </div>
                       {data.swing && (

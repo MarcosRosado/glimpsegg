@@ -37,7 +37,7 @@ import {
 } from '../utils/laneVerdict';
 import { computePlayerVisionStats, emptyVisionData, wardsBySlot } from './visionMapper';
 import { openDotaGet } from './opendota';
-import { hasWinProbability, radiantWinProbabilitySeries } from '../utils/winProbability';
+import { hasWinProbability, radiantWinProbabilitySeries, winProbabilityApplies } from '../utils/winProbability';
 
 /**
  * Partida da OpenDota (`GET /api/matches/{id}`) -> `MatchDetails`, Fase 1 de
@@ -683,7 +683,10 @@ export function mapOpenDotaMatch(m: any): MatchDetails {
   const xpAdv: unknown[] = Array.isArray(m?.radiant_xp_adv) ? m.radiant_xp_adv : [];
   // A chance sai dos arrays CRUS: o `num` abaixo troca buraco por 0, o que serve ao grafico de
   // vantagem mas inventaria "xp empatado" na chance.
-  const winProbability = radiantWinProbabilitySeries(goldAdv, xpAdv);
+  // So nos modos medidos (ranqueada em All Pick): Turbo tem outro ritmo por minuto.
+  const winProbability = winProbabilityApplies(m?.game_mode, m?.lobby_type)
+    ? radiantWinProbabilitySeries(goldAdv, xpAdv)
+    : [];
   const advantageTimeline = Array.from(
     { length: Math.max(goldAdv.length, xpAdv.length) },
     (_, i) => ({

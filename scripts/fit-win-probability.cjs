@@ -44,7 +44,7 @@
  * 2026-12-16.log`). A forma herdada da regua do Glint (peso de cada vantagem = polinomio de grau 2
  * em tau) passou em A1 e A2 e FALHOU em A3: nos minutos 0–9 da 7.42a a curva fica perto demais de
  * 50% (prevista 0,74 -> observada 0,80; 0,26 -> 0,19), pior faixa 6,9 pontos. O diagnostico SO no
- * ajuste (secao 1b, metade par x impar do match_id, sem olhar a 7.42a) mostrou o mesmo nos
+ * ajuste (log `...-run2.log`, metade par x impar do match_id, sem olhar a 7.42a) mostrou o mesmo nos
  * minutos 0–9 (5,1 e 7,5 pontos): é a FORMA, nao a mudanca de patch. Por isso, e so por isso:
  *
  *  6. FORMAS CANDIDATAS, fixadas antes de ajustar qualquer uma, todas continuas no minuto (degrau
@@ -76,7 +76,13 @@
  *
  * O QUE O MODELO NAO VE, declarado na tela: draft, itens, torres, barracks, Roshan, buyback.
  * Por isso a curva nao chega a 0 nem a 100 no fim (o empurrao ate o trono nao aparece em ouro
- * nem xp) e comeca em ~52% para a Radiant, a media geral, em qualquer draft.
+ * nem xp), e com vantagem zero ela fica na media geral (~51,5% para a Radiant), em qualquer draft.
+ *
+ *  9. MODO MEDIDO (2026-12-16, depois do aceite): toda partida do gabarito é ranqueada em All
+ *     Pick (`game_mode` 22, `lobby_type` 7) — o coletor so guarda essas. Turbo tem outro ritmo de
+ *     ouro e xp por minuto, e os pesos dependem do minuto. O bloco leva os modos encontrados
+ *     (`measuredGameModes`, `measuredLobbyTypes`) e o app so mostra a curva neles
+ *     (`winProbabilityApplies`). Modo novo so entra medido.
  *
  * Totalmente offline: le `.gabarito/pairs/` e `.gabarito/matches/`, uma partida por vez, e guarda
  * so as series de vantagem e as janelas de luta. Rodar da raiz.
@@ -130,6 +136,8 @@ function finitePrefix(g, x) {
   return t;
 }
 
+const modes = new Set();
+const lobbies = new Set();
 function loadMatches() {
   const out = [];
   const seen = new Set();
@@ -153,6 +161,8 @@ function loadMatches() {
       const T = finitePrefix(od.radiant_gold_adv, od.radiant_xp_adv);
       if (T < 2) continue;
       seen.add(od.match_id);
+      modes.add(od.game_mode);
+      lobbies.add(od.lobby_type);
       const nPlayers = Array.isArray(od.players) ? od.players.length : 0;
       out.push({
         id: od.match_id,
@@ -237,7 +247,9 @@ async function checkAppParity(test, block) {
     return false;
   }
   const app = mod.WIN_PROBABILITY_MODEL;
-  const same = app.form === block.form && app.showFromMinute === block.showFromMinute && JSON.stringify(app.weights) === JSON.stringify(block.weights) && app.fightSwingFloor === block.fightSwingFloor;
+  const same = app.form === block.form && app.showFromMinute === block.showFromMinute &&
+    JSON.stringify(app.measuredGameModes) === JSON.stringify(block.measuredGameModes) &&
+    JSON.stringify(app.measuredLobbyTypes) === JSON.stringify(block.measuredLobbyTypes) && JSON.stringify(app.weights) === JSON.stringify(block.weights) && app.fightSwingFloor === block.fightSwingFloor;
   log(`  pesos e piso no app: ${same ? 'iguais aos deste ajuste' : 'DIFERENTES — cole o bloco do --json em WIN_PROBABILITY_MODEL'}`);
   if (!same) return false;
   let maxDiff = 0;
@@ -323,11 +335,14 @@ async function checkAppParity(test, block) {
   log(`  pesos (arredondados): [${w.join(', ')}] | Radiant venceu ${(100 * test.reduce((a, m) => a + m.y, 0) / test.length).toFixed(1)}% das partidas da validacao`);
   log(`  log loss: reajuste ${ll.toFixed(4)} | pesos so de 7.41 (poly2) ${ll741.toFixed(4)} | so ouro, peso fixo ${llGold.toFixed(4)} | constante ${constLoss.toFixed(4)}`);
   const accuracy = {};
+  const accuracyN = {};
   for (const t of CHECK_MINUTES) {
     const rs = teRows.filter((r) => r.minute === t);
+    accuracyN[t] = rs.length;
     accuracy[t] = rs.filter((r) => (sigmoid(dot(w, r.f)) >= 0.5) === (r.y === 1)).length / rs.length;
   }
-  log(`  acerto do lado vencedor: ${CHECK_MINUTES.map((t) => `min ${t} ${(100 * accuracy[t]).toFixed(1)}%`).join(' | ')}`);
+  log(`  acerto do lado vencedor: ${CHECK_MINUTES.map((t) => `min ${t} ${(100 * accuracy[t]).toFixed(1)}% (n ${accuracyN[t]})`).join(' | ')}`);
+  log(`  modos no gabarito: game_mode ${[...modes].join(', ')} | lobby_type ${[...lobbies].join(', ')}`);
   const cal = calibration(teRows, w, CAL_MIN_ROWS);
   log(`  calibracao (faixas com ${CAL_MIN_ROWS}+ minutos): ${cal.shown.join('  ')}`);
   log(`  maior diferenca: ${(100 * cal.worst).toFixed(1)} pontos (teto ${100 * CAL_MAX_GAP})`);
@@ -390,6 +405,8 @@ async function checkAppParity(test, block) {
     form,
     weights: w,
     showFromMinute: SHOW_FROM_MINUTE,
+    measuredGameModes: [...modes].sort((a, b) => a - b),
+    measuredLobbyTypes: [...lobbies].sort((a, b) => a - b),
     fightSwingFloor: fightFloor,
     ownerDecision: '2026-12-16: "Curva a partir do min 10". O dominio inteiro falhou em A3 (minutos 0–9, pior faixa ' + (100 * bandWorst).toFixed(1) + ' pontos); a tela mostra so o trecho que passou.',
     validation: {
@@ -404,6 +421,8 @@ async function checkAppParity(test, block) {
       /** Pior faixa de minuto no dominio inteiro, com os minutos 0–9 (a falha que levou a regra 8). */
       fullDomainWorstMinuteBandGap: Number(bandWorst.toFixed(4)),
       accuracyAt: Object.fromEntries(CHECK_MINUTES.map((t) => [t, Number(accuracy[t].toFixed(3))])),
+      /** Partidas da validacao que chegaram a cada minuto: a base de `accuracyAt`. */
+      accuracyMatchesAt: Object.fromEntries(CHECK_MINUTES.map((t) => [t, accuracyN[t]])),
       fightSwingRate: Number(rateTest.toFixed(3)),
     },
   };
