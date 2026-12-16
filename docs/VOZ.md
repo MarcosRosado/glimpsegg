@@ -17,8 +17,10 @@ jogo melhor do que o app. Não quer saber como o app funciona, quer a resposta.
 ## Seis regras
 
 1. **Fale do jogo, não do app.** O assunto é a lane, a luta e o item, não a API, o cache, o
-   parser, a cota ou a regra interna. "Analisando o replay" serve. "Pedido na fila da OpenDota,
-   consultado com recuo" não serve.
+   parser, a cota ou a regra interna. "Pedido na fila da OpenDota, consultado com recuo" não
+   serve. A exceção é a espera do replay: "Replay na fila de análise. Pode demorar muito…"
+   (decisão do dono, 2026-12-16). "Analisando o replay… em até alguns minutos" prometia uma
+   rapidez que a OpenDota não garante, e a fila é o que explica a demora.
 2. **Não se defenda.** "Nenhum dado foi inventado", "o app não adivinha", "nada foi estimado no
    lugar" e "nenhum critério foi medido" explicam a doutrina para quem não pediu. A doutrina
    continua valendo. Quem mostra que o app é honesto é o que ele **mostra** (procedência, seção
@@ -93,7 +95,7 @@ motivo.
 | --- | --- | --- |
 | Rótulo, aba, botão, chip | 3 palavras | "Analisar replay", "Meu jogo" |
 | Título de seção ou cartão | 6 palavras | "Destaques da partida" |
-| Estado, aviso, vazio | 1 frase, ~100 | "Analisando o replay. A tela atualiza sozinha." |
+| Estado, aviso, vazio | 1 frase, ~100 | "Sem wards: replay não analisado." (exceção: a espera do replay, duas frases, ver regra 1) |
 | Tooltip | 2 frases, ~140 | "Mais kills, com 30% de folga sobre o segundo." |
 | Coaching (manchete + corpo) | manchete de 5 palavras, corpo ~160 | "Lane perdida" + "Aos 10 min, seu lado da lane estava atrás na média de NW e XP. Se a lane não segura, rode ou vá farmar a jungle." |
 
