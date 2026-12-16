@@ -79,13 +79,16 @@ export const AdvantageTimeline: React.FC<AdvantageTimelineProps> = ({ timeline, 
       pts: Math.round(Math.abs(s.delta) * 100),
     });
 
-  // Compute max absolute value for balanced domain
-  const maxGold = Math.max(...timeline.map((d) => Math.abs(d.goldAdvantage || 0)), 5000);
-  const domainMax = Math.ceil(maxGold / 5000) * 5000;
+  // Escala da serie MOSTRADA (ouro ou XP), simetrica em torno do zero. Antes saia so do ouro, e na
+  // visao de XP, que costuma passar do ouro no fim, o recharts esticava o eixo sozinho e as marcas
+  // viravam "144" e "-24,9k". Marcas fixas em -max, -max/2, 0, max/2, max.
+  const leadValues = timeline.map((d) => (metric === 'XP' ? d.experienceAdvantage : d.goldAdvantage) || 0);
+  const leadMaxAbs = Math.max(...leadValues.map(Math.abs), 5000);
+  const domainMax = Math.ceil(leadMaxAbs / 5000) * 5000;
+  const leadTicks = [-domainMax, -domainMax / 2, 0, domainMax / 2, domainMax];
   // O degrade se mede pela caixa da area, que vai da linha do zero ao pico da curva, nao pelo eixo
   // inteiro: com 50% fixo, o corte verde/vermelho caia no meio da caixa e uma partida toda do Dire
   // saia pintada de verde. O corte vai para a altura do zero, calculada da serie mostrada.
-  const leadValues = timeline.map((d) => (metric === 'XP' ? d.experienceAdvantage : d.goldAdvantage) || 0);
   const leadHi = Math.max(0, ...leadValues);
   const leadLo = Math.min(0, ...leadValues);
   const leadSplit = leadHi === leadLo ? 0.5 : leadHi / (leadHi - leadLo);
@@ -250,6 +253,7 @@ export const AdvantageTimeline: React.FC<AdvantageTimelineProps> = ({ timeline, 
               axisLine={{ stroke: '#334155' }}
               tick={{ fill: '#94a3b8', fontSize: 11 }}
               domain={[-domainMax, domainMax]}
+              ticks={leadTicks}
               tickFormatter={(v) => formatGold(v, language)}
             />
             <ReferenceLine y={0} stroke="#475569" strokeDasharray="3 3" />
