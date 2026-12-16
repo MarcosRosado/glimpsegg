@@ -458,6 +458,12 @@ export interface MatchDataAvailability {
   teamfights: boolean;
   /** `MatchDetails.objectives` traz ao menos um objetivo com lado determinado. */
   objectives: boolean;
+  /**
+   * `advantageTimeline[].radiantWinProbability` tem ao menos dois minutos com numero: a chance
+   * de vitoria pelo ouro e xp (`utils/winProbability.ts`), so do minuto 10 em diante e so
+   * enquanto as duas series de vantagem vierem sem buraco. Sem ela, a curva nao aparece.
+   */
+  winProbability: boolean;
 }
 
 /**
@@ -616,6 +622,12 @@ export interface AdvantagePoint {
   minute: number;
   goldAdvantage: number; // > 0 Radiant, < 0 Dire
   experienceAdvantage: number;
+  /**
+   * Chance de vitoria da Radiant (0..1) pelo ouro e xp do minuto (`utils/winProbability.ts`).
+   * `null` antes do minuto 10 e onde falta ouro ou xp: buraco nao vira "empatado", ao contrario
+   * de `goldAdvantage`/`experienceAdvantage`, que o grafico de vantagem preenche com 0.
+   */
+  radiantWinProbability?: number | null;
   radiantScore?: number;
   direScore?: number;
 }

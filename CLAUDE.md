@@ -155,7 +155,7 @@ Coaching com um seletor de jogador só. Detalhe em [`src/CLAUDE.md`](src/CLAUDE.
 
 Boa parte do desenho do projeto existe para isso. Três mecanismos, todos tipados:
 
-1. **`MatchDataAvailability`** (`types/dota.ts`) — 15 flags (`parsed`, `perMinuteStats`,
+1. **`MatchDataAvailability`** (`types/dota.ts`) — 16 flags (`parsed`, `perMinuteStats`,
    `deathEvents`, `wards`, `heroAverage`, `laneOutcomes`, `imp`, `glint`, `parsePending`,
    `teamfights`, `objectives`…). Regra de
    coaching ou seção de UI que exija uma flag ausente é **pulada**, não estimada.

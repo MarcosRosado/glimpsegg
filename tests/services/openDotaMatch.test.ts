@@ -317,6 +317,7 @@ describe('mapOpenDotaMatch — o que a OpenDota nao tem fica desligado', () => {
       parsePending: false,
       teamfights: true,
       objectives: true,
+      winProbability: true,
     });
   });
 

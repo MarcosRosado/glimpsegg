@@ -14,9 +14,13 @@ daqui são praticamente a única rede de tipos que existe — ver *Gates* em
 
 ## Regras locais
 
-- **`MatchDataAvailability` tem 15 flags** (`parsed`, `perMinuteStats`, `networthSeries`,
+- **`MatchDataAvailability` tem 16 flags** (`parsed`, `perMinuteStats`, `networthSeries`,
   `deathEvents`, `damageReport`, `wards`, `advantageTimeline`, `heroAverage`, `abilities`,
-  `laneOutcomes`, `imp`, `glint`, `parsePending`, `teamfights`, `objectives`). As duas últimas
+  `laneOutcomes`, `imp`, `glint`, `parsePending`, `teamfights`, `objectives`, `winProbability`).
+  A última (2026-12-16) diz que `AdvantagePoint.radiantWinProbability` tem curva: a chance de
+  vitória de `utils/winProbability.ts`, `null` antes do minuto 10 e do primeiro buraco das
+  séries de vantagem em diante — ao contrário de `goldAdvantage`/`experienceAdvantage`, que o
+  mapper preenche com 0, a chance não inventa "empatado". `teamfights` e `objectives`
   entraram com as métricas da 2.0: `MatchDetails.teamfights`/`objectives` são `null` sem parse
   (a resposta nem traz os arrays), e `MatchObjective.takenBy` de construção sai do **dono** lido
   do nome, não de quem deu o golpe final — torre negada é torre perdida. `glint` diz que ao menos um jogador tem a nota
