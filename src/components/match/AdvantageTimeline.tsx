@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import {
   AreaChart,
   Area,
@@ -36,6 +36,9 @@ interface WinPoint {
 export const AdvantageTimeline: React.FC<AdvantageTimelineProps> = ({ timeline, showWinChance = false, teamfights }) => {
   const { t, language } = useLanguage();
   const [metric, setMetric] = useState<Metric>('GOLD');
+  // `id` de degrade por instancia: `url(#...)` resolve no documento inteiro, e dois graficos na
+  // mesma tela com o mesmo id pintariam o segundo com o corte do primeiro.
+  const gradientId = useId().replace(/:/g, '');
 
   // A chance vem pronta do mapper (`radiantWinProbability`, null antes do min 10 e em buraco);
   // aqui so vira porcentagem e ganha a luta que termina naquele minuto, se ela passou do piso.
@@ -79,6 +82,13 @@ export const AdvantageTimeline: React.FC<AdvantageTimelineProps> = ({ timeline, 
   // Compute max absolute value for balanced domain
   const maxGold = Math.max(...timeline.map((d) => Math.abs(d.goldAdvantage || 0)), 5000);
   const domainMax = Math.ceil(maxGold / 5000) * 5000;
+  // O degrade se mede pela caixa da area, que vai da linha do zero ao pico da curva, nao pelo eixo
+  // inteiro: com 50% fixo, o corte verde/vermelho caia no meio da caixa e uma partida toda do Dire
+  // saia pintada de verde. O corte vai para a altura do zero, calculada da serie mostrada.
+  const leadValues = timeline.map((d) => (metric === 'XP' ? d.experienceAdvantage : d.goldAdvantage) || 0);
+  const leadHi = Math.max(0, ...leadValues);
+  const leadLo = Math.min(0, ...leadValues);
+  const leadSplit = leadHi === leadLo ? 0.5 : leadHi / (leadHi - leadLo);
 
   // Estado vazio: sem curva, sem grafico. O fallback antigo desenhava a curva de
   // OUTRA partida (o dataset de demonstracao) como se fosse desta.
@@ -146,7 +156,7 @@ export const AdvantageTimeline: React.FC<AdvantageTimelineProps> = ({ timeline, 
           {activeMetric === 'WIN' && win ? (
             <AreaChart data={win.points} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
               <defs>
-                <linearGradient id="winSplitColor" x1="0" y1="0" x2="0" y2="1">
+                <linearGradient id={`win-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#34d399" stopOpacity={0.4} />
                   <stop offset={win.split} stopColor="#34d399" stopOpacity={0.05} />
                   <stop offset={win.split} stopColor="#f87171" stopOpacity={0.05} />
@@ -200,7 +210,7 @@ export const AdvantageTimeline: React.FC<AdvantageTimelineProps> = ({ timeline, 
                 baseValue={50}
                 stroke="#a78bfa"
                 strokeWidth={2}
-                fill="url(#winSplitColor)"
+                fill={`url(#win-${gradientId})`}
                 isAnimationActive={false}
               />
               {win.swings.map((s) => {
@@ -221,10 +231,10 @@ export const AdvantageTimeline: React.FC<AdvantageTimelineProps> = ({ timeline, 
           ) : (
           <AreaChart data={timeline} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
             <defs>
-              <linearGradient id="splitColor" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id={`lead-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#34d399" stopOpacity={0.4} />
-                <stop offset="50%" stopColor="#34d399" stopOpacity={0.05} />
-                <stop offset="50%" stopColor="#f87171" stopOpacity={0.05} />
+                <stop offset={leadSplit} stopColor="#34d399" stopOpacity={0.05} />
+                <stop offset={leadSplit} stopColor="#f87171" stopOpacity={0.05} />
                 <stop offset="100%" stopColor="#f87171" stopOpacity={0.4} />
               </linearGradient>
             </defs>
@@ -291,7 +301,7 @@ export const AdvantageTimeline: React.FC<AdvantageTimelineProps> = ({ timeline, 
               dataKey={activeMetric === 'GOLD' ? 'goldAdvantage' : 'experienceAdvantage'}
               stroke={activeMetric === 'GOLD' ? '#fbbf24' : '#38bdf8'}
               strokeWidth={2}
-              fill="url(#splitColor)"
+              fill={`url(#lead-${gradientId})`}
             />
           </AreaChart>
           )}
