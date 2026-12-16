@@ -125,7 +125,7 @@ sai da regra própria de `utils/laneVerdict.ts`.
 Sem parse a partida abre só com o placar (`availability.parsePending`), no "modo placar", e o
 `ParseRequestCard` oferece "Analisar replay". O pedido sai **só no clique** — cada um conta como 10 chamadas
 no limite da OpenDota — e a espera consulta a **partida**, não o job (`GET /request/{jobId}`
-devolve `null` tanto para "terminou" quanto para "não existe"), com recuo e teto de ~5 minutos.
+devolve `null` tanto para "terminou" quanto para "não existe"), com recuo e teto de ~5 minutos. No teto, o job é consultado **uma** vez: só a resposta positiva (o job desta partida) vira "segue na fila"; `null` cai no aviso de sempre.
 
 **A dashboard** vem de `src/services/openDotaProfile.ts`: perfil, vitórias, 40 partidas recentes,
 companheiros e heróis mais jogados. O cabeçalho dele lista o que a **lista de partidas** não tem

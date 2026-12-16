@@ -37,7 +37,7 @@ import {
   resetOpenDotaHealth,
   subscribeOpenDotaHealth,
 } from './services/openDotaHealth';
-import { fetchOpenDotaMatchDetails, requestOpenDotaParse } from './services/openDotaMatch';
+import { fetchOpenDotaMatchDetails, fetchOpenDotaParseJobStatus, requestOpenDotaParse } from './services/openDotaMatch';
 import { resolveSteamId } from './services/steamResolver';
 import { configuredProfileTier } from './utils/heroGrid/sourcePrecedence';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
@@ -524,13 +524,22 @@ function MainAppContent() {
    * So no clique: cada pedido conta como 10 chamadas no limite da OpenDota. A espera tem
    * recuo e teto (`PARSE_POLL_DELAYS_MS`, ~5 min); passou disso a tela avisa e o jogador
    * pode tentar de novo — parse de replay antigo pode simplesmente nao acontecer.
+   *
+   * No fim da espera o app consulta o job UMA vez: se ele segue na fila, a tela diz isso
+   * (`queued`) e o botão volta a esperar SEM pedir de novo (outro pedido custaria mais 10
+   * chamadas e não anda a fila). Caso real de 2026-12-16: job parado na primeira tentativa
+   * por mais de 10 min, e a tela culpava "replay antigo" numa partida de 3 dias.
    */
   const [parseState, setParseState] = useState<ParseState>('idle');
+  const [parseWaitingSince, setParseWaitingSince] = useState<number | null>(null);
   const parseRunRef = React.useRef(0);
+  const parseJobRef = React.useRef<{ matchId: string; jobId?: number } | null>(null);
   useEffect(() => {
     // Trocou de partida (ou voltou para a dashboard): a espera anterior nao vale mais.
     parseRunRef.current += 1;
+    parseJobRef.current = null;
     setParseState('idle');
+    setParseWaitingSince(null);
   }, [selectedMatch?.id]);
 
   // Declarado DEPOIS do efeito acima de propósito: os dois rodam no mesmo commit quando a
@@ -547,12 +556,19 @@ function MainAppContent() {
     const matchId = matchIdOverride ?? selectedMatch?.id;
     if (!matchId) return;
     const run = ++parseRunRef.current;
-    setParseState('requesting');
-    const res = await requestOpenDotaParse(matchId);
-    if (parseRunRef.current !== run) return;
-    if (!res.success) {
-      setParseState('error');
-      return;
+    // Já na fila (estado `queued`): só volta a esperar. Pedir de novo não anda a fila.
+    const queuedJob = parseState === 'queued' && parseJobRef.current?.matchId === matchId ? parseJobRef.current : null;
+    if (!queuedJob) {
+      setParseState('requesting');
+      setParseWaitingSince(null);
+      const res = await requestOpenDotaParse(matchId);
+      if (parseRunRef.current !== run) return;
+      if (!res.success) {
+        setParseState('error');
+        return;
+      }
+      parseJobRef.current = { matchId, jobId: res.jobId };
+      setParseWaitingSince(Date.now());
     }
     setParseState('waiting');
     for (const delay of PARSE_POLL_DELAYS_MS) {
@@ -572,7 +588,9 @@ function MainAppContent() {
         return;
       }
     }
-    setParseState('timeout');
+    const job = await fetchOpenDotaParseJobStatus(parseJobRef.current?.jobId, matchId);
+    if (parseRunRef.current !== run) return;
+    setParseState(job === 'QUEUED' ? 'queued' : 'timeout');
   };
 
   const handleOpenGuide = () => {
@@ -688,6 +706,7 @@ function MainAppContent() {
         <>
           <ParseRequestCard
             state={parseState}
+            waitingSince={parseWaitingSince}
             onRequest={() => void handleRequestParse()}
             extraUnlocks={['parseUnlockFights']}
           />

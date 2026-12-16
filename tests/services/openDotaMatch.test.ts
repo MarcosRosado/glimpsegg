@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isOpenDotaMatchParsed, isOpenDotaMatchUsable, mapNeutralHistory, mapOpenDotaMatch } from '../../src/services/openDotaMatch';
+import { classifyParseJob, isOpenDotaMatchParsed, isOpenDotaMatchUsable, mapNeutralHistory, mapOpenDotaMatch } from '../../src/services/openDotaMatch';
 import fixture from '../../src/services/__fixtures__/match-parsed-opendota.json';
 import unevenFixture from '../../src/services/__fixtures__/match-uneven-lane-opendota.json';
 import { cumulativeLast, sumAll, sumDeltas } from '../../src/utils/insights/timeSeries';
@@ -591,5 +591,35 @@ describe('mapOpenDotaMatch — item neutro e encantamento', () => {
   it('sem histórico (replay não analisado) ou com lixo: lista vazia', () => {
     expect(mapNeutralHistory(undefined)).toEqual([]);
     expect(mapNeutralHistory([{ time: 10 }, { item_neutral: 'nao_existe', time: 20 }])).toEqual([]);
+  });
+});
+
+describe('classifyParseJob — o pedido de análise segue na fila?', () => {
+  // Resposta real de `GET /request/{jobId}` (2026-12-16) para um job parado na fila.
+  const queuedJob = {
+    id: 763401919,
+    type: 'parse',
+    timestamp: '2026-12-16T03:57:33.311Z',
+    attempts: 1,
+    data: { match_id: 9142149940 },
+    next_attempt_time: '2026-12-16T03:57:33.311Z',
+    priority: -2,
+    job_key: 'parse:9142149940',
+    jobId: 763401919,
+  };
+
+  it('job desta partida na fila é QUEUED', () => {
+    expect(classifyParseJob(queuedJob, 9142149940)).toBe('QUEUED');
+  });
+
+  it('null (terminou, não existe ou falha de rede) não afirma fila', () => {
+    expect(classifyParseJob(null, 9142149940)).toBe('NOT_QUEUED');
+    expect(classifyParseJob(undefined, 9142149940)).toBe('NOT_QUEUED');
+  });
+
+  it('job de outra partida ou resposta sem match_id não conta', () => {
+    expect(classifyParseJob(queuedJob, 9142149941)).toBe('NOT_QUEUED');
+    expect(classifyParseJob({ jobId: 763401919 }, 9142149940)).toBe('NOT_QUEUED');
+    expect(classifyParseJob({ error: 'not found' }, 9142149940)).toBe('NOT_QUEUED');
   });
 });

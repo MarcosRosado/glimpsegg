@@ -800,3 +800,29 @@ export async function requestOpenDotaParse(matchId: string): Promise<OpenDotaPar
     return { success: false, error: err instanceof Error ? err.message : String(err) };
   }
 }
+
+/**
+ * O pedido de parse ainda esta na fila da OpenDota? So a resposta POSITIVA conta: o job
+ * enfileirado volta como objeto com `data.match_id` (visto em 2026-12-16, job parado na
+ * primeira tentativa por mais de 10 min, partida de 3 dias com `od_data.has_gcdata: false`).
+ * `null` nao distingue "terminou" de "nao existe" (ver `requestOpenDotaParse`), e falha de
+ * rede tambem chega como `null`: tudo que nao for o job DESTA partida é `NOT_QUEUED`, e a
+ * tela cai no aviso de sempre.
+ */
+export type ParseJobStatus = 'QUEUED' | 'NOT_QUEUED';
+
+export function classifyParseJob(raw: any, matchId: number): ParseJobStatus {
+  if (!raw || typeof raw !== 'object') return 'NOT_QUEUED';
+  return Number(raw?.data?.match_id) === matchId ? 'QUEUED' : 'NOT_QUEUED';
+}
+
+/**
+ * Consulta o job (`GET /request/{jobId}`) uma vez, no fim da espera, para a tela dizer
+ * "segue na fila" em vez de culpar o replay. Uma chamada so: o acompanhamento continua
+ * sendo pela partida.
+ */
+export async function fetchOpenDotaParseJobStatus(jobId: number | undefined, matchId: string): Promise<ParseJobStatus> {
+  const numericId = parseInt(matchId, 10);
+  if (!Number.isSafeInteger(jobId) || jobId <= 0 || isNaN(numericId)) return 'NOT_QUEUED';
+  return classifyParseJob(await openDotaGet<any>(`request/${jobId}`), numericId);
+}

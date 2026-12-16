@@ -1,9 +1,15 @@
-import React from 'react';
-import { FileSearch, Loader2, AlertTriangle } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { FileSearch, Loader2, AlertTriangle, Clock } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import type { TranslationKey } from '../../i18n/translations';
+import { formatDuration } from '../../utils/dotaFormatters';
 
-export type ParseState = 'idle' | 'requesting' | 'waiting' | 'timeout' | 'error';
+/**
+ * `queued`: a espera acabou e o pedido SEGUE na fila da OpenDota (`classifyParseJob`). Não é
+ * erro: o botão confere a partida de novo sem pedir outra vez. `timeout` fica para quando a
+ * fila não tem mais o pedido e a partida segue sem análise.
+ */
+export type ParseState = 'idle' | 'requesting' | 'waiting' | 'queued' | 'timeout' | 'error';
 
 /**
  * Espera entre uma consulta e outra depois de pedir o parse: recuo crescente, ~5 min no
@@ -25,6 +31,7 @@ const UNLOCKS: TranslationKey[] = ['parseUnlockMyGame', 'parseUnlockVision', 'pa
 const STATE_TEXT: Record<Exclude<ParseState, 'idle'>, TranslationKey> = {
   requesting: 'parseRequesting',
   waiting: 'parseWaiting',
+  queued: 'parseQueued',
   timeout: 'parseTimeout',
   error: 'parseError',
 };
@@ -34,10 +41,25 @@ export const ParseRequestCard: React.FC<{
   onRequest: () => void;
   /** Lista do que a análise libera; Lutas e momento de virada entram quando existirem. */
   extraUnlocks?: TranslationKey[];
-}> = ({ state, onRequest, extraUnlocks = [] }) => {
+  /**
+   * Quando a espera começou (ms). Com ele a linha de estado mostra há quanto tempo: sem
+   * relógio, o giro parecia prometer "já vem" numa fila que pode levar muito mais que 5 min.
+   */
+  waitingSince?: number | null;
+}> = ({ state, onRequest, extraUnlocks = [], waitingSince = null }) => {
   const { t } = useLanguage();
   const busy = state === 'requesting' || state === 'waiting';
   const failed = state === 'timeout' || state === 'error';
+  const queued = state === 'queued';
+
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!busy || waitingSince == null) return;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [busy, waitingSince]);
+  const elapsed = busy && waitingSince != null ? formatDuration(Math.max(1, (now - waitingSince) / 1000)) : null;
 
   return (
     <section className="rounded-2xl border border-amber-500/30 bg-[#0f1624] p-5 space-y-3" aria-labelledby="parse-card-title">
@@ -64,17 +86,21 @@ export const ParseRequestCard: React.FC<{
           className="inline-flex items-center justify-center gap-2 shrink-0 rounded-lg bg-cyan-400 hover:bg-cyan-300 px-4 py-2.5 text-sm font-bold text-slate-950 transition disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {busy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />}
-          {failed ? t('parseRetryButton') : t('parseRequestButton')}
+          {failed ? t('parseRetryButton') : queued ? t('parseCheckAgainButton') : t('parseRequestButton')}
         </button>
         {/* O estado da espera, numa linha ao lado do botão. Só depois do clique. Fala do que
             acontece com a partida, não de como: cota, recuo e fila são problema do app. */}
         {state !== 'idle' && (
           <span
             role="status"
-            className={`inline-flex items-center gap-2 text-xs ${failed ? 'text-rose-300' : 'text-slate-400'}`}
+            className={`inline-flex items-center gap-2 text-xs ${failed ? 'text-rose-300' : queued ? 'text-amber-200' : 'text-slate-400'}`}
           >
             {failed && <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden />}
-            {t(STATE_TEXT[state])}
+            {queued && <Clock className="w-4 h-4 shrink-0" aria-hidden />}
+            <span>
+              {t(STATE_TEXT[state])}
+              {elapsed && <span className="ml-1.5 tabular-nums text-slate-500">{t('parseElapsed', { time: elapsed })}</span>}
+            </span>
           </span>
         )}
       </div>
