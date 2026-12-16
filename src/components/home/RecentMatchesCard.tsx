@@ -9,6 +9,7 @@ import { cn } from '../../utils/cn';
 import { GlintBadge } from '../ui/GlintBadge';
 import { ItemStrip } from '../dashboard/ItemStrip';
 import { getHomeMatchTags } from '../dashboard/matchTags';
+import { MatchTypeChip } from '../dashboard/MatchContextCell';
 
 /** Quantas linhas o Início mostra. O resto, com filtros, está em Partidas. */
 // 18: com a atividade embaixo, é o que alinha o fim das duas colunas em 1440 px.
@@ -17,7 +18,7 @@ const ROWS = 18;
 /**
  * As partidas mais recentes no Início, numa linha cada: a coluna principal da 1.0 era a lista
  * de partidas, e o dono quis a disposição de volta. Aqui só o que se lê de relance (herói,
- * resultado, KDA, GPM, Glint, itens com o neutro, quando), mais as tags da lista de Partidas
+ * resultado, fila, KDA, GPM, Glint, itens com o neutro, quando), mais as tags da lista de Partidas
  * (`getHomeMatchTags`: menos as que repetem uma coluna), até onde couberem. Os filtros e
  * "carregar mais" ficam em Partidas.
  *
@@ -71,6 +72,13 @@ export const RecentMatchesCard: React.FC<{
                     <span className={cn('font-semibold', m.isVictory ? 'text-emerald-400' : 'text-rose-400')}>
                       {m.isVictory ? t('win') : t('loss')}
                     </span>
+                    {/* Logo depois do resultado, antes das tags: se a linha não couber, quem some
+                        são as tags do fim, nunca a fila. */}
+                    <MatchTypeChip
+                      gameMode={m.gameMode}
+                      lobbyType={m.lobbyType}
+                      className="inline-flex items-center h-[15px] px-1 text-[9px] leading-none"
+                    />
                     {getHomeMatchTags(m, t, language).map((tag) => (
                       <span
                         key={tag.key}

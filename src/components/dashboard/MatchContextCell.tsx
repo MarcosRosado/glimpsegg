@@ -48,6 +48,30 @@ const CHIP_STYLE: Record<MatchTypeCode, string> = {
 };
 
 /**
+ * O selo do tipo de fila (ranqueada, casual, turbo...), com o nome inteiro no tooltip. Some
+ * quando a lista não diz a fila: sem `game_mode` nem `lobby_type`, não se afirma tipo nenhum.
+ * Mora aqui porque é a mesma peça na lista de Partidas e no Início (pedido do dono,
+ * 2026-12-16: diferenciar casual de ranqueada nas recentes do Início).
+ */
+export const MatchTypeChip: React.FC<{
+  gameMode?: string;
+  lobbyType?: string;
+  className?: string;
+}> = ({ gameMode, lobbyType, className = 'text-[9px] px-1.5 py-px' }) => {
+  const { t } = useLanguage();
+  const matchType = resolveMatchType(gameMode, lobbyType);
+  if (!matchType) return null;
+  return (
+    <span
+      className={`font-bold tracking-wide rounded border whitespace-nowrap ${className} ${CHIP_STYLE[matchType]}`}
+      title={t(FULL_LABEL[matchType])}
+    >
+      {t(SHORT_LABEL[matchType])}
+    </span>
+  );
+};
+
+/**
  * Coluna compacta com o contexto da partida: rank medio, tamanho do grupo e
  * tipo de fila. Cada pedaco some quando o dado nao existe — e se nenhum dos
  * tres existir, sobra um traco, para a coluna nao colapsar e desalinhar a
@@ -105,14 +129,7 @@ export const MatchContextCell: React.FC<MatchContextCellProps> = ({
         )}
       </div>
 
-      {matchType && (
-        <span
-          className={`text-[9px] font-bold tracking-wide px-1.5 py-px rounded border whitespace-nowrap ${CHIP_STYLE[matchType]}`}
-          title={t(FULL_LABEL[matchType])}
-        >
-          {t(SHORT_LABEL[matchType])}
-        </span>
-      )}
+      <MatchTypeChip gameMode={gameMode} lobbyType={lobbyType} />
 
       {badge && (
         <span className="text-[9px] text-slate-500 font-sans leading-none">{badge.name}</span>

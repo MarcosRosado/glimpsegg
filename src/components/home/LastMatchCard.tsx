@@ -6,6 +6,7 @@ import { handleHeroImageError } from '../../utils/imageFallback';
 import { formatDuration, timeAgoText } from '../../utils/dotaFormatters';
 import { useLanguage } from '../../context/LanguageContext';
 import { GlintBadge } from '../ui/GlintBadge';
+import { MatchTypeChip } from '../dashboard/MatchContextCell';
 
 interface LastMatchCardProps {
   match: PlayerMatchSummary;
@@ -52,6 +53,7 @@ export const LastMatchCard: React.FC<LastMatchCardProps> = ({ match, onOpen, onO
             <span className={`text-xs font-bold ${match.isVictory ? 'text-emerald-400' : 'text-rose-400'}`}>
               {match.isVictory ? t('win') : t('loss')}
             </span>
+            <MatchTypeChip gameMode={match.gameMode} lobbyType={match.lobbyType} className="text-[10px] px-1.5 py-px" />
           </div>
           <div className="text-xs text-slate-400 font-mono flex items-center gap-2 flex-wrap">
             <span className="text-slate-100 font-bold">
